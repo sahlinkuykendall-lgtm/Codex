@@ -146,7 +146,8 @@ To re-export the map after changing the 3D layout, run
 
 ## Not in it yet
 
-- The Fixer's and the Journalist's starting areas (their cutscenes are in). Area 1, the
-  Archaeologist's night at Giza, is complete (`AREA1_TODO.md`), and so is the Inspector's
-  Saqqara (`INSPECTOR_TODO.md`). The Fixer's Marsa Tarfa is planned in `FIXER_TODO.md`.
+- The Journalist's starting area, Port Said (its cutscenes are in; the plan is
+  `JOURNALIST_TODO.md`). Area 1, the Archaeologist's night at Giza, is complete
+  (`AREA1_TODO.md`), and so are the Inspector's Saqqara (`INSPECTOR_TODO.md`) and the Fixer's
+  Marsa Tarfa (`FIXER_TODO.md`).
 - Other chapters (Cairo onwards).

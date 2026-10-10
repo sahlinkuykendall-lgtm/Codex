@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Last updated 2026-10-03, at P0.60.
+sections at the end of every step. Last updated 2026-10-10, at P0.60 (the Journalist's plan written).
 
 ---
 
@@ -61,7 +61,7 @@ The player picks one of **four backgrounds**, and each has its own Chapter 1 ope
 | Archaeologist | 1-A, the Giza dig camp (one night) | **Done** (P0.7–P0.28; `poke/AREA1_TODO.md`) |
 | Inspector | 1-B, Saqqara and Mit Rahina | **Done** (P0.23–P0.39; `poke/INSPECTOR_TODO.md`) |
 | Fixer | 1-C, Marsa Tarfa on the Red Sea | **Done** (P0.40–P0.60, `poke/FIXER_TODO.md`): the story, 9 side quests, jobs, 3 secrets, every room, the playthrough check |
-| Journalist | 1-D, Port Said | Not planned yet (only the opening cutscenes exist) |
+| Journalist | 1-D, Port Said | **Planned** (`poke/JOURNALIST_TODO.md`, 11 steps); only the opening cutscenes are built |
 
 All four meet in **Chapter 2, Cairo** (`story/regions/ch02_cairo.md`). Each opening ends with
 the same exit choice, `c1_exit` = quiet / legal / deal (`story/03_CHOICES_AND_FLAGS.md` §2).
@@ -217,8 +217,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 ## 6. What's next
 
-1. **The Journalist's opening, Chapter 1-D (Port Said):** write `poke/JOURNALIST_TODO.md` first,
-   the same way as the Inspector's and the Fixer's (the bible's beats, cast, side quests, jobs,
-   secrets; the matching-starter-maps rule), then build it step by step. Waiting on the owner's
-   go-ahead.
+1. **The Journalist's opening, Chapter 1-D (Port Said):** the plan is written
+   (`poke/JOURNALIST_TODO.md`: the bible's 7 beats, 5 side quests + 4 additions, 3 jobs,
+   2 secrets + 1 addition, the rooms and `poke_journalist.js`). Next: step 1, the map, the cast and
+   beat 1. Waiting on the owner's go-ahead.
 2. Then Chapter 2, Cairo, where the four backgrounds meet.
