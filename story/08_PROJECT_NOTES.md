@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Last updated 2026-10-10, at P0.60 (the Journalist's plan written).
+sections at the end of every step. Last updated 2026-10-10, at P0.61.
 
 ---
 
@@ -61,7 +61,7 @@ The player picks one of **four backgrounds**, and each has its own Chapter 1 ope
 | Archaeologist | 1-A, the Giza dig camp (one night) | **Done** (P0.7–P0.28; `poke/AREA1_TODO.md`) |
 | Inspector | 1-B, Saqqara and Mit Rahina | **Done** (P0.23–P0.39; `poke/INSPECTOR_TODO.md`) |
 | Fixer | 1-C, Marsa Tarfa on the Red Sea | **Done** (P0.40–P0.60, `poke/FIXER_TODO.md`): the story, 9 side quests, jobs, 3 secrets, every room, the playthrough check |
-| Journalist | 1-D, Port Said | **Planned** (`poke/JOURNALIST_TODO.md`, 11 steps); only the opening cutscenes are built |
+| Journalist | 1-D, Port Said | **In progress** (`poke/JOURNALIST_TODO.md`, 11 steps): step 1 done in P0.61 (the map, the cast, beat 1; playable) |
 
 All four meet in **Chapter 2, Cairo** (`story/regions/ch02_cairo.md`). Each opening ends with
 the same exit choice, `c1_exit` = quiet / legal / deal (`story/03_CHOICES_AND_FLAGS.md` §2).
@@ -214,11 +214,13 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **P0.60: the Fixer, step 11, part 2:** `poke_fixer.js`, three full runs (legal, deal, quiet) and
   the speed check. It caught a P0.57 regression (the café man's loading job hid the truck wait).
   **The Fixer's opening is finished** (steps 1–11).
+- **P0.61: the Journalist, step 1** (`portsaid.js`, `map_ch1d.js`, `sprites_ch1d.js`, `ch1d_scenes.js`): Port
+  Said (80×58; new tiles `T.CANAL`, `T.PAVE`, `T.LOT`), the cast, beat 1, the phone's STORY tab
+  (`storyFile`), French as a skill, ships passing in the Canal (`c1dShips`), the free ferry. Playable.
 
 ## 6. What's next
 
-1. **The Journalist's opening, Chapter 1-D (Port Said):** the plan is written
-   (`poke/JOURNALIST_TODO.md`: the bible's 7 beats, 5 side quests + 4 additions, 3 jobs,
-   2 secrets + 1 addition, the rooms and `poke_journalist.js`). Next: step 1, the map, the cast and
-   beat 1. Waiting on the owner's go-ahead.
+1. **The Journalist's opening, Chapter 1-D (Port Said):** step 1 is done (P0.61). Next: step 2,
+   beat 2, following the paper at the shipping agent's (buyer, clerk or delivery; the forms
+   minigame). Waiting on the owner's go-ahead.
 2. Then Chapter 2, Cairo, where the four backgrounds meet.

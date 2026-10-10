@@ -131,6 +131,10 @@ there are no image files.
 | `ch1c_jobs.js` | The Fixer's jobs: paying the debt from the bank app, diving salvage (the Lady Haifa), truck-stop loading, Bassem's cigarette runs (the cartons minigame) |
 | `ch1c_secrets.js` | The secrets of Marsa Tarfa: the Roman wreck off the island (a dive), the niche in the fort wall, the smugglers' cave |
 | `ch1c_rooms.js` | Marsa Tarfa's rooms (café, mosque, kiosk, coast guard post, truck stop café, fort, fish market, 13 houses), resting at the flat, the phone |
+| `portsaid.js` | Chapter 1-D's map: Port Said, the Journalist's canal city (the Corniche, the Suez Canal, the waterfront and the empty pedestal, the old town, Port Fouad across the water, the container terminal, the station, Lake Manzala) |
+| `map_ch1d.js` | What everything in Port Said says |
+| `sprites_ch1d.js` | Port Said's art: houses with wooden galleries, the hotel, the Canal Authority's green domes, the church, the mosque, the old lighthouse, the department store, the customs house, the ferry, Port Fouad's villas, the containers, straddle carriers, quay cranes and ships |
+| `ch1d_scenes.js` | Chapter 1-D's story so far: the cast, the phone's STORY tab (the story file), the ships in the Canal, the free ferry, beat 1 (the train, Claire's call, Magdy, the hotel and room 41, Magdy's studio), water and food |
 | `leaving.js` | Before you leave an opening: how many main tasks and side quests are still open there |
 | `ch1c_exit.js` | Chapter 1-C, beat 7: back on shore, dumping the tracker (reef / bus / Bassem's car), the exit (legal / deal / quiet), goodbyes, leaving by lorry or night bus, the end card |
 | `backgrounds.js` | The four backgrounds: skills, gear, papers, their paintings and opening cutscenes |
@@ -146,8 +150,8 @@ To re-export the map after changing the 3D layout, run
 
 ## Not in it yet
 
-- The Journalist's starting area, Port Said (its cutscenes are in; the plan is
-  `JOURNALIST_TODO.md`). Area 1, the Archaeologist's night at Giza, is complete
+- Most of the Journalist's opening: Port Said and beat 1 are in (P0.61); the rest is planned in
+  `JOURNALIST_TODO.md`. Area 1, the Archaeologist's night at Giza, is complete
   (`AREA1_TODO.md`), and so are the Inspector's Saqqara (`INSPECTOR_TODO.md`) and the Fixer's
   Marsa Tarfa (`FIXER_TODO.md`).
 - Other chapters (Cairo onwards).

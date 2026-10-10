@@ -12,6 +12,39 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.61 — 2026-10-10 — (branch `poke-style`) The Journalist, step 1: Port Said, the cast, and beat 1. The Journalist is playable
+- **Port Said** (`poke/portsaid.js`, `poke/map_ch1d.js`, `poke/sprites_ch1d.js`), the same size as the
+  other openings (80×58):
+  - the Mediterranean, a beach and the Corniche along the top; the **Suez Canal** down the east side
+  - the **waterfront** promenade, with the **empty pedestal** at the canal mouth (de Lesseps', pulled
+    down in 1956), benches, the ferry landing and the **free ferry** across to Port Fouad
+  - the **old town**: streets of tall houses with wooden galleries on every floor, each its own
+    colours; the **Suez Canal Authority** with its three green domes; a church; a mosque; the **old
+    lighthouse** (1869, one of the first built of concrete); the closed department store; the
+    boarded-up customs house; the barber's; the waterfront café and its tables; the fish market
+  - **your hotel** on the waterfront, the shipping agent's office, **Magdy's studio**
+  - **Port Fouad** across the water: 1920s villas under red tiled roofs, a square with a fountain
+  - the **container terminal** behind its fence and closed gate (beat 4): the guard hut, the yard
+    office, fifteen stacks of containers, straddle carriers, two quay cranes, a ship alongside
+  - the **railway station** at the end of the line, and the reeds of **Lake Manzala**
+  - **ships go up and down the Canal** all day, container ships and tankers, one at a time
+- **New ground:** canal water (greener and darker than the Red Sea), city pavement with stone
+  kerbs along the streets, and the terminal's concrete with painted lanes.
+- **The cast:** **Magdy Hanna** (the stringer), **Claire Fontaine** on the phone, and nineteen
+  nameless locals with first lines (the barber, the fish seller, the old canal pilot, the boy who
+  logs ships, the simsimiyya player, the lighthouse caretaker, the terminal guard, the ferryman...).
+- **Beat 1:** the morning train from Cairo; Claire's call ("don't get arrested; do get the story");
+  Magdy on the platform with your name very nearly spelled right; check in at the hotel (in French
+  for the best room), your room up the stairs with the Canal outside the window, breakfast until
+  ten; Magdy's studio: coffee, the container's owner code, row fourteen, the shipping agent on the
+  third floor, three ways to go in, and his day rate (500, or haggle it to 300). Next: beat 2.
+- **The story file:** a Journalist-only STORY tab on the phone for the evidence you collect (the
+  bible's running thread). It starts with Miriam's email.
+- **French** is a skill now (the Journalist starts at 2).
+- **Water and food:** the tap, four sets of water jars, the hotel breakfast, the waterfront café,
+  the fish grill, two ful carts, the kiosk, the tea seller, the basin in your room.
+- **The Journalist is playable** from the intro.
+
 ## POKE-STYLE P0.60 — 2026-10-03 — (branch `poke-style`) The Fixer, step 11, part 2: the playthrough check. The Fixer's opening is finished
 - **`tools/poke_checks/poke_fixer.js`** (new) plays the Fixer's opening three times on the game's
   own update loop, from the knock on the door to the end card:

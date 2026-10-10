@@ -47,7 +47,15 @@ things in documents and rooms). New minigames: **framing** (photo jobs and evide
 
 ---
 
-## 1. The area, the cast, beat 1: arrive and set up
+## 1. The area, the cast, beat 1: arrive and set up — ✅ DONE in P0.61
+> Done in `poke/portsaid.js` (the layout), `poke/map_ch1d.js` (what things say), `poke/sprites_ch1d.js`
+> (the art) and `poke/ch1d_scenes.js` (the story): the map (the Corniche, the Canal and the passing ships,
+> the waterfront and the empty pedestal, the old town of galleried houses, the Canal Authority, the
+> lighthouse, Port Fouad by the free ferry, the fenced terminal, the station, Lake Manzala); canal,
+> pavement and terminal ground; Magdy, Claire and nineteen nameless locals; water and food; beat 1 (the
+> train, Claire's call, Magdy on the platform, the hotel and room 41, Magdy's studio and his day rate,
+> `c1d_rate`); the STORY tab on the phone (`storyFile(id, title, text)`); French as a skill. The
+> Journalist is playable. The terminal gate is shut until beat 4.
 - **The map** (about 80×58, like the others), the Mediterranean on the north, the Suez Canal
   down the east side:
   - **the old waterfront:** wooden-balconied houses along the promenade, **your hotel**, the

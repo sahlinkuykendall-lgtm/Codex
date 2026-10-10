@@ -10,8 +10,8 @@
 //   CampGround    → paints the tiles, crisp: flat colours, hard edges
 // ============================================================
 
-const T = { SAND: 0, PATH: 1, ROCK: 2, WATER: 3, DIG: 4, STONE: 5, RAIL: 6, GRAVEL: 7, YARD: 8, FIELD: 9, ROAD: 10, SEA: 11, REEF: 12, BEACH: 13, QUAY: 14 };   // (sea, reef, beach and quay: the Red Sea coast, poke/marsa.js)
-const SOLID_TILE = { [T.ROCK]: 1, [T.WATER]: 1, [T.SEA]: 1, [T.REEF]: 1 };
+const T = { SAND: 0, PATH: 1, ROCK: 2, WATER: 3, DIG: 4, STONE: 5, RAIL: 6, GRAVEL: 7, YARD: 8, FIELD: 9, ROAD: 10, SEA: 11, REEF: 12, BEACH: 13, QUAY: 14, CANAL: 15, PAVE: 16, LOT: 17 };   // (sea, reef, beach and quay: the Red Sea coast, poke/marsa.js; canal, pavement and the terminal's lot: Port Said, poke/portsaid.js)
+const SOLID_TILE = { [T.ROCK]: 1, [T.WATER]: 1, [T.SEA]: 1, [T.REEF]: 1, [T.CANAL]: 1 };
 
 function campLayout() {
     const W = 78, H = 58, tile = new Uint8Array(W * H);
@@ -251,6 +251,11 @@ const CampGround = {
                 if (h > 0.7) { A.r(x + 6, y + 8, 12, 8, '#6a655f'); A.hl(x + 6, y + 8, 12, '#8e8982'); }                     // a patch
                 for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
                     if (n(dx, dy) === T.ROAD) continue;
+                    if (n(dx, dy) === T.PAVE || n(dx, dy) === T.LOT || n(dx, dy) === T.STONE && L.city) {   // a city street: a stone kerb, not crumbling sand (Port Said)
+                        if (dy === -1) { A.r(x, y, TILE, 3, '#c8c2b4'); A.hl(x, y + 3, TILE, '#5e5a54'); } if (dy === 1) { A.r(x, y + TILE - 3, TILE, 3, '#a8a294'); A.hl(x, y + TILE - 4, TILE, '#8a857e'); }
+                        if (dx === -1) { A.r(x, y, 3, TILE, '#c8c2b4'); A.vl(x + 3, y, TILE, '#5e5a54'); } if (dx === 1) { A.r(x + TILE - 3, y, 3, TILE, '#a8a294'); A.vl(x + TILE - 4, y, TILE, '#8a857e'); }
+                        continue;
+                    }
                     for (let k = 0; k < TILE; k += 2) {
                         const d = 1 + Math.floor(hash2(tx * 29 + k, ty * 13 + dx + dy * 7) * 3);
                         if (dy === -1) A.r(x + k, y, 2, d, C.sand[1]); if (dy === 1) A.r(x + k, y + TILE - d, 2, d, C.sand[1]);
@@ -288,7 +293,7 @@ const CampGround = {
                 for (let k = 0; k < 4; k++) { const px = x + 2 + Math.floor(hash2(tx * 3 + k, ty * 7) * 27), py = y + 2 + Math.floor(hash2(ty * 3 + k, tx * 7) * 27); A.px(px, py, '#e4d09c'); A.px(px + 1, py + 1, '#fff6dc'); }
                 if (h > 0.7) { const sx = x + 8 + Math.floor(h * 14), sy = y + 14; A.r(sx, sy, 3, 2, '#fffaf0'); A.px(sx + 1, sy + 1, '#e8a890'); }       // a shell
                 if (h < 0.12) { A.r(x + 12, y + 20, 4, 2, '#c8b48c'); A.hl(x + 12, y + 20, 4, '#e8dcc0'); }                                             // a bit of coral washed up
-                const wet = q => q === T.SEA || q === T.REEF;
+                const wet = q => q === T.SEA || q === T.REEF || q === T.CANAL;
                 if (wet(n(1, 0))) A.r(x + TILE - 6, y, 6, TILE, '#e2cc96'); if (wet(n(-1, 0))) A.r(x, y, 6, TILE, '#e2cc96');
                 if (wet(n(0, 1))) A.r(x, y + TILE - 6, TILE, 6, '#e2cc96'); if (wet(n(0, -1))) A.r(x, y, TILE, 6, '#e2cc96');
             } else if (t === T.QUAY) {
@@ -297,11 +302,36 @@ const CampGround = {
                 A.hl(x, y, TILE, '#ddd8cc'); A.vl(x, y, TILE, '#ddd8cc'); A.hl(x, y + 16, TILE, '#aea89a'); A.vl(x + ((ty & 1) ? 16 : 0), y, TILE, '#aea89a');
                 if (h > 0.6) { A.r(x + 6 + Math.floor(h * 12), y + 6, 4, 3, '#b8b2a4'); }                                                              // a stain
                 if (h < 0.1) { A.r(x + 18, y + 20, 6, 2, '#8a5a3a'); }                                                                                  // a bit of rope
-                const wet = q => q === T.SEA || q === T.REEF;
+                const wet = q => q === T.SEA || q === T.REEF || q === T.CANAL;
                 if (wet(n(0, 1))) { A.r(x, y + TILE - 8, TILE, 3, '#eeeae0'); A.r(x, y + TILE - 5, TILE, 5, '#7e786c'); A.hl(x, y + TILE - 1, TILE, '#4e4a42'); if (h > 0.55) { A.ell(x + 16, y + TILE - 3, 4, 3, '#22242a'); A.ell(x + 16, y + TILE - 3, 2, 1, '#4a4c54'); } }   // the edge, a tyre for a fender
                 if (wet(n(0, -1))) { A.r(x, y, TILE, 3, '#eeeae0'); A.hl(x, y + 3, TILE, '#9a9488'); }
                 if (wet(n(1, 0))) { A.r(x + TILE - 4, y, 4, TILE, '#eeeae0'); A.vl(x + TILE - 1, y, TILE, '#6e685e'); if (h > 0.7) { A.r(x + TILE - 10, y + 10, 5, 6, '#3e4048'); A.hl(x + TILE - 10, y + 10, 5, '#6a6c74'); } }   // a bollard
                 if (wet(n(-1, 0))) { A.r(x, y, 4, TILE, '#eeeae0'); A.vl(x, y, TILE, '#6e685e'); }
+            } else if (t === T.CANAL) {
+                // the Suez Canal and the Mediterranean off Port Said: a deeper, greener blue than the Red Sea, ripples in long rows
+                const wet = q => q === T.CANAL || q === T.SEA || q === T.REEF, edge = [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => !wet(n(dx, dy)));
+                A.r(x, y, TILE, TILE, edge ? '#3a8aa4' : '#2c7290');
+                for (let k = 0; k < 3; k++) { const wx = x + 2 + Math.floor(hash2(tx * 5 + k, ty * 3) * 20), wy = y + 5 + k * 10 + Math.floor(hash2(ty * 5 + k, tx) * 3); A.hl(wx, wy, 7, edge ? '#5aa6bc' : '#4690aa'); A.hl(wx + 3, wy - 1, 3, edge ? '#7cbccc' : '#60a4ba'); }
+                if (h > 0.86) A.px(x + 9 + Math.floor(h * 12), y + 11, '#d8eef4');
+                for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {                                                   // a line of foam on the beach (the quay draws its own edge)
+                    const q = n(dx, dy); if (wet(q) || q === T.QUAY) continue;
+                    if (dy === -1) { A.r(x, y, TILE, 2, '#e8f6f8'); A.hl(x, y + 2, TILE, '#8cc8d4'); } if (dy === 1) { A.r(x, y + TILE - 2, TILE, 2, '#e8f6f8'); A.hl(x, y + TILE - 3, TILE, '#8cc8d4'); }
+                    if (dx === -1) { A.r(x, y, 2, TILE, '#e8f6f8'); A.vl(x + 2, y, TILE, '#8cc8d4'); } if (dx === 1) { A.r(x + TILE - 2, y, 2, TILE, '#e8f6f8'); A.vl(x + TILE - 3, y, TILE, '#8cc8d4'); }
+                }
+            } else if (t === T.PAVE) {
+                // a city pavement: big square flags, grey-gold, a crack here and there
+                A.r(x, y, TILE, TILE, '#d6ccb4');
+                A.hl(x, y, TILE, '#e6dec8'); A.vl(x, y, TILE, '#e6dec8'); A.hl(x, y + 16, TILE, '#bdb29a'); A.vl(x + 16, y, TILE, '#bdb29a');
+                if (h > 0.7) { A.r(x + 3 + Math.floor(h * 8), y + 3, 10, 10, '#cec4aa'); }                                                         // one flag a shade darker
+                if (h < 0.08) { A.line(x + 4, y + 22, x + 12, y + 27, '#a89c84'); }                                                                 // a crack
+                if (h > 0.46 && h < 0.5) { A.ell(x + 22, y + 8, 2, 1, '#8a8070'); }                                                                 // chewing gum, flattened
+            } else if (t === T.LOT) {
+                // the container terminal: oil-stained concrete in big slabs, yellow lane lines
+                A.r(x, y, TILE, TILE, '#a6a6a2');
+                A.hl(x, y, TILE, '#b4b4b0'); A.vl(x, y, TILE, '#b4b4b0'); A.hl(x, y + TILE - 1, TILE, '#929290');
+                if (h > 0.72) A.ell(x + 8 + Math.floor(h * 14), y + 18, 6, 3, '#94948e');                                                          // an oil stain
+                if (h < 0.1) { A.r(x + 6, y + 12, 3, 2, '#86867f'); }
+                if (L.lanes && L.lanes(tx, ty)) A.r(x, y + 15, TILE, 2, '#e0c040');                                                                 // a painted lane
             } else if (t === T.GRAVEL) {
                 A.r(x, y, TILE, TILE, C.gravel[0]);
                 for (let k = 0; k < 9; k++) { const px = x + Math.floor(hash2(tx * 3 + k, ty) * 28), py = y + Math.floor(hash2(ty * 3 + k, tx) * 28); A.r(px, py, 3, 2, C.gravel[1 + (k & 1)]); A.hl(px, py, 3, '#ece0c4'); }

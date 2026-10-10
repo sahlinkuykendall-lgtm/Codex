@@ -265,7 +265,7 @@ const BACKGROUNDS = [
         ],
     },
     {
-        id: 'journalist', only: 'The only camera that counts as proof (Photography 3). Best French, most money.', name: 'THE JOURNALIST', ready: false,
+        id: 'journalist', only: 'The only camera that counts as proof (Photography 3). Best French, most money.', name: 'THE JOURNALIST', ready: true,
         place: 'Port Said  ·  the Suez Canal', lon: 32.3, lat: 31.26, chapter: '1-D',
         who: 'A foreign investigative reporter in their thirties. Stubborn, charming, allergic to being lied to.',
         hook: 'Three days ago Miriam emailed you: "If I stop answering, follow the Vasse shipments. Port Said, container VSSU 417882." She stopped answering. Your editor gave you a week.',
