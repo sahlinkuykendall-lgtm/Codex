@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.62 — 2026-12-17 — (branch `chatgbt-version`) A new look for the Archaeologist’s first night at Giza
+
+- The taxi narration opens on an animated view of the pyramids. The scene fades back to the gate when the foreman appears.
+- The camp has new paths, windblown sand, a terraced dig, a rippling oasis, 15 redrawn structures, new vehicles and survey gear.
+- Warm lanterns and window light fall across the sand. Characters cast shadows, leave fading tracks and carry light through the shaft.
+- All 13 interiors have updated artwork. The Giza dialogue panels, compass, signs and vitals use the same field-survey palette.
+- Chapter 1-A only. Story text, choices, map geometry, saves and the other openings are unchanged.
+
 ## POKE-STYLE P0.61 — 2026-10-10 — (branch `poke-style`) The Journalist, step 1: Port Said, the cast, and beat 1. The Journalist is playable
 - **Port Said** (`poke/portsaid.js`, `poke/map_ch1d.js`, `poke/sprites_ch1d.js`), the same size as the
   other openings (80×58):

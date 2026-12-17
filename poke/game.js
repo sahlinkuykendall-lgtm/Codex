@@ -59,6 +59,7 @@ const Game = {
         if (this.campFor !== A) { this.camp = A.layout(); this.campFor = A; }
         CampGround.init(this.camp);
         this.maps = { ch1: World.buildCamp(this.camp, A.objects()) };
+        if (A.giza) GizaArt.prepare(this.maps.ch1);
         this._mm = null; Music.radio = null;
         this.journal = []; this.bag = { 'Field journal': 1, 'Letter of appointment': 1 }; this.seen = {}; this.taken = {};
         this.story = Story.fresh(this.player.bg); this.lenaCar = null;
@@ -92,7 +93,9 @@ const Game = {
         if (!pl.choices) pl.choices = Object.assign({}, pl.gender === 'f' ? CHOICES_F : CHOICES_M);
         const key = JSON.stringify(pl.choices) + pl.gender;
         if (pl.sheetKey !== key) { pl.sheetKey = key; pl.sheet = personSheet(lookFromChoices(pl.choices, pl.gender)); }
-        if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
+        if (area().giza) {
+            if (!map.outdoor) { GizaRooms.dress(map); Banner.show(map.name); }
+        } else if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
         else Banner.show(map.name);
     },
     note(label, text, id) {
@@ -348,7 +351,10 @@ const Game = {
         if (Phone.open) Phone.draw(g);
         Camera.draw(g, 1 / 60);
         if (Menu.open) Menu.draw(g);
-        if (this.state === 'play' && !Mini.cur) { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }   // (over the phone and the menu, so nothing is missed; held back during a minigame, then shown)
+        if (this.state === 'play' && !Mini.cur) {
+            if (area().giza && !Phone.open && !Menu.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, 1 / 60);
+            else { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
+        }
         if (WorldMap.open) WorldMap.draw(g);
         if (EndCard.open) EndCard.draw(g);
         if (this.fade) { const t = this.fade.t, a = t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.28; g.fillStyle = 'rgba(0,0,0,' + Math.max(0, Math.min(1, a)).toFixed(2) + ')'; g.fillRect(0, 0, VW, VH); }
@@ -360,8 +366,12 @@ const Game = {
         let cy = m.ph <= VH ? (m.ph - VH) / 2 : Math.max(0, Math.min(m.ph - VH, p.y - 12 - VH / 2));
         cx = Math.round(cx); cy = Math.round(cy);
         this.cam = [cx, cy];
-        if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
+        const giza = area().giza;
+        if (giza && GizaArt.arrival(g, m)) { if (Dlg.active) GizaHud.draw(g); return; }
+        if (giza && m.outdoor) GizaGround.draw(g, cx, cy, VW, VH, m, this.time);
+        else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
+        if (giza && !m.outdoor) GizaRooms.animate(g, m, cx, cy, this.time);
         const L = this.light(), night = L.dark > 0.5;
         // everything that stands, back to front
         const vis = [];
@@ -376,21 +386,25 @@ const Game = {
         if (area().giza) { const coil = m.outdoor && Detector.coil(p); if (coil) vis.push(coil); const dog = Bosta.ent(); if (dog) vis.push(dog); }
         vis.sort((a, b) => a.sortY - b.sortY);
         // soft shadows first, so they fall on the ground and never across a sprite
-        g.fillStyle = 'rgba(64,40,24,0.2)';
-        for (const e of vis) {
-            const sp = e.spr;
-            if (e.person || e.custom) continue;
-            if (!sp || sp.flat || sp.noShadow || sp.thin) continue;
-            if (!e.w) { const r = Math.min(16, Math.max(5, sp.c.width * 0.3)); A.ell(Math.round(e.x - cx + 2), Math.round(e.y - cy), r, Math.max(2, Math.round(r * 0.32)), g.fillStyle); continue; }
-            // sized from the drawing itself (a footprint can be bigger than what's drawn on it)
-            const left = Math.round(e.x + sp.ox - cx), bottom = Math.round(e.y + sp.oy + sp.c.height - cy) - 2, cw = sp.c.width;
-            if (cw > 60 && cw >= e.w - 6) { g.fillRect(left + 4, bottom - 1, cw - 4, 4); if (!sp.footShadow) g.fillRect(left + cw - 1, bottom - Math.min(e.d, 30), 3, Math.min(e.d, 30)); }   // buildings: along the foot and down the east side
-            else A.ell(left + (cw >> 1) + 2, bottom, Math.max(4, Math.round(cw * 0.42)), Math.max(2, Math.min(5, Math.round(cw * 0.12))), g.fillStyle);
+        if (giza) GizaArt.shadows(g, vis, cx, cy, m, L);
+        else {
+            g.fillStyle = 'rgba(64,40,24,0.2)';
+            for (const e of vis) {
+                const sp = e.spr;
+                if (e.person || e.custom) continue;
+                if (!sp || sp.flat || sp.noShadow || sp.thin) continue;
+                if (!e.w) { const r = Math.min(16, Math.max(5, sp.c.width * 0.3)); A.ell(Math.round(e.x - cx + 2), Math.round(e.y - cy), r, Math.max(2, Math.round(r * 0.32)), g.fillStyle); continue; }
+                // sized from the drawing itself (a footprint can be bigger than what's drawn on it)
+                const left = Math.round(e.x + sp.ox - cx), bottom = Math.round(e.y + sp.oy + sp.c.height - cy) - 2, cw = sp.c.width;
+                if (cw > 60 && cw >= e.w - 6) { g.fillRect(left + 4, bottom - 1, cw - 4, 4); if (!sp.footShadow) g.fillRect(left + cw - 1, bottom - Math.min(e.d, 30), 3, Math.min(e.d, 30)); }   // buildings: along the foot and down the east side
+                else A.ell(left + (cw >> 1) + 2, bottom, Math.max(4, Math.round(cw * 0.42)), Math.max(2, Math.min(5, Math.round(cw * 0.12))), g.fillStyle);
+            }
         }
         const glints = [];
         for (const e of vis) {
             if (e.custom) { e.custom(g, cx, cy); continue; }
             if (e.person) {
+                if (giza) { GizaArt.person(g, e, cx, cy); continue; }
                 const P = e.person, fr = (e.me ? p.sheet : P.sheet).frames[P.dir][P.frame || 0];
                 A.ell(Math.round(e.x - cx + 1), Math.round(e.y - cy), 7, 2, 'rgba(64,40,24,0.28)');
                 g.drawImage(fr, Math.round(e.x - 16 - cx), Math.round(e.y - 30 - cy));
@@ -402,7 +416,8 @@ const Game = {
         }
         // the light of the hour, and lamps once it's dark
         const LT = m.outdoor ? L : m.dark ? { c: [58, 54, 72], dark: 0.9 } : null;           // outdoors the hour; underground, the dark
-        if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
+        if (giza) GizaArt.illuminate(g, m, vis, cx, cy, L);
+        else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
             const tg = this.tintG, TA = pa(tg), L = LT;
             tg.globalCompositeOperation = 'source-over'; tg.fillStyle = 'rgb(' + L.c.join(',') + ')'; tg.fillRect(0, 0, VW, VH);
             if (L.dark > 0.08) {
@@ -449,15 +464,21 @@ const Game = {
         if (!Dlg.active && this.set.names) {
             const t = this.target;
             if (t && t.label) this.tag(g, t.label, (t.person || !t.w ? t.x : t.x + t.w / 2) - cx, (t.person ? t.y - 34 : t.spr ? t.y + t.spr.oy - 4 : t.y - 8) - cy);
-            if (m.outdoor) for (const d of m.doors) if (Math.abs(p.x - (d.x + d.w / 2)) < 40 && p.y > d.y && p.y < d.y + d.h + 34) this.tag(g, '▲ ' + d.label, d.x + d.w / 2 - cx, d.y - 22 - cy);
+            if (m.outdoor) for (const d of m.doors) {
+                const x = d.x + d.w / 2;
+                if (Math.abs(p.x - x) >= 40 || p.y <= d.y || p.y >= d.y + d.h + 34) continue;
+                const roof = giza && d.b && d.b.spr ? d.b.y + d.b.spr.oy - 2 : d.y - 22;
+                this.tag(g, '▲ ' + d.label, x - cx, roof - cy);
+            }
         }
+        if (giza) { GizaArt.transition(g); GizaHud.draw(g); return; }
         Banner.draw(g);
-        if (area().giza) Detector.drawHud(g);
         Hud.draw(g);                                       // water, food, and the compass to the tracked task
         if (this.hintT < 14 && !Dlg.active) Txt.draw(g, 'MOVE: WASD / arrows    RUN: Shift    LOOK / TALK: Space    MAP: M    MENU: Esc', VW >> 1, VH - 14, { col: '#ffffff', shadow: '#30302c', align: 'center' });
         if (Dlg.active) Dlg.draw(g);
     },
     tag(g, s, x, y) {
+        if (area().giza) return GizaHud.tag(g, s, x, y);
         const w = Txt.width(s) + 10, A = pa(g);
         x = Math.round(Math.max(2, Math.min(this.VW - w - 2, x - w / 2))); y = Math.round(Math.max(2, y - 12 + Math.sin(this.time * 4) * 1));
         A.r(x + 1, y, w - 2, 14, '#30302c'); A.r(x, y + 1, w, 12, '#30302c'); A.r(x + 1, y + 1, w - 2, 12, '#f8f8f0');
