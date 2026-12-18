@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.70.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.71.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -34,7 +34,9 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 | **Saber** | The tea kettle at the workers' fire | The tea boy. Knows everything |
 | **Uncle Hamid** | The supply line (south) | The rail foreman |
 | **Gamal** | The dormitory | A night-shift worker |
-| **Lena Brandt** and two men | Miriam's tent, at midnight only | Vasse's security |
+| **Lena Brandt** and two men | Miriam’s tent from 00:08, until the search ends | Vasse’s security |
+| **Heba and Fikri** | The relief book, dorm and mess | Relief clerk and watchman. A signature could cost Fikri his job |
+| **Raouf** | Site office | Clerk responsible for the sealed witness instructions |
 | **Sawsan**, **Halim** and **Madiha** | Fossil Pavement, oasis and caravan yard respectively | Two of the three are working for the night school on any given night |
 | **Wagdy** | Tomb Road, west of the shrine, from 00:15 on some nights | Can carry mail to Cairo |
 
@@ -47,6 +49,15 @@ The taxi ride begins in Cairo. Miriam does not answer the phone. At the gate the
 The duty board east of the fire follows the story clock. Roll call begins at 20:30. Supper, first watch and handover follow at 21:15, 22:00 and 23:45. The second watch starts at 00:15, the late sitting at 01:30, packing at 02:00 and first light at 04:00. After wages are settled the player can post the porter at the canteen or send him to light the road to Trench A. The lamps survive a blackout. A change of posting at the board moves the crew again.
 
 Storms move across the plateau during free play. An exposed crossing slows travel but also shortens a guard’s view. Buildings and sheltered areas offer a break from the wind.
+
+### The yellow copy
+
+The inventory form for Miriam’s tent already says DIRECTOR PRESENT at 23:45. The two lines for names are empty. A director had just been appointed, and Miriam’s supposed departure is still in dispute. The slip alone cannot establish who was present. This is why the shift book, Farouk’s register and the instructions in the site office matter.
+
+- **Before the search.** The loose inventory slip at Miriam’s desk and the argument at the relief book are separate ways in. Speak up before 23:25 to protect Fikri or have his name put on the board. Watch the motor pool, film store and dispatch change shifts at 23:45, 23:50 and 23:55. The soup chit can place Fikri in the mess between 23:45 and 23:53.
+- **At 00:08.** Farouk can record when the three visitors arrived. A player already inside can hide behind the rug. Outside, the loose canvas under the west window offers a different view. The door still leads to the original encounter. Tipping the lamp, calling the gate and following the envelope reveal different things. Following starts a fifteen-minute story clock. Getting too close or losing the courier costs that lead. A missed visit can leave a torn corner by the window.
+- **Afterwards.** Who you blamed can change the patrol and the private meeting in the mess from 00:25 until 01:18. Evidence can clear Fikri. In the office, returning the missing page to Raouf leaves the notes in your journal. The casebook supports three competing explanations. Test them at the gate or with Hana. A public objection leaves a notice in the mess. A private one keeps the witness out of sight.
+- **Leaving.** The crew can vouch for the director. Farouk’s record, the meal chit and the office copy can corroborate a story. None of the new papers replaces a store key. The quarry, Ministry and deal remain available even if every lead goes cold. The minibus still needs support.
 
 ### The night school
 

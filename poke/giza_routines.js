@@ -376,5 +376,5 @@ const GizaRoutines = (() => {
         }
         g.restore();
     }
-    return { step, props };
+    return { step, props, activity:e=>states.get(e) };
 })();

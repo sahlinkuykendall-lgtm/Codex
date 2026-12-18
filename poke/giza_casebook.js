@@ -110,6 +110,39 @@ const GizaCasebook = (() => {
             'Hassan tells me he helped Miriam onto the bus in her green scarf. What does Hana remember?');
         add(f.memory_tale==='glass'||f.memory_correction,'glass','A glass inverted','Hassan','glass',
             'Four teas, one empty glass upside down to keep a seat. Someone paid the crew to leave room.');
+        add(f.detail_stub,'blank','Unused form','Miriam’s drawer','slip',
+            'Two boxes on a yellow inventory form. Director on the left, witness on the right. Neither has a name.');
+        add(f.detail_print,'present','Already ticked','Office reprint','slip',
+            '“Present” is ticked beside the director’s empty signature line. Was the form printed that way?');
+        add(f.detail_rule,'rule','Unused spaces','Ministry rules','letter',
+            'The Ministry instructions say to strike through a missing signature. A blank box is an invitation to fill it.');
+        add(f.detail_mail||f.detail_peter==='help','receipt','Who gets yellow?',f.detail_peter==='help'?'Peter’s reply':'Private letter','letter',
+            (f.detail_peter==='help'?'Peter’s sister':'The writer')+' reminded Peter that the yellow inventory copy goes home with the witness. The office cannot keep it.');
+        add(f.rounds_stamp,'stamp','23:45','The night shift','clock',
+            'A handover at Miriam’s tent. “Director present” is ticked in advance. The time is already there. 23:45.');
+        add(f.rounds_copy,'supper','Meal chit','Supper carbon','meal',
+            'Fikri was still at supper at 23:45. I can check the time on the envelope without asking him to go on record.');
+        add(f.trespass_copy,'instruction','Office order',f.vigil_returned?'My notes':f.trespass_copy==='kept'?'Vasse carbon':'Photograph','ledger',
+            '“Leave witness blank until after inventory.” An instruction in the site office, written before anyone could know who would be there.');
+        add(f.vigil_note&&!f.lena_log,'yellow',f.vigil_paper?'Torn scrap':'Yellow slip','The search','slip',
+            f.vigil_paper?'A scrap from the tent seam. “23:45. DIRECTOR PRESENT.” The date is tonight’s. No name survives.':
+            f.vigil_tail?'A yellow inventory form changed hands at the car. I heard the pen squeak twice.':
+            'The yellow slip places the director at the tent at 23:45. Both signature lines were empty.');
+        add(f.vigil_window,'window','Two open lines','At the window','lamp',
+            'I heard the order at the tent. Leave both spaces open, director and witness. Who gets the pen afterwards?');
+        add(f.vigil_tail,'runner','At the car','Runner','truck',
+            '“Put the new director down.” That’s me. I never gave anybody permission to sign my name.');
+        add(f.vigil_guard,'guard','Actual arrival','Farouk’s watch','gateclock',
+            'Farouk logged three people at 00:08. The gate time can be checked against a form from the tent.');
+        add(f.lena_log,'signed','Struck out','Search register','signature',
+            'Lena Brandt crossed out “Director consented” before she signed. The paper never said which director.');
+        add(f.slip_no_return,'register','No return','Farouk','Uncle Farouk',
+            'Farouk checked his gate book. There’s no return entry for Dr Hale. A job title on a form cannot put her back in camp.');
+        add(f.slip_witness,'counterfoil','A torn corner','Farouk','meal',
+            'Farouk tears a corner from the yellow copy in front of a witness. The corners from tonight’s book are all still there.');
+        add(f.slip_filed,'object','My objection','Hana','signature',
+            f.slip_filed==='quiet'?'Hana kept my handwritten objection in her notes. The witness line stays out of it.':
+            'My objection is on the noticeboard. Every shift can see that a tick beside my title cannot stand for my consent.');
         return items;
     }
 
@@ -187,9 +220,122 @@ const GizaCasebook = (() => {
         ['claim','glass','The amended line','Hassan took back the boarding story. He can vouch for the four teas and an empty glass.'],
         ['glass','sheet','A place held open','Turning a glass over kept the seat free. Someone at the fire knew about the written order to leave a seat empty.'],
         ['glass','today','The extra glass','Another driver sold a seat for a box. What did the empty glass reserve a place for four nights ago?'],
+        ['report','blank','Which director?','My appointment took effect immediately. A form that asks for the director now asks for me.'],
+        ['blank','present','A mark added','Miriam’s unused form has a space where the office copy has a tick. It was possible to leave that box empty.'],
+        ['blank','yellow','The office of director','Miriam’s form sets aside a box for the director. A job title like that can follow one person straight into the next person’s hands.'],
+        ['report','yellow','Change of hands','The Ministry put me in charge on arrival. If they use my title on a search form, I should check whose name goes beside it.'],
+        ['report','runner','An acting director','They asked for the new director. The letter in my pocket tells me exactly who that is.'],
+        ['report','signed','One word removed','Lena crossed out my authority to approve a search. I still have the Ministry letter giving me that authority.'],
+        ['stamp','supper','Two places at once','The relief watchman was eating at 23:45. Where was the person who filled in the time?'],
+        ['stamp','guard','Before the car','The arrival Farouk recorded came after the time on the envelope. The order of those two events matters.'],
+        ['stamp','present','Ready for a name','The envelope has a time and the reprint has a tick. A name added later could make both look official.'],
+        ['window','instruction','Orders in duplicate','The same empty witness line, once in writing and once out loud. The office knew the arrangement.'],
+        ['rule','instruction','Whose rules?','The Ministry wants a line drawn through an empty box. Vasse wants a space left open.'],
+        ['receipt','counterfoil','An intact corner','The guard keeps a torn corner when the witness takes a copy. His book still has every corner.'],
+        ['runner','signed','Someone objected','They meant to put my name down. A crossed-out line in the register would make that difficult.'],
+        ['trace','yellow','An easy copy','The old booking taught me how easily someone could borrow a signature. There are two spaces on this slip.'],
+        ['register','car','A one-way journey','Farouk saw Miriam leave. The gate book has no entry for her coming back. I need more than her job title.'],
+        ['object','present','In my own hand','The office had the tick ready. I gave Hana my actual words.'],
         ['book','file','An account reopened','Miriam asked about the fifth fare on a petrol receipt. The fuel supplier is still charging for it.']
     ].map(([a,b,title,text])=>({a,b,title,text,key:'case_'+a+'_'+b}));
 
+
+    // A guess is private until the player raises it with a witness. Checking
+    // a wrong lead adds evidence of its own. No deduction gates the chapter.
+    const leads=['return','witness','director'];
+    const titles=['Hale returned','A guard signed','My name'];
+    const slipIds=['blank','present','rule','receipt','stamp','supper','instruction',
+        'yellow','window','runner','guard','signed','register','counterfoil','object'];
+    const known=()=>cards.some(c=>slipIds.includes(c.id));
+    const tested=(f,i)=>[f.slip_no_return,f.slip_witness,f.slip_filed][i];
+    const canObject=f=>!!(f.slip_no_return||f.slip_witness||f.rounds_copy||f.vigil_tail||
+        f.vigil_window||f.trespass_copy||f.lena_log||f.detail_print||
+        threads.some(t=>f[t.key]&&(slipIds.includes(t.a)||slipIds.includes(t.b))));
+    function pursue(){
+        const f=Story.s.flags;
+        if(!known()||f.ch1_complete||f.slip_filed||tested(f,pos)){Sfx.back();return;}
+        f.slip_theory=f.slip_theory===leads[pos]?null:leads[pos];
+        if(f.slip_theory)Sfx.ok();else Sfx.back();
+    }
+    function extend(key,choices){
+        const f=Story.s.flags;
+        if(f.ch1_complete||!f.slip_theory)return;
+        const add=(text,nextScene)=>choices.splice(max(0,choices.length-1),0,{text,nextScene});
+        if(f.slip_filed){
+            if(key==='c1a_farouk'&&!f.slip_reply)add('“Did you hear about my objection?”','slip_reply');
+            return;
+        }
+        if(key==='c1a_farouk'){
+            if(f.slip_theory==='return'&&!f.slip_no_return)
+                add('“Could Miriam have come back to sign an inventory?”','slip_register');
+            if(f.slip_theory==='witness'&&!f.slip_witness)
+                add('“Has anyone on watch signed a yellow copy tonight?”','slip_counterfoil');
+        }
+        if(key==='c1a_hana'&&f.slip_theory==='director')
+            add('“If they write ‘Director present’, could they mean me?”',canObject(f)?'slip_object':'slip_check');
+    }
+    function checkGate(k,title,body){
+        if(sflag(k))return;
+        sflag('met_farouk',true);sflag(k,true);
+        storyNote(title,body+' I can change my theory in the casebook.');
+        storyNotice('J   Revisit the yellow slip in Theories.');
+    }
+    scene('slip_register',{
+        speaker:'Uncle Farouk',
+        text:'He runs a finger down each column. “The lorry, the bread man, a boy with a puncture. No Dr Hale.”\n\nHe holds out his hand for your appointment letter. “Read me the first line. Slowly. Who has her job today?”',
+        choices:[{text:'Read the letter again.',onSelect:()=>checkGate('slip_no_return','A name missing at the gate','No entry for Miriam coming back. The director’s title belongs to me now.')}]
+    });
+    scene('slip_counterfoil',{
+        speaker:'Uncle Farouk',
+        text:'“If one of my guards signs, I tear off the corner. They take the yellow sheet and I keep the triangle.” He fans out tonight’s book. Every corner is square.\n\n“Fifteen years of little yellow triangles. My wife thinks I collect them.”',
+        choices:[{text:'Sketch an intact corner.',onSelect:()=>checkGate('slip_witness','Farouk’s triangles','The guard has no torn corner for tonight. Nobody on his watch has acknowledged a copy.')}]
+    });
+    scene('slip_check',{
+        speaker:'Hana',
+        text:'“You have her desk. The title goes with it.” She sets down her brush. “Before I put that in a report I need another source. Ask Farouk about the witnesses, or show me how two pieces of paper fit together.”',
+        choices:[{text:'Think it over.',onSelect:()=>storyNotice('J   Link two clues or test another theory.')}]
+    });
+    function object(how){
+        if(sflag('slip_filed'))return;
+        sflag('slip_filed',how);
+        rel('hana',how==='quiet'?5:2,true);
+        storyNote('In my own hand',how==='quiet'?'My objection is folded into Hana’s conservation notes, without any of the crew’s names.':
+            'My objection is posted for both shifts. No one has permission to sign for me. The notice carries only my name.');
+    }
+    scene('slip_object',{
+        speaker:'Hana',
+        text:()=>{
+            const f=Story.s.flags;
+            const lead=f.vigil_tail?'“They actually said ‘new director’? Then they meant you.”':
+                f.lena_log?'“Lena crossed out the consent line. What about the other copies?”':
+                f.rounds_copy?'“I can see when he ate. All I need here is the time.”':
+                f.slip_witness?'“Farouk still has all the corners? Then who’s going to take the yellow copy?”':
+                f.slip_no_return?'“There’s only one director on the grounds. You.”':
+                f.vigil_window||f.trespass_copy?'“Someone wanted a space left open. That gives them time to choose.”':
+                '“A title will do for a form. You need a person to give permission.”';
+            return lead+'\n\nShe pushes the clean side of a sherd label towards you. You write, “No one may sign for me. My presence gives no consent.”\n\n“I can keep this with my field notes. Or we can put it where both shifts will see it.”';
+        },
+        choices:[
+            {text:'Let Hana keep the signed objection in her notes.',onSelect:()=>object('quiet')},
+            {text:'Post it under my own name for both shifts.',onSelect:()=>object('public')},
+            {text:'Take it back. Decide later.'}
+        ]
+    });
+    scene('slip_reply',{
+        speaker:'Uncle Farouk',
+        text:()=>sflag('slip_filed')==='public'?'“My relief read it to me twice. Said if a director can refuse to sign, so can a guard.” He slides a pencil behind his ear. “I let him read it twice.”':
+            '“No.” He waits for you to finish. “Ah. A closed book.” He shuts his own, quietly. “Sometimes that’s the best place for a name.”',
+        choices:[{text:'Leave the register closed.',onSelect:()=>{
+            if(sflag('slip_reply'))return;
+            sflag('slip_reply',true);sflag('met_farouk',true);rel('farouk',3,true);
+        }}]
+    });
+    function departure(lines){
+        const f=Story.s.flags;
+        if(f.slip_filed)lines.push(f.slip_filed==='public'?'Both shifts can read your objection. Nobody signs for you.':'Hana has your signed objection tucked in her field notes.');
+        else if(f.slip_no_return)lines.push('You checked Farouk’s gate book. There was no entry for Miriam coming back.');
+        else if(f.slip_witness)lines.push('Every corner of Farouk’s witness book was still intact.');
+    }
     let cards=[], links=[], pos=0, tab=0, pinned=null, result=null, viaKey=false, elapsed=0, awarded=false;
     function open(direct=false) {
         if (!area().giza) return;
@@ -232,7 +378,13 @@ const GizaCasebook = (() => {
             else exit();
             return;
         }
-        if(!pinned && (I.left||I.right)){tab=1-tab;pos=0;Sfx.move();return;}
+        if(!pinned && (I.left||I.right)){tab=(tab+(I.left?2:1))%3;
+            pos=tab===2?max(0,leads.indexOf(sflag('slip_theory'))):0;Sfx.move();return;}
+        if(tab===2){
+            if((I.up||I.down)&&known()){pos=(pos+(I.up?2:1))%3;Sfx.move();}
+            else if(I.ok)pursue();
+            return;
+        }
         const list=rows();
         if(!list.length)return;
         const step=dir=>{pos=(pos+dir+list.length)%list.length;};
@@ -288,6 +440,32 @@ const GizaCasebook = (() => {
                 for(let i=0;i<4;i++)A.line(x+13+i*2,y+9+i*3,x+22+i*2,y+7+i*3,'#f4ae63');
                 for(let i=0;i<8;i++)A.r(x+2+i*5,y+30,3,2,i%3?ink:cream);
             }
+        }else if(art==='slip'){
+            stock(A,7,10,60,38);
+            A.r(11,5,60,38,ink).r(12,6,58,36,'#ffda60').hl(13,6,56,cream);
+            for(let y=8;y<42;y+=4)A.hl(14,y,2,rust);
+            A.hl(20,10,44,rust).hl(20,12,39,honey).hl(20,19,44,rust);
+            for(let x of [20,44]){
+                A.r(x,23,20,13,rust).r(x+1,24,18,11,'#ffe883').hl(x+3,32,13,shade);
+                A.hl(x,37,13,honey);
+            }
+            A.r(55,4,7,13,navy).r(56,5,5,11,gold).r(57,6,3,9,navy).vl(58,8,6,light);
+        }else if(art==='clock'||art==='gateclock'){
+            A.ell(40,26,23,23,dark).ell(40,25,22,22,gold).ell(40,25,20,20,cream);
+            for(let i=0;i<12;i++){
+                const angle=i*Math.PI/6;
+                A.r(round(39+17*Math.cos(angle)),round(24+17*Math.sin(angle)),2,2,ink);
+            }
+            if(art==='clock')A.hl(25,25,16,navy).line(40,25,38,14,navy);
+            else A.line(40,25,51,15,navy).line(40,25,41,14,navy);
+            A.ell(40,25,2,2,rust);
+        }else if(art==='meal'){
+            stock(A,5,9,41,36);
+            A.hl(9,17,29,rust).hl(9,24,27,honey).hl(9,28,18,honey).hl(9,32,27,honey);
+            A.ell(56,32,19,13,ink).ell(56,30,19,13,light).ell(56,30,16,10,cream)
+                .ell(56,27,14,9,honey).ell(56,25,14,8,'#e4a460');
+            for(let i=0;i<12;i++)A.hl(47+i*5%17,21+i*3%10,2,rust);
+            A.line(11,38,16,41,rust).line(16,41,23,33,rust);
         }else if(art==='signature'||art==='ridge'){
             stock(A,9,6,60,41);
             A.hl(14,13,47,shade).hl(14,37,49,shade).vl(18,8,33,honey);
@@ -431,7 +609,7 @@ const GizaCasebook = (() => {
         for(let v=top+12;v<bottom-1;v+=line)A.hl(x+9,v,w-20,'#d8b583');
         body.forEach((s,i)=>write(A,s,x+14,top+i*line,ink,'left',w-28));
         const status=result?(result.key?(awarded?'Filed   /   +8 Investigation XP':'Already filed'):'Try another pairing'):
-            tab?'Filed in the journal':pinned?(a===b?'Pinned':'Choose a second clue'):linked(b.id)?'Linked   /   Pin again to compare':cards.length>1?'Pin a clue to compare it':'Keep looking for evidence';
+            tab?'Filed in the journal':!pinned&&slipIds.includes(b.id)?'The yellow copy   /   See Theories':pinned?(a===b?'Pinned':'Choose a second clue'):linked(b.id)?'Linked   /   Pin again to compare':cards.length>1?'Pin a clue to compare it':'Keep looking for evidence';
         A.hl(x+9,bottom-2,w-20,shade);
         write(A,status,cx,bottom+1,result&&!result.key?rust:deep,'center',w-15);
     }
@@ -463,6 +641,74 @@ const GizaCasebook = (() => {
             A.vl(x+w-1,y+22,t,blue).r(x+w-2,y+22+floor(t*first/n),2,max(4,floor(t*count/n)),gold);
         }
     }
+    // Each pin opens a different question. A crossed pin stays readable
+    // after it has been ruled out. Never stamp a hypothesis as a fact.
+    function theories(A,x,y,w,h){
+        const f=Story.s.flags,cx=x+w/2;
+        if(!known()){
+            const c={art:'slip'};
+            plate(A,c,cx-39,y+12,78,52);
+            write(A,'A working theory',cx,y+74,glow,'center');
+            Txt.wrap('Look for inventory papers around the camp. A title on a form can outlast the person who held it.',w-32)
+                .forEach((line,i)=>write(A,line,cx,y+96+i*14,light,'center'));
+            return;
+        }
+        const cardH=min(86,floor(h*.4)),pw=min(81,floor(w/4)),ph=cardH-27,py=y+7;
+        const chosen=f.slip_theory===leads[pos],closed=tested(f,pos);
+        const status=i=>tested(f,i)?i===2?'FILED':'RULED OUT':f.slip_theory===leads[i]?'FOLLOWING':'THEORY';
+        for(let i=0;i<3;i++){
+            const u=round(x+w*(i+.5)/3),left=u-(pw>>1),done=tested(f,i),on=f.slip_theory===leads[i];
+            if(i===pos)border(A,round(x+w*i/3)+1,y,round(w/3)-2,cardH,glow,blue);
+            plate(A,{art:['truck','Uncle Farouk','slip'][i]},left,py,pw,ph,false);
+            if(done&&i!==2)A.line(left+4,py+ph-4,left+pw-4,py+3,rust).line(left+4,py+ph-3,left+pw-4,py+4,red);
+            write(A,titles[i],u,y+cardH-16,i===pos?cream:on?aqua:light,'center',floor(w/3)-7);
+        }
+        for(let i=0;i<3;i++){
+            const u=round(x+w*(i+.5)/3),v=round(x+w*(i+1.5)/3);
+            if(i<2)A.line(u,py,(u+v)>>1,py+5,red).line((u+v)>>1,py+5,v,py,red);
+            pin(A,u,py,tested(f,i)?shade:f.slip_theory===leads[i]?aqua:i===pos?glow:red);
+        }
+        const t=y+cardH+5,bottom=y+h-20;
+        stock(A,x,t,w,h-cardH-5);
+        const line=[
+            closed?'Farouk showed me the book. Nobody logged a return for Hale.':
+                f.farouk_car?'Farouk saw Miriam leave by car. Could she have come back to sign?':
+                'Dr Hale still has a tent here. Could she have come back to sign the inventory?',
+            closed?'Farouk checked his book. Every corner is intact. The watch took no copy.':
+                f.rounds_copy?'My meal chit places Fikri at supper. Could another guard have signed?':
+                'The night watch handles the gate book. Could a guard be the witness?',
+            closed?(f.slip_filed==='quiet'?'Hana is keeping my signed objection in her field notes.':'My objection is up for both shifts to read.'):
+                f.vigil_tail?'“The new director.” I heard it at the car. Can they use my title to claim consent?':
+                'The Ministry made me acting director. Could an inventory in my title stand in for my consent?'
+        ][pos];
+        const next=f.ch1_complete?'Filed at departure':f.slip_filed?
+            f.rounds_promise==='post'&&!f.rounds_repair?'Take the correction to Heba.':
+            f.slip_reply?'Objection recorded':'Ask Farouk about the objection.':
+            closed?'Choose another theory.':!chosen?'Follow to open a question.':pos!==2?'Ask Farouk at the gate.':
+            canObject(f)?'Show Hana the evidence.':'Ask Hana or link the slip to a clue.';
+        write(A,'THE YELLOW COPY',x+10,t+5,rust);
+        write(A,status(pos),x+w-11,t+5,deep,'right');
+        A.hl(x+9,t+20,w-20,shade).hl(x+9,bottom-3,w-20,shade);
+        const body=Txt.wrap(line,w-23),lineH=min(14,floor((bottom-t-25)/body.length));
+        body.forEach((s,i)=>write(A,s,x+11,t+22+i*lineH,ink,'left',w-22));
+        // Attach only sources actually seen in this playthrough, including
+        // the witness's meal chit when the name was deliberately withheld.
+        const space=bottom-(t+23+lineH*body.length);
+        if(space>=32){
+            const priority=[['register','car','report','signed'],['counterfoil','supper','stamp','instruction','receipt'],
+                ['object','runner','window','present','yellow','report']][pos];
+            const show=[...new Set(priority.concat(slipIds))].map(byId).filter(Boolean).slice(0,2);
+            const dw=(w-24)/show.length;
+            show.forEach((item,i)=>{
+                const left=round(x+12+i*dw),v=bottom-30;
+                A.r(left,v,dw-4,23,'#ddbd83').hl(left,v,dw-4,shade);
+                plate(A,item,left+3,v+1,31,21,false);
+                pin(A,left+18,v+1,linked(item.id)?deep:red);
+                write(A,item.name,left+38,v+5,ink,'left',dw-45);
+            });
+        }
+        write(A,next,cx,bottom+1,deep,'center',w-18);
+    }
     function board(A,W,H){
         const w=min(W-12,512),h=min(H-12,297),x=floor((W-w)/2),y=floor((H-h)/2);
         border(A,x+2,y+3,w,h,'#070f2199','#070f2199');
@@ -480,21 +726,28 @@ const GizaCasebook = (() => {
         if(result)write(A,result.key?'LINK FOUND':'UNRESOLVED',a,y+10,result.key?aqua:glow,'right');
         else if(pinned)write(A,'PINNED   /   '+pinned.name,a,y+10,glow,'right',w-100);
         else {
-            const span=min(109,floor((w-92)/2));
-            for(let i=0;i<2;i++){
-                const tx=a-(2-i)*span;
+            const span=min(102,floor((w-(wide?129:88))/3));
+            for(let i=0;i<3;i++){
+                const tx=a-(3-i)*span;
                 if(i===tab)border(A,tx,y+6,span,21,aqua,deep);
-                write(A,(i?'Links ':'Evidence ')+(i?links.length:cards.length),tx+span/2,y+10,i===tab?cream:light,'center',span-6);
+                write(A,[span>77?'Evidence '+cards.length:'Evidence','Links '+links.length,'Theories'][i],tx+span/2,y+10,i===tab?cream:i===2&&known()?glow:light,'center',span-6);
             }
-            if(w>=311)write(A,'◄►',a-2*span-5,y+10,light,'right');
+            if(w>=455)write(A,'◄►',a-3*span-5,y+10,light,'right');
         }
         const side=wide&&!result?min(165,floor(w*.36)):0;
-        if(side)index(A,x+9,bodyY,side-8,bodyH);
-        details(A,x+10+side,bodyY,w-20-side,bodyH);
+        if(tab===2)theories(A,x+10,bodyY,w-20,bodyH);
+        else{
+            if(side)index(A,x+9,bodyY,side-8,bodyH);
+            details(A,x+10+side,bodyY,w-20-side,bodyH);
+        }
         const esc=pinned?'Unpin':viaKey?'Close':'Back';
-        const hints=result?['SPACE  Continue']:tab?['▲▼  Read','◄►  Evidence','ESC  '+esc]:
+        const f=Story.s.flags;
+        const action=known()&&!f.ch1_complete&&!f.slip_filed&&!tested(f,pos)?
+            f.slip_theory===leads[pos]?'SPACE  Drop':'SPACE  Follow':'';
+        const hints=result?['SPACE  Continue']:tab===2?['▲▼  Pick','◄►  Tabs',action,'ESC  '+esc].filter(Boolean):
+            tab?['▲▼  Read','◄►  Tabs','ESC  '+esc]:
             pinned?['▲▼  Pick',pinned===cards[pos]?'SPACE  Unpin':'SPACE  Compare','ESC  '+esc]:
-            ['▲▼  Pick','◄►  Links',cards.length>1?'SPACE  Pin':'','ESC  '+esc].filter(Boolean);
+            ['▲▼  Pick','◄►  Tabs',cards.length>1?'SPACE  Pin':'','ESC  '+esc].filter(Boolean);
         const chunk=(w-12)/hints.length;
         hints.forEach((s,i)=>write(A,s,x+6+(i+.5)*chunk,y+h-21,i===hints.length-1&&!result?light:glow,'center',chunk-6));
     }
@@ -512,5 +765,14 @@ const GizaCasebook = (() => {
         }
         g.restore();
     }
-    return {open,update,draw,evidence};
+    function notice(g,m,cx,cy){
+        if(m.key!=='INT_MESS'||sflag('slip_filed')!=='public')return;
+        const A=pa(g),x=21-cx,y=11-cy;
+        A.r(x-2,y-2,26,29,ink).r(x-1,y-1,24,27,honey).r(x,y,22,25,rust);
+        A.r(x+2,y+2,18,21,cream).hl(x+5,y+5,12,rust);
+        for(let i=0;i<3;i++)A.hl(x+4,y+8+3*i,14-i*2,shade);
+        A.line(x+5,y+20,x+9,y+17,blue).line(x+9,y+17,x+10,y+20,blue)
+            .line(x+10,y+20,x+16,y+18,blue).r(x+10,y+1,3,3,red).px(x+10,y+1,glow);
+    }
+    return {open,update,draw,evidence,extend,departure,notice};
 })();

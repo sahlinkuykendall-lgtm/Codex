@@ -157,6 +157,7 @@ const Search = {
             const hint = !inside ? (small ? 'Safe outside the yard.' : 'Safe here. Approach to investigate.') :
                 left ? (small ? 'Winch   ' : 'Hamid distracts them   ') + left.toFixed(1) + ' s' :
                 this.seeing ? (small ? 'Find cover!' : 'In their beam! Find cover.') :
+                Math.hypot(p.x-1004,p.y-874)<48 ? (small?'Space   Peek':'Face loose seam   ·   Space to peek') :
                 small ? 'V Sneak   F Pebble' : 'V  Sneak     F  Toss a pebble';
             const color = !inside || left ? '#8fffe4' : this.seeing ? '#ff9773' : '#ffe890';
             const w = (Math.max(Txt.width(title), Txt.width(hint)) >> 1) + 10;
@@ -191,7 +192,9 @@ scene('c1a_lena_seen', {
 scene('c1a_lena_witnesses', {
     speaker: 'Rais Abdallah',
     text: () => `Abdallah comes at a run, still pulling on his shoes. Six men come with him. Two take their tea out to the gate and sit down across the road.\n\n` +
-        (sflag('payroll') === 'paid' ? `"You paid us out of your own pocket, Doctor."` : `"You made Lindqvist find our wages, Doctor."`) +
+        (sflag('payroll') === 'paid' ? `"You paid us out of your own pocket, Doctor."` :
+         sflag('payroll') === 'confronted' ? `"You made Lindqvist find our wages, Doctor."` :
+         `"You stood up for the man on relief, Doctor. He came and found me."`) +
         ` He puts a thick book in your hands. "Tonight we do the accounts."\n\nThe Ministry search register. He slips a sheet of carbon under the page.\n\n"Madam, you can sign for what you came for and what you took. Or we can all wait here for the inspector."`,
     choices: [{ text: 'Hold the page steady.', nextScene: 'c1a_lena_signature' }],
 });

@@ -93,7 +93,18 @@ const GizaNight = (() => {
     }
     function watch(m,x,y,angle,arc,r,rate,options={}) {
         const l={x,y,angle,arc,r,rate,phase:sites.length*2.13,face:angle,...options};
-        if(l.path) l.guard=actor(m,'watch_'+sites.length,x,y,l.name+' guard','patrol','night_watch');
+        if(l.path){
+            const index=sites.length;
+            l.guard=actor(m,'watch_'+index,x,y,l.name+' guard','patrol','night_watch');
+            l.start=clockAt(23,45)+index*5;
+            l.first=l.guard.person.sheet;
+            const id='night_relief_'+index;
+            LOOKS[id]={...LOOKS[l.guard.id],headCol:CLOTH.ochre,skin:5-index,face:'tache'};
+            CAST[id]=id;
+            l.second=personSheet(LOOKS[id]);
+            l.partner=World.addEnt(m,{id,x,y,w:0,d:0,ghost:true,gone:true,
+                person:{sheet:l.second,dir:DIR.up,frame:0}});
+        }
         if(m===camp){sites.push(l);boundary(m,l);}
         return l;
     }
@@ -222,11 +233,36 @@ const GizaNight = (() => {
             if(World.blocked(m,x+dx*t-1,y+dy*t-1,2,2))return t;
         return r;
     }
+    // A watch changes hands over eight real seconds. A guard reads the
+    // outgoing log in the middle of the handover. The torch is actually
+    // down then, so the painting and the detection test agree.
+    function relief(l){
+        const c=Story.s.clock-l.start,e=l.guard,b=l.partner;
+        const before=c<2;
+        e.person.sheet=before?l.first:l.second;
+        b.gone=c<0||c>=4||sflag('ch1_complete');
+        if(b.gone)return;
+        const q=min(1,abs(c-2)/2);
+        b.person.sheet=before?l.second:l.first;
+        // The motor pool truck occupies the lane west of its guard.
+        b.x=e.x+16;
+        b.y=b.sortY=e.y+4+q*q*33;
+        const rest=c>1&&c<3;
+        b.person.dir=rest?(b.x>e.x?DIR.left:DIR.right):before?DIR.up:DIR.down;
+        b.person.action=rest?'idle':'walk';
+        b.person.pose=rest?0:Math.floor(q*18)%12;
+        b.person.stepping=!rest;
+        if(rest){
+            l.off=true;
+            e.person.dir=b.x>e.x?DIR.right:DIR.left;
+            e.person.action='idle';e.person.pose=0;
+        }
+    }
     function aim(l) {
         const t=elapsed+l.phase, lure=stone&&stone.target===l;
         l.off=(l.wired&&(offline(Game.map)||(l.zone&&GizaBluff.cut('signals'))))||(!l.zone&&!Game.map.searchFiles)||sflag('ch1_complete');
         l.hit=false;
-        if(l.off)return;
+        if(l.off){if(l.partner)l.partner.gone=true;return;}
         if(l.guard) {
             const e=l.guard;
             if(l.base==null) l.base=l.y;
@@ -237,7 +273,7 @@ const GizaNight = (() => {
         }
 
         l.face=lure?atan2(stone.y-l.y,stone.x-l.x):l.angle+l.arc*sin(t*l.rate);
-        if(l.guard)l.guard.person.dir=Watch.dirOf(l.face);
+        if(l.guard){l.guard.person.dir=Watch.dirOf(l.face);relief(l);}
         // Dust at a guard's location shortens both the visible beam and
         // the exact sight test. Interior cameras stay clear.
         l.range=l.r*(1-.49*GizaWeather.at(l.x,l.y));
@@ -285,7 +321,7 @@ const GizaNight = (() => {
         const running=!!(p.anim && (Game.keys.run^Game.set.run) && canRun());
         if(m.searchFiles&&p.y>=m.spawn[1]-4)m.searchFiles=false;
         for(const l of lights) {
-            aim(l);if(l.off||GizaTransit.riding()||!inside(l,p))continue;
+            aim(l);if(l.off||GizaIntrusion.hidden()||GizaTransit.riding()||!inside(l,p))continue;
             const dx=p.x-l.x,dy=p.y-4-l.y,d=hypot(dx,dy);
             if(!near||d<dist(near))near=l;
             if(l.guard&&GizaBluff.screened(l,running,quiet())){hidden=l;continue;}
@@ -365,6 +401,10 @@ const GizaNight = (() => {
                 a.r(x-7,y-13,15,7,dk).hl(x-5,y-12,10,'#99aaa6').r(x-2,y-10,4,5,dk)
                     .r(x-1,y-9,2,2,offline(m)||l.zone?'#4e6978':l.off?'#f8cb67':'#ff4e47');
             }
+            if(l.partner&&!l.partner.gone&&l.off){
+                const x=round((l.guard.x+l.partner.x)*.5)-cx,y=round(l.guard.y)-cy-17;
+                a.r(x-5,y-1,12,10,dk).r(x-4,y,10,8,paper).vl(x,y,8,brass).hl(x+1,y+2,4,dk).hl(x+1,y+4,3,dk);
+            }
             beam(g,a,l,m,cx,cy);
         }
         if(m===camp)GizaBluff.draw(g,m,cx,cy,elapsed,stone,clear);
@@ -386,7 +426,7 @@ const GizaNight = (() => {
         }
     }
     function hud(g) {
-        if(Dlg.active||Game.arrivalRais||Game.fade||Mini.cur||Picture.open||Detector.on||Game.map.depths)return;
+        if(Dlg.active||Game.arrivalRais||Game.fade||Mini.cur||Picture.open||Detector.on||Game.map.depths||GizaIntrusion.busy())return;
         GizaWeather.hud(g);
         if(GizaTransit.riding()||GizaTransit.mounted())return;
         const a=pa(g),p=Game.player,level=+sflag('night_sus')||0;

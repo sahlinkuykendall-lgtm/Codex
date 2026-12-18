@@ -537,6 +537,7 @@ const GizaMenu = (() => {
     }
     let small;
     function draw(g,m) {
+        if(m.page==='closeup')return GizaCloseups.panel(g);
         if(m.page==='trace')return GizaTrace.draw(g);
         if(m.page==='casebook')return GizaCasebook.draw(g);
         const w=Game.VW,h=Game.VH;

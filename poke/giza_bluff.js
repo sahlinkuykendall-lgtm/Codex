@@ -24,7 +24,7 @@ const GizaBluff = (() => {
     const circuits={signals:'Signals',INT_FOREMAN:'Site office',INT_TRAILER:'Trailer'};
     const post=()=>posts[Game.talkId]||posts.watch_0;
     const record=()=> 'bluff_'+Game.talkId;
-    const authorised=value=>['permit','crew','proof','list'].includes(value);
+    const authorised=value=>['permit','crew','proof','list','relief','register'].includes(value);
     const live=()=>!sflag('ch1_complete');
     const crew=()=>!!(GizaMemory.cover()&&!sflag('bluff_help'));
     let preview,status,board;
@@ -84,7 +84,7 @@ const GizaBluff = (() => {
         if(authorised(clearance)){
             status='CLEARED  ·  '+l.name;return true;
         }
-        if(sflag('bluff_band')&&!sflag('bluff_detained')&&id!=='watch_2'&&!running&&!quiet&&!sflag('night_alert')){
+        if(sflag('bluff_band')&&!sflag('bluff_detained')&&!reported()&&id!=='watch_2'&&!running&&!quiet&&!sflag('night_alert')){
             status='COURIER  ·  WALK';return true;
         }
         return false;
@@ -184,14 +184,33 @@ const GizaBluff = (() => {
         GizaNight.hint(post().name+' cleared for this shift.',3);
     }
     const line=()=>post().name+' guard';
+    // Dispatch broadcasts a missing sheet once. The post cares about an
+    // actual loss, not someone photographing a copy and leaving it in place.
+    const reported=()=>sflag('trespass_copy')==='kept'&&!sflag('vigil_returned');
+    function word(){
+        if(reported())return '“Dispatch called about a missing page. No more walking through on a blue band.”';
+        if(sflag('vigil_returned'))return '“The clerk says he found his page. Funny how things turn up.”';
+        if(sflag('vigil_guard'))return '“Farouk put three names in the gate book. Now they want to see mine.”';
+        if(sflag('rounds_promise')==='post'&&!sflag('rounds_repair'))return '“The new doctor writes names on the board. I’ll be keeping mine to myself.”';
+        return '';
+    }
     function defence(){
         const c=[];
         if(sflag(post().proof))c.push({text:post().ask,nextScene:'bluff_proof',onSelect:()=>outcome('proof')});
         if(crew())c.push({text:'“Call the crew. They’ll vouch for me.”',nextScene:'bluff_cover',onSelect:()=>outcome('crew')});
+        if(!sflag('vigil_help')&&GizaRounds.trust())
+            c.push({text:'“Radio the relief watch. Fikri knows me.”',nextScene:'vigil_cover',
+                onSelect:()=>{outcome('relief');sflag('vigil_help',post().name);}});
+        if(Game.talkId==='watch_2'&&sflag('trespass_access')==='permit'&&sflag('trespass_copy'))
+            c.push({text:'Show Raouf’s entry in the visitors’ book.',nextScene:'vigil_entry',onSelect:()=>outcome('register')});
         return c;
     }
+    scene('vigil_cover',{speaker:line,text:()=> '“Did you send the director over?” The radio spits. “I did,” Fikri says. “Give the doctor a minute.”\n\n'+
+        (reported()?'The guard lowers his torch. “You’ll tell the office that if they ask?” Fikri repeats it, more slowly this time.':
+        'He even gives a time. Six minutes ago you were nowhere near him. The guard opens the book and waves you through.'),choices:[leave]});
+    scene('vigil_entry',{speaker:line,text:'“His initials. The page number. Fine.” He rubs the paper between his fingers. “Give him this back. It’s the only proof he let you in.”',choices:[leave]});
     scene('bluff_stop',{speaker:line,
-        text:()=>post().stop+'\n\n“Claim a delivery and I have to check the punch.”',
+        text:()=>(word()||post().stop)+'\n\n“Claim a delivery and I have to check the punch.”',
         get choices(){
             const proof=documented();
             return [...defence(),{text:proof?'“Guest return.” Sketch the star punch.':'Bluff. “I’m on the delivery list.”',
@@ -209,7 +228,7 @@ const GizaBluff = (() => {
     function greeting(){
         if(!live())return '“My relief just called. The road is clear.”';
         if(authorised(sflag(record())))return '“All in order, Doctor. You’re cleared for this yard.”';
-        const status=sflag(record())?'“They took your name already. Bring your papers next time.”':post().greet;
+        const status=word()||(sflag(record())?'“They took your name already. Bring your papers next time.”':post().greet);
         return status+'\n\n“Red stakes mark my post. The crew can sign you in.”';
     }
     function requests(){

@@ -167,7 +167,7 @@ const GizaWeather = (() => {
             const speed=dist/max(.005,dt),mounted=GizaTransit.mounted();
             foot=-foot;gait-=mounted?43:26;
             if(mounted)play('hoof',.061,foot*.14,(speed>180?1.09:.92)+rand()*.08);
-            else play(surface(Game.map,p),Game.keys.sneak?.007:speed>120?.068:.044,foot*.105,.91+rand()*.16+foot*.025);
+            else if(!GizaSoundscape.foot(Game.map,p,speed,foot))play(surface(Game.map,p),Game.keys.sneak?.007:speed>120?.068:.044,foot*.105,.91+rand()*.16+foot*.025);
         }
     }
     function sound(dt,playing){

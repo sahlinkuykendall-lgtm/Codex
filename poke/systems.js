@@ -353,15 +353,7 @@ const Phone = {
     },
 };
 
-// ---- the first messages: the department at the start, an unknown number at midnight ----
-(function () {
-    const _arr = c1aLenaArrive;
-    c1aLenaArrive = function () {
-        const was = sflag('lena_event');
-        _arr();
-        if (!was && sflag('lena_event')) setTimeout(() => storyMessage('Unknown number', 'Stay in your tent tonight, Doctor. Whatever you hear.'), 2500);
-    };
-})();
+// The warning message at midnight is delivered on the story clock by GizaVigil.
 function systemsNewGame() {
     Game.bag.Canteen = 1; sflag('canteen', 3);
     Story.s.messages = [{ from: 'Dept. of Egyptology', t: '20:30', unread: true, text: 'Advance of 8,000 EGP paid into your account for the Giza Western Field Survey. The Ministry expects the season report by the 30th. Good luck, and do try to keep the Swiss happy.' }];

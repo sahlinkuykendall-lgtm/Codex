@@ -466,7 +466,7 @@ const GizaLodgings=(()=>{
                 .vl(215,41,5,blue).hl(215,41,4,blue).px(217,41,cream).line(219,41,221,44,ink)
                 .vl(211,47,3,wood).line(205,40,209,49,linen).line(214,48,216,44,linen);
         }
-        if(m.key==='INT_TENT'&&['lena_missed','lena_overheard','lena_photos','met_lena','lena_knocked'].some(k=>sflag(k))){
+        if(m.key==='INT_TENT'&&['vigil_route','lena_missed','lena_overheard','lena_photos','met_lena','lena_knocked'].some(k=>sflag(k))){
             // A fifth screw has fallen into a new fold by the desk.
             a.line(244,83,253,88,wood).line(245,86,253,89,linen)
                 .hl(248,86,4,ink).vl(248,85,3,ink).px(248,85,chalk);

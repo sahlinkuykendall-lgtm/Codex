@@ -48,6 +48,13 @@ const Game = {
         this.resetWorld();                                 // (after the background is known: it decides the area)
         this.journal = d.journal || []; this.bag = d.bag || {}; this.seen = d.seen || {}; this.taken = d.taken || {};
         this.story = Story.restore(d.story);
+        if (area().giza && sflag('codex') && !sflag('ch1_complete')) {
+            // Recover an older save interrupted between taking the book
+            // and choosing a car. The store offers that choice again.
+            if (sflag('lena_event') && sflag('lena_event')!=='gone') sflag('lena_event','gone');
+            delete this.story.flags.vigil_tail_at;
+            taskDone('midnight'); taskDone('lena');
+        }
         if (this.set.time === 5) this.hour = storyHour();
         area().sync();                                   // (Giza: buried spots first, they must not see the parked car)
         if (this.set.time === 4 && d.hour != null) this.hour = d.hour;
@@ -90,6 +97,7 @@ const Game = {
             GizaArchive.prepare(camp);
             GizaIncidents.prepare(camp);
             GizaAtmosphere.prepare(camp);
+            GizaWitness.prepare(camp);
         }
         Detector.spots = []; Detector.on = false; Detector.dig = null;
         Object.assign(Bosta, { x: 0, y: 0, crumbs: [], still: 0, awake: false, warned: false });
@@ -127,6 +135,7 @@ const Game = {
             GizaNight.enter(map);
             GizaChance.enter(map);
             GizaIncidents.enter(map);
+            GizaWitness.enter(map);
         } else if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
         else Banner.show(map.name);
     },
@@ -206,6 +215,8 @@ const Game = {
             if (!this.fade.done && this.fade.t >= 0.22) { this.fade.done = true; this.fade.fn(); }
             if (this.fade.t >= 0.5) this.fade = null;
         }
+        GizaSoundscape.frame(dt);
+        if (GizaVigil.playing()) { GizaVigil.update(dt,I); return; }
         try { Music.tick(); } catch (e) { }                        // (the tunes: poke/music.js)
         GizaWeather.sound(dt, this.state === 'play' && area().giza && !(this.fade || Dlg.active || Mini.cur ||
             Menu.open || WorldMap.open || EndCard.open || Phone.open || Picture.open));
@@ -239,6 +250,7 @@ const Game = {
         if (gz) {
             GizaChance.step();
             GizaIncidents.step(dt, I);
+            if (!Dlg.active && !this.fade && GizaWitness.step(dt,I)) return;
             if (Dlg.active || this.fade) return;
             GizaAtmosphere.step(dt);
             if (I.kit && !GizaTransit.riding() && !Detector.dig) { GizaTrace.report(); return; }
@@ -251,6 +263,7 @@ const Game = {
         if (gz && I.tool && Detector.toggle()) return;
         if (I.phone) { Phone.toggle(); return; }
         if (I.track) { if (gz) GizaObjective.flash(); else Tracker.flash(); }                      // T: which way is the tracked task? (poke/tracker.js)
+        if (gz && GizaIntrusion.step(dt, I)) return;
         const x0 = this.player.x, y0 = this.player.y;
         this.movePlayer(dt);
         if (gz) {
@@ -349,7 +362,7 @@ const Game = {
         const p = this.player;
         if (e.person) { const dx = p.x - e.x, dy = p.y - e.y; e.person.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? DIR.left : DIR.right) : (dy < 0 ? DIR.up : DIR.down); e.person.frame = 0; }
         Sfx.ok();
-        if (area().giza && (GizaTransit.inspect(e) || GizaObjects.examine(e))) return;
+        if (area().giza && (GizaTransit.inspect(e) || GizaObjects.examine(e) || GizaCloseups.examine(e))) return;
         const sc = scriptFor(e);
         this.talkId = e.id;                                 // (so a scene shared by several things knows which one)
         if (e.picture && !e.pictureShown) { e.pictureShown = true; return Picture.show(e.picture, () => { this.examine(e); e.pictureShown = false; }); }   // (a map on the wall: shown big first)
@@ -402,6 +415,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if (GizaVigil.playing()) { GizaVigil.film(g); return; }
         if (GizaMotor.active()) { GizaMotor.draw(g); return; }
         if (this.state === 'title') Title.draw(g);
         else if (this.state === 'intro') Intro.draw(g);
@@ -443,6 +457,7 @@ const Game = {
             GizaGround.draw(g, cx, cy, VW, VH, m, this.time);
             GizaBreeze.ground(g, m, cx, cy, VW, VH, this.time);
             GizaWild.ground(g, m, cx, cy);
+            GizaVigil.tracks(g,m,cx,cy);
         }
         else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
         else if (giza) GizaInteriors.backdrop(g,m,cx,cy);
@@ -457,7 +472,7 @@ const Game = {
             else if (sp) { const x = e.x + sp.ox, y = e.y + sp.oy; if (x < cx + VW && x + sp.c.width > cx && y < cy + VH && y + sp.c.height > cy) vis.push(e); }
         }
         const me = { person: p, x: p.x, y: p.y, sortY: p.y, me: true };
-        vis.push(me);
+        if (!giza || !GizaIntrusion.hidden()) vis.push(me);
         if (giza) {
             if (m.outdoor) GizaLife.populate(vis, m, cx, cy, VW, VH, this.time);
             const coil = m.outdoor && !Detector.dig && Detector.coil(p);
@@ -509,6 +524,7 @@ const Game = {
             GizaArt.illuminate(g, m, vis, cx, cy, L);
             GizaNight.draw(g, m, cx, cy);
             GizaIncidents.draw(g, m, cx, cy);
+            GizaWitness.draw(g,m,cx,cy);
             GizaChance.caption(g, cx, cy);
         }
         else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {

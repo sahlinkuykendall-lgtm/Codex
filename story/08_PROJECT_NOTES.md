@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.70.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.71.
 
 ---
 
@@ -37,7 +37,7 @@ sections at the end of every step. Branch edition updated 2026-12-17 for P0.70.
 - **Crisp pixel art only:** flat colours, a light edge toward the sun (upper left), a dark edge
   away, a 1-px outline. No blur, smoothing or noisy gradients.
 - **Don't change Giza's look** unless the change is meant for Giza: `poke_look.js` must show
-  Giza’s 33 views identical for unrelated future work. P0.63, P0.65, P0.66, P0.67, P0.68, P0.69 and P0.70 deliberately change Giza.
+  Giza’s 33 views identical for unrelated future work. P0.63, P0.65, P0.66, P0.67, P0.68, P0.69, P0.70 and P0.71 deliberately change Giza.
 - **Every map gets water and food** (a well or tap, water jars where people work, food).
 - **Every building you can see has an inside**, unless the story locks it (then say why).
 - The owner dislikes busy patterns: **no harsh stripes** (field tiles are flat colour with
@@ -238,6 +238,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.70.** On a Giza room entry, `GizaRooms` paints the base and `GizaInteriors` caches the rim and room art by map object. The five room files are `giza_lodgings.js`, `giza_offices.js`, `giza_studios.js`, `giza_sanctums.js` and `giza_havens.js`. Use the animation or foreground pass for anything that can change during a visit. Test a moved prop with `node tools/poke_checks/poke_interiors.js` from the repository root. It checks whether the player can actually select a target, including where two objects compete for the same interaction.
 
+- **P0.71.** In the Giza opening, `GizaWitness` connects the visitors, shift workers, room objects, records clerk, casebook and sound to the existing map and dialogue. `GizaVigil.advance` uses the story clock, including time passed in bed. The search expires even if the player stays indoors. Save flags record the route, the time the courier left and any discoveries. Do not require a running cinematic, an NPC on duty or a successful stealth attempt to continue. `c1aSupport` checks the optional witness and convoy. The store offers the three other departures even after an interrupted save. Check this with `node tools/poke_checks/poke_witness_routes.js` and the existing choice and room checks.
+
 ## 6. What's next
 
-Watch a first-time player at the gate. Check whether they can find Miriam’s desk, reach the crew and recognise the first restricted area without help. Check the balance of voices, wind and engines on speakers. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.
+Watch a first-time player at the gate and see whether the loose window seam and the times in the relief book lead them back to the search. Check whether they can find Miriam’s desk, reach the crew and recognise the first restricted area without help. Check the balance of voices, wind and engines on speakers. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.

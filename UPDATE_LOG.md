@@ -12,6 +12,17 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.71 — 2026-12-17 — (branch `chatgbt-version`) The yellow copy
+
+- Giza, Archaeologist opening. Lena’s search now ties the relief book, Miriam’s desk and the site office together. Someone marked the director present at 23:45. Farouk saw the visitors arrive at 00:08.
+- Watch through the loose canvas, stay behind the rug, call the gate, tip the lamp, confront the intruders or follow the envelope on foot. A missed search can leave a scrap under the window. The window scene has a skippable close-up and a written recap.
+- Heba and Fikri keep their own rounds. The three staffed posts change guard in sequence. The side you take over the roster changes the witnesses, the private supper meeting and who can get you past a checkpoint.
+- Raouf keeps the witness instructions in a locked press. Ask for permission, use the duplicate or try the picks. Listen from cover, distract him or retreat. A missing page can be returned and a public accusation can be corrected.
+- Added 15 illustrated objects across the surface rooms, three working theories, new evidence links and an objection that Hana can file privately or post for the crew. Room sounds, footsteps and the score react to the action. Marks in the camp and the departure scene reflect what happened.
+- Kept the three standard departures available. Support and evidence can open the fourth. The store resumes a decision interrupted after the Codex was taken, without duplicating items. Added `tools/poke_checks/poke_witness_routes.js` for clock changes, reloads, 15 route scenarios and 216 checks of exit availability.
+
+---
+
 ## POKE-STYLE P0.70 — 2026-12-17 — (branch `chatgbt-version`) Inside the camp
 
 - Repainted the 22 interiors in the Giza Archaeologist opening, from Miriam’s desk and the dormitory to the invitation rooms and both underground routes. Tent ropes, metal seams, stonework, lit thresholds and the ground beyond the walls give the small rooms a visible setting.

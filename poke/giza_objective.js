@@ -5,7 +5,8 @@ const GizaObjective = (() => {
     const pin = 'giza_main';
     const locate = (m,id) => m.ents.find(e=>e.id===id && !e.gone);
     function lead(f,room) {
-        if (f.ch1_complete || f.codex) return null;
+        if (f.ch1_complete) return null;
+        if (f.codex) return ['fl_toolshed','Choose a way out','Find store','Return to the store.','The Codex is safe. At the find store you can decide how to leave Giza.'];
         const clue=f.trenchA || f.trenchB_known || f.hana_card;
         if (!f.gate_open) {
             if (f.payroll==='confront_pending' && f.revisit_rais)

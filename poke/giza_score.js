@@ -99,6 +99,7 @@ const GizaScore = (() => {
         const bassNote=buried || pressure>.5?'d2':bass[bar];
         if(!step) Music.note(ac,'bass',hz(midi(bassNote)),t,dt*7.8,.42+.21*pressure);
         if(still)return;
+        GizaSoundscape.score(ac,i,t,dt);
         // Alternating bass course and a side-panned reply at the fire.
         if(!step || step===4 || (step===6 && shift>.42)){
             const pick=buried?'d3':pairs[2*bar+(step===4?1:0)];
@@ -227,7 +228,7 @@ const GizaScore = (() => {
         if(now<ear)return;
         ear=now+.055;
         for(const v of playing)spatial(v,now);
-        const cue=GizaSocial.speaker();
+        const cue=GizaSocial.speaker()||GizaSoundscape.speaker();
         if(cue?.actor){
             if(lastLine!==cue.line && cue.age<.35){
                 const key=cue.actor.id||cue.actor.script;

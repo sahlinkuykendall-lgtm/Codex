@@ -200,13 +200,7 @@ function c1aLenaArrive() {
 // ============================================================
 // every frame you're free to walk about (after the clock ticks)
 function storyFrame(dt) {
-    const ev = sflag('lena_event'), s = Story.s;
-    if (ev === 'coming' && s.clock >= (sflag('lena_arrive_at') || 0) && Game.map.key !== 'INT_TENT') {
-        sflag('lena_event', 'searching'); sflag('lena_until', s.clock + 90);
-        Toast.show('Torches at Miriam\'s tent. Three people are searching it.', 5);
-        task('lena', 'Three people with torches are searching Miriam’s tent.');
-    }
-    if (ev === 'searching' && (s.clock >= (sflag('lena_until') || 1e9) || s.clock >= CLOCK_END)) c1aLenaLeave(true);
+    GizaVigil.advance();
     Train.update(dt);
     storySync();
 }
@@ -226,10 +220,21 @@ function storySync() {
     Bosta.sync(); placesSync(); secretsSync();
     const here = sflag('lena_event') === 'searching';
     for (const e of m.ents) if (e.lenaEvent) e.gone = !here;
-    if (here && !Game.lenaCar) {
+    const parked = here || GizaVigil.tailing();
+    if (parked && !Game.lenaCar) {
         const w = 3 * TILE, d = 2 * TILE, x = 43 * TILE, y = 31 * TILE;
         Game.lenaCar = World.addEnt(m, { x, y, w, d, spr: GizaFieldArt.cruiser(SPR.inspector(w, d)), label: 'Black Land Cruiser', say: ['System', 'A black Land Cruiser, engine ticking as it cools, parked with its lights off. Diplomatic green plates. The seats are leather and the back is empty.'] });
-    } else if (!here && Game.lenaCar) { World.removeEnt(m, Game.lenaCar); Game.lenaCar = null; }
+        // A parked car must not trap a player already standing in its bay.
+        if(Game.map===m){
+            const p=Game.player;
+            if(p.x>x-6&&p.x<x+w+6&&p.y>y&&p.y<y+d+8&&Game.solidAt(p.x,p.y)){
+                const borders=[[p.x,y-1],[p.x,y+d+9],[x-7,p.y],[x+w+7,p.y]];
+                const dist=q=>Math.hypot(p.x-q[0],p.y-q[1]);
+                const clear=borders.sort((a,b)=>dist(a)-dist(b)).find(q=>!Game.solidAt(...q));
+                if(clear)[p.x,p.y]=clear;
+            }
+        }
+    } else if (!parked && Game.lenaCar) { World.removeEnt(m, Game.lenaCar); Game.lenaCar = null; }
 }
 // walking up to a door: return true to stop you going in
 function storyDoor(d) {
@@ -670,9 +675,9 @@ STORY_SCRIPTS.fl_toolshed = 'c1a_store';
 function c1aSupport() {
     const f = Story.s.flags;
     const crew = c1aHelped() || f.mina === 'done' || f.hamid_fee === 'crew' || f.route_water === 'share' || f.route_plate === 'crew' || f.seat_copy === 'private' || f.porter_spoke === 'private' ||
-        !!f.night_adel || f.night_truce==='shared' || f.night_lantern==='trust' || f.depths_record==='crew' || GizaMemory.cover();
-    const hana = f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana' || f.obj_edition==='wide';
-    const paper = f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount' ||
+        !!f.night_adel || f.night_truce==='shared' || f.night_lantern==='trust' || f.depths_record==='crew' || GizaMemory.cover() || GizaRounds.trust();
+    const hana = !!f.slip_filed || f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana' || f.obj_edition==='wide';
+    const paper = f.vigil_guard || f.rounds_copy || f.trespass_copy || f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount' ||
         f.night_file || f.night_safe || f.night_wind_evidence || f.night_frequency==='tape' || f.depths_record==='ministry' || f.trace_copy || f.archive_photo || f.incident_fare==='item';
     return { crew, hana, paper, convoy: !!((crew && hana) || ((crew || hana) && paper)) };
 }
@@ -684,6 +689,10 @@ scene('c1a_store', {
           (c1aSupport().convoy ? `\n\nYou've got people willing to vouch for you. If this goes badly, the crew can get a minibus here.` :
           `\n\nSomewhere over by the fire a spoon strikes the rim of a glass. You still have time to go back.`),
     get choices() {
+        if (sflag('codex') && !sflag('ch1_complete')) return [
+            {text:'Pick up the key. Decide how to leave Giza.',nextScene:'c1a_headlights'},
+            {text:'Stay a little longer.'}
+        ];
         if (sflag('codex') || !sflag('mag_key')) return [{ text: 'Leave it.' }];
         const support = c1aSupport(), c = [
             { text: hasItem('Conservation wax') ? "Slit the seal. Hana's wax will close it again." : 'Slit the seal along the paper.', onSelect: () => { sflag('seal_clean', true); startDialogue('c1a_store_in'); } },
@@ -785,7 +794,10 @@ scene('c1a_hana_aid', {
 // (walking up to them, or into their torchlight, is poke/ch1_search.js; reaching the tent door unseen is c1a_lena)
 function c1aLenaLeave(missed) {
     sflag('lena_event', 'gone'); taskDone('lena'); taskDone('midnight');
-    if (missed) { sflag('lena_missed', true); storyNote('The midnight car', 'By the time you got back, they were gone. Miriam\'s tent has been gone through carefully by people who did this for a living.'); storyNotice('The car on the road in has gone.'); }
+    GizaVigil.finish(missed);
+    if (missed) { sflag('lena_missed', true); storyNote('The midnight car', sflag('vigil_declined') ?
+            'I watched the man leave with the yellow envelope. I let him go. The canvas is torn at the west window.' :
+            'By the time you got back, they were gone. Miriam\'s tent has been gone through carefully by people who did this for a living.'); storyNotice('The car on the road in has gone.'); }
     storySync();
 }
 scene('c1a_lena', {
@@ -962,7 +974,7 @@ function c1aChapterEnd(kind,last) {
     const f=Story.s.flags;
     f.c1_exit=kind; f.c1_last=last; f.ch1_complete=true;
     f.c1_search_at_exit=f.lena_event || 'before';
-    if (f.lena_event !== 'gone') { f.lena_event='gone'; storySync(); }
+    if (f.lena_event !== 'gone' || f.vigil_tail_at) { f.lena_event='gone'; delete f.vigil_tail_at; storySync(); }
     if (kind==='legal') {
         rel('amira',15); rep('ministry',last==='file'?10:4);
         pocket(last==='file'?'Ministry case number':'Private custody receipt',1,true);
@@ -985,6 +997,7 @@ function c1aChapterEnd(kind,last) {
     else if (f.lena_photos) L.push('Your phone holds eleven photographs of the search party.');
     else if (f.met_lena) L.push('Lena Brandt knows your face.');
     else if (f.lena_knocked) L.push('The searchers knocked you out.'+(f.lena_has_page?' They copied the notebook page.':f.lena_decoy?' Your edited copy protected the locations.':''));
+    else if (f.vigil_declined) L.push('You let the man with the envelope go.');
     else if (f.lena_missed) L.push("Miriam's tent was searched while you were away.");
     if (f.called_amira && kind!=='legal') L.push('Amira is still waiting for the call you promised.');
     if (f.store_witness) L.push(f.store_witness+' signed for the find with you.');
@@ -1007,6 +1020,7 @@ function c1aChapterEnd(kind,last) {
     GizaChance.departure(L);
     GizaMemory.departure(L);
     GizaIncidents.departure(L);
+    GizaWitness.departure(L);
     GizaDeparture.record(f,L);
     L.push('Secrets of the plateau  '+(Story.s.secretsN||0)+' / '+SECRETS_1A.length);
     storyNote('The road to Cairo', L.join('\n\n'));
@@ -1034,7 +1048,7 @@ Object.assign(STORY_SCRIPTS, {
 scene('c1a_tent_desk', {
     speaker:'System',
     text:()=> `Four tiny screws sit on a saucer beside Miriam’s open laptop. Someone took the drive out and put every screw somewhere it wouldn’t roll away.\n\nBeneath the cold tea, an invitation to a Vasse Foundation gala in Cairo. On the back Miriam wrote "Never again."` +
-        (sflag('lena_missed') || sflag('lena_overheard') || sflag('lena_photos') || sflag('met_lena') || sflag('lena_knocked')
+        (sflag('vigil_route') || sflag('lena_missed') || sflag('lena_overheard') || sflag('lena_photos') || sflag('met_lena') || sflag('lena_knocked')
             ? `\n\nA fifth screw is caught in a fresh fold in the canvas. Someone lifted the table to check underneath.` : `\n\nUnder the writing, three shallow dents catch the light.`),
     get choices() {
         const log = photo => {
