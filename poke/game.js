@@ -123,7 +123,7 @@ const Game = {
         const key = JSON.stringify(pl.choices) + pl.gender;
         if (pl.sheetKey !== key) { pl.sheetKey = key; pl.sheet = personSheet(lookFromChoices(pl.choices, pl.gender)); }
         if (area().giza) {
-            if (!map.outdoor) { GizaRooms.dress(map); Banner.show(map.name); }
+            if (!map.outdoor) { GizaRooms.dress(map); GizaInteriors.dress(map); Banner.show(map.name); }
             GizaNight.enter(map);
             GizaChance.enter(map);
             GizaIncidents.enter(map);
@@ -445,8 +445,8 @@ const Game = {
             GizaWild.ground(g, m, cx, cy);
         }
         else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
+        else if (giza) GizaInteriors.backdrop(g,m,cx,cy);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
-        if (giza && !m.outdoor) GizaRooms.animate(g, m, cx, cy, this.time);
         const L = this.light(), night = L.dark > 0.5;
         // everything that stands, back to front
         const vis = [];
@@ -505,6 +505,7 @@ const Game = {
         const LT = m.outdoor ? L : m.dark ? { c: [58, 54, 72], dark: 0.9 } : null;           // outdoors the hour; underground, the dark
         if (giza) {
             if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
+            else GizaInteriors.front(g,m,cx,cy);
             GizaArt.illuminate(g, m, vis, cx, cy, L);
             GizaNight.draw(g, m, cx, cy);
             GizaIncidents.draw(g, m, cx, cy);

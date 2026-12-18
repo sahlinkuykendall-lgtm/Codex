@@ -1,5 +1,5 @@
 // Giza interiors. All scenery is baked into an individual room's canvases.
-// The only per-frame work is the reflection on the water below the shaft.
+// GizaInteriors adds the room-specific art and animation over this base.
 const GizaRooms = (() => {
     const painted = new WeakSet();
     const ink = '#292034', gold = '#f4bf72', ivory = '#ffe6ab', teal = '#286070';

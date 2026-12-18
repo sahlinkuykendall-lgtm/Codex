@@ -451,6 +451,7 @@ const GizaArt = (() => {
                 const rx = e.person ? 8 : Math.max(3, Math.min(17, round(w * 0.31)));
                 a.ell(x + (w >> 1), y, rx, Math.max(2, round(rx * 0.3)), 'rgba(38,17,42,0.32)');
                 if (h < 13) continue;
+                if (!m.outdoor && GizaInteriors.project(g,m,e,mask(c),x,y,e.person?sole:h-1))continue;
                 if (m.outdoor && e.person && L.dark > .03 &&
                     GizaAtmosphere.project(g,e,mask(c),x,y,sole,L.dark,outage)) continue;
                 g.save();
@@ -527,17 +528,19 @@ const GizaArt = (() => {
         const outage = GizaNight.offline(m);
         const still=Game.set.motion===1;
         if (m.outdoor) GizaAtmosphere.heat(g,m,cx,cy);
-        const amount = m.outdoor ? L.dark : m.dark ? 1 : 0.39;
+        const amount = m.outdoor ? L.dark : m.dark ? 1 : .52 + L.dark*.13;
         g.save();
         if (amount > 0 || (m.outdoor && L.c[2] < 255)) {
             const ambient = m.outdoor ? L.c.map((c, i) => round(c + [9, 19, 54][i] * amount))
-                : m.dark ? [45, 73, 107] : outage ? [104, 117, 155] : [211, 185, 197];
+                : m.dark ? (m.key.startsWith('INT_SHAFT') ? [78, 101, 135] : [45, 73, 107]) : outage ? [104, 117, 155] :
+                  [round(204-52*L.dark),round(194-52*L.dark),round(209-32*L.dark)];
             const lights = [];
             tg.save();
             tg.globalCompositeOperation = 'source-over';
             tg.fillStyle = 'rgb(' + ambient.join(',') + ')'; tg.fillRect(0, 0, w, h);
             tg.globalCompositeOperation = 'lighter';
             if (amount > 0) {
+                if (!m.outdoor) GizaInteriors.fill(tg,m,cx,cy,L,pool,outage);
                 // Reflected moonlight at the spring catches the papyrus and
                 // the sides of the limestone bank without tinting the whole map.
                 if (m.outdoor && cx < 460 && cy < 680 && cy + h > 285)
@@ -604,6 +607,7 @@ const GizaArt = (() => {
             g.globalCompositeOperation = 'multiply'; g.drawImage(Game.tintC, 0, 0);
             g.globalCompositeOperation = 'screen';
             g.globalAlpha = amount; g.fillStyle = m.dark ? '#051423' : '#040817'; g.fillRect(0, 0, w, h);
+            if (!m.outdoor) GizaInteriors.bounce(g,m,cx,cy,L,pool,outage);
             for (const {x, y, color, r, power, fire, lamp} of lights) {
                 const size = fire ? 49 : Math.min(33, r * 0.43);
                 pool(g, x, y, size, size, color, power * (fire ? 0.44 : 0.32));

@@ -12,6 +12,16 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.70 — 2026-12-17 — (branch `chatgbt-version`) Inside the camp
+
+- Repainted the 22 interiors in the Giza Archaeologist opening, from Miriam’s desk and the dormitory to the invitation rooms and both underground routes. Tent ropes, metal seams, stonework, lit thresholds and the ground beyond the walls give the small rooms a visible setting.
+- Added woven runners, dressed bunks, moving silhouettes in the windows, a football match on the dorm TV, a sleeping cat in the workshop, wet prints in the darkroom and reflections in the flooded chambers. The new decorative animation respects reduced motion. Lamps now cast directional shadows.
+- A few objects change after related scenes. Check Hana’s display after the restoration, Miriam’s desk after a search and the cistern steps after solving the puzzle. These details use the existing story flags. No new requirements, dialogue branches or save fields.
+- Moved the Al Ahly poster and its interaction away from a blocking cot. Indoors the clock, supplies and next objective occupy a single row. Press T to expand the tracker. The distance shown for an exit leads to the door or ladder.
+- Added `tools/poke_checks/poke_interiors.js` for entrances, returns, saved positions, target selection, re-entry, animation, reduced motion and underground progression. Verified all 22 rooms and 107 targets in the standalone build. Also checked the scene audit, fieldwork, night shift, transport, departure choices and three playthroughs.
+
+---
+
 ## POKE-STYLE P0.69 — 2026-12-17 — (branch `chatgbt-version`) The eastern roads
 
 - Extended the Giza surface from 94 × 70 to 209 × 70 tiles. The buildings and people retain their scale. The western camp keeps its short opening walk. Trench A, the watchtower and Ministry Post now lie across the plateau.

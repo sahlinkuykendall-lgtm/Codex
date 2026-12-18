@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.69.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.70.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -216,6 +216,9 @@ Salih and Ibrahim exchange a few words at regular stops. Their lines change with
 - The car by the Osiris Shaft, seen from the watchtower through the field glasses
 
 ## VISUALS
+
+- **The interiors (P0.70).** The 22 rooms preserve the existing entrances, invitations and puzzle routes. The restored ibis appears on Hana’s display. Another screw beside Miriam’s desk can give away a search, and the dorm board changes with the payroll outcome. In the west cistern, the lights along the steps come on when the mechanism is solved. These are visual reminders. The player can miss them without losing a clue or a route.
+- The Al Ahly poster is on the dorm wall next to the east locker. The player can now stand in front of it and read the original inspection text.
 - **The old quarry (V4.0.1).** The rock knobs are the limestone the pyramids were cut from:
   weathered crowns, and cut faces stepping down in terraces with half-cut blocks, wedge
   sockets and spoil.

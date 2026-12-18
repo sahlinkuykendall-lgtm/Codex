@@ -62,6 +62,36 @@ const GizaHud = (() => {
         bar(16, n.food, '#e89b47', '#ffe399');
     }
 
+    // Keep the back wall available for the player to look at. The field
+    // compass and the full description are still one press of T away.
+    function roomVitals(g,a,y){
+        const label=clockStr(),w=Txt.width(label)+54,x=5;
+        plate(a,x,y,w,17,'#897565');
+        Txt.draw(g,label,x+6,y+3,{col:ivory});
+        const n=needs();
+        for(const [index,v,col] of [[0,n.water,turquoise],[1,n.food,gold]]){
+            const bx=x+w-30, row=y+4+index*6;
+            a.r(bx,row,24,3,slate).r(bx,row,Math.max(0,Math.min(24,Math.round(.24*v))),3,v<=20?'#fc8062':col);
+            if(index)a.ell(bx-6,row+1,3,2,gold).hl(bx-7,row,3,ivory);
+            else a.ell(bx-6,row+1,2,2,turquoise).vl(bx-6,row-2,3,turquoise);
+            for(const dx of [8,16])a.vl(bx+dx,row,3,ink);
+        }
+    }
+    function roomGoal(q,top){
+        const stacked=Game.VW<200;
+        const maxW=Game.VW-(stacked?10:Txt.width(clockStr())+70);
+        const label=q.facing?q.detail:q.title;
+        const title=Txt.width(label)+27<=maxW?label:Txt.width(q.label)+27<=maxW?q.label:'Goal';
+        // Outside the target room the pin points to a way out. Name it
+        // so the distance cannot be mistaken for the distance to the clue.
+        const exit=q.nav.exit?(Game.map.up?'Ladder':'Exit'):'';
+        const detail=q.facing?'':exit?exit+'  '+q.bearing:q.bearing;
+        const sign=detail&&Txt.width(title)+Txt.width(detail)+42<=maxW?detail:exit&&Txt.width(title)+Txt.width(exit)+42<=maxW?exit:'';
+        const key=Txt.width(title)+Txt.width(sign)+54<=maxW;
+        const width=Txt.width(title)+25+(sign?Txt.width(sign)+10:0)+(key?17:0);
+        return {x:Game.VW-5-width,y:top+(stacked?19:0),width,height:17,title,sign,key,strip:true};
+    }
+
     // A fixed compass rose. The gold half of the needle always points at the tracked task.
     const letters = [
         ['1001','1101','1111','1011','1001'], ['111','100','110','100','111'],
@@ -144,7 +174,7 @@ const GizaHud = (() => {
         let y = Math.max(3, Math.round(cy) - 19);
         const left = y < 36 && cx > 128 && w + 132 < Game.VW ? 130 : 2;
         const x = Math.max(left, Math.min(Game.VW - w - 2, Math.round(cx - w / 2)));
-        if (x < 128 && y < 36) y = 36;
+        if (x < 128 && y < 36) y = Game.map.outdoor?36:Math.max(24,y);
         if(goalBox && x+w>=goalBox.x && y<goalBox.y+goalBox.height+3) y=goalBox.y+goalBox.height+3;
         tags.push({x,y,w});
         const pin = Math.min(x + w - 5, Math.max(x + 5, Math.round(cx)));
@@ -446,6 +476,7 @@ const GizaHud = (() => {
     let goalBox = null;
     function goalLayout(q,top) {
         if(!q || Game.set.objective===2) return null;
+        if(!Game.map.outdoor && Tracker.flashT<=0)return roomGoal(q,top);
         const w=Game.VW, compact=Game.set.objective===1 || Game.VH<212 || Game.map.depths;
         const stacked=w<299, width=Math.min(187,w-(stacked?14:139));
         const y=top+(stacked?29:0), x=w-width-7;
@@ -474,6 +505,19 @@ const GizaHud = (() => {
             pin(A,px,py,q.near);
             A.poly([[px-3,py+7],[px+4,py+7],[px,py+11]],ink).hl(px-1,py+8,3,q.near?turquoise:gold);
         }
+        if(box.strip){
+            plate(A,x,y,width,height,rim);
+            pin(A,x+10,y+8,q.facing);
+            Txt.draw(g,title,x+20,y+3,{col:ivory});
+            let right=x+width-6;
+            if(box.key){
+                A.r(right-10,y+3,11,11,slate).hl(right-10,y+13,11,brass);
+                Txt.draw(g,'T',right-5,y+3,{align:'center',col:gold});
+                right-=16;
+            }
+            if(box.sign)Txt.draw(g,box.sign,right,y+3,{align:'right',col:turquoise});
+            return;
+        }
         plate(A,x,y,width,height,rim);
         A.r(x+3,y+2,width-6,14,'#253c51').hl(x+4,y+16,width-8,'#435267');
         pin(A,x+11,y+9,q.facing);
@@ -487,7 +531,8 @@ const GizaHud = (() => {
     }
     function draw(g) {
         labels=tags.splice(0);
-        const A=pa(g), top=Search.near(48)?33:7;
+        const indoors=!Game.map.outdoor;
+        const A=pa(g), top=Search.near(48)?33:indoors?3:7;
         messageBottom=Game.VH-56;
         const q=Dlg.active||GizaTransit.riding()?null:GizaObjective.current();
         goalBox=goalLayout(q,top);
@@ -495,7 +540,7 @@ const GizaHud = (() => {
         if(Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
             place(g,A,Game.VW-Txt.width(area().name)-49,7,area().name);
         else {
-            if(!Dlg.active) vitals(g,A,7,top);
+            if(!Dlg.active){if(indoors)roomVitals(g,A,top);else vitals(g,A,7,top);}
             if(Banner.text && Banner.t<3.4 && (!Dlg.active||!Dlg.choosing())) {
                 const t=Math.max(0,Math.min(Banner.t/.3,(3.4-Banner.t)/.4,1));
                 const w=Txt.width(Banner.text)+42;
@@ -510,7 +555,7 @@ const GizaHud = (() => {
         if(goalBox) drawGoal(g,A,q,goalBox);
         Detector.drawHud(g);
         const manual=GizaObjective.manual(q), target=manual?Tracker.target():q.nav;
-        if(!Detector.on || Game.VW>=213) compass(g,A,target,!manual&&!!goalBox);
+        if((!Detector.on || Game.VW>=213) && (!indoors || manual&&target || Tracker.flashT>0)) compass(g,A,target,!manual&&!!goalBox);
         if(Game.map.outdoor && Game.hintT<14 && !Detector.on && !Game.arrivalRais)
             hints(g,A,Game.VW-(target?121:67));
     }

@@ -232,5 +232,5 @@ const GizaLens = (() => {
             }
         }
     }
-    return { enter, examine, frame, stage, project, finish, travelling, ladder };
+    return { enter, examine, frame, stage, project, finish, travelling, ladder, frond };
 })();
