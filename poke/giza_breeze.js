@@ -5,7 +5,7 @@ const GizaBreeze = (() => {
     const ink = '#302139', gold = '#ffbd5e', ivory = '#fff5c0', teal = '#1b938d';
     const props = new WeakMap(), sites = new WeakMap();
     const CW = 96, CH = 72, count = 32;
-    let leaves, shade;
+    let leaves, shade, foreground, reveal;
     const phase = (x, y, t) => t - x / 380 + y / 930;
     const gust = q => Math.max(0, sin(.77 * q + 2.7) * .76 + cos(1.49 * q - .8) * .29);
 
@@ -116,6 +116,9 @@ const GizaBreeze = (() => {
         const site = sites.get(m);
         if (!site) return;
         const a = pa(g), light = Game.light().dark;
+        if (Game.set.motion===1) t=0;
+        GizaAtmosphere.ground(g,m,cx,cy);
+        GizaAtmosphere.reflection(g,cx,cy,light);
         const length = .42 + (1 - light) * Math.min(.5, Math.abs(Game.hour - 12) * .08);
         g.save();
         if(site.dune && Game.set.motion!==1){
@@ -157,9 +160,9 @@ const GizaBreeze = (() => {
 
     // Small canvas streamers hung from the poles and the front of the fly.
     // The top of each strip stays nailed down as the wind turns the hem.
-    function ribbon(a, x, y, w, h, q, blue) {
+    function ribbon(a, x, y, w, h, q, blue, wind) {
         const face = blue ? '#178788' : '#e44c38', dim = blue ? '#184456' : '#81263e';
-        const strength = 2 + 5 * gust(q);
+        const strength = 2 + 5 * gust(q) + wind*10;
         for (let j = 0; j < h; j++) {
             const s = j/h, wave = 4.3*q - s * 3;
             const u = x + round(strength * s*s * (1 + .46 * sin(wave)) + sin(wave) * s);
@@ -229,19 +232,19 @@ const GizaBreeze = (() => {
         }
     }
 
-    function roof(a, x, y, q, w, mess) {
+    function roof(a, x, y, q, w, mess, wind) {
         // Ropes restrain the canvas. Only the bottom corner and the fringe
         // are free to move. Kept clear of the entrances and nameplates.
         for (const s of [-1, 1]) {
             const u = x + s * ((w >> 1) - 7);
             const d = q - s * .23;
             const peg = y - 42;
-            const bow = round(1 + 6 * gust(d) + sin(3.1*d));
+            const bow = round(1 + 6 * gust(d) + sin(3.1*d) + 6*wind);
             const tip = u + bow;
             a.poly([[u-4,peg],[u+4,peg],[tip+3,peg+29],[tip-3,peg+30]],'#853f3b')
              .poly([[u-4,peg],[u,peg],[tip+2,peg+26],[tip-3,peg+28]],'#ffbe6e')
              .line(u-1,peg,tip-2,peg+24,'#fff2aa');
-            ribbon(a, u, peg+4, 8, 23, d, !mess);
+            ribbon(a, u, peg+4, 8, 23, d, !mess,wind);
             a.r(u-5,peg+2,11,3,ink).hl(u-5,peg+2,11,gold);
             const l = x + (mess ? 25 : 29) * s;
             const hem = y - (mess ? 28 : 25);
@@ -480,11 +483,61 @@ const GizaBreeze = (() => {
         }
     }
 
-    function sprite(g, e, cx, cy, t) {
-        const p = props.get(e);
-        if (!p) return false;
+    // Reveal the person behind a foreground palm or roof. Fade with
+    // distance to the painted edge. The collision shape never changes.
+    function occlusion(e,p) {
+        const player=Game.player,s=e.spr;
+        if (e.sortY<=player.y || s.flat || s.thin || s.c.height<40 || s.c.width<26) return 0;
+        const x=player.x-e.x, y=player.y-e.y;
+        let depth;
+        if (p?.kind==='tree') {
+            const crown=1-Math.hypot((x-p.lean)/41,(y+p.height-13)/39);
+            const trunk=1-Math.abs(x-p.lean*.5)/16;
+            depth=Math.max(crown*30, y>=-p.height+10?trunk*14:0);
+        } else {
+            depth=Math.min(x-s.ox+7,s.ox+s.c.width+7-x,y-s.oy+5,s.oy+s.c.height-y+26);
+        }
+        return Math.min(1,Math.max(0,depth/13));
+    }
+    function paintProp(g,e,cx,cy,t,p) {
+        if (p) drawProp(g,e,cx,cy,Game.set.motion===1?0:t,p);
+        else {
+            const s=e.spr,c=s.frames?s.frames[floor(t*s.fps)%s.frames.length]:s.c;
+            g.drawImage(c,round(e.x-cx+s.ox),round(e.y-cy+s.oy));
+        }
+    }
+    function sprite(g,e,cx,cy,t) {
+        const p=props.get(e),fade=occlusion(e,p);
+        if (!p && fade<=0) return false;
+        // Only the area over the player fades. A narrow gap through the
+        // leaves should never make the rest of the tree blink in and out.
+        const sp=e.spr;
+        if (!fade || sp.c.width>300 || sp.c.height>168) {
+            if (!p) return false;
+            paintProp(g,e,cx,cy,t,p);
+            return true;
+        }
+        if (!foreground) {
+            foreground=mk(336,224);
+            const [c,z]=mk(96,96);
+            const halo=z.createRadialGradient(48,48,0,48,48,48);
+            halo.addColorStop(0,'#000000e0');halo.addColorStop(.35,'#000000ca');
+            halo.addColorStop(1,'#00000000');z.fillStyle=halo;z.fillRect(0,0,96,96);
+            reveal=c;
+        }
+        const [layer,z]=foreground,u=round(e.x+sp.ox)-18,v=round(e.y+sp.oy)-32;
+        const w=sp.c.width+36,h=sp.c.height+56;
+        z.clearRect(0,0,w,h);
+        paintProp(z,e,u,v,t,p);
+        z.save();z.globalCompositeOperation='destination-out';z.globalAlpha=fade;
+        z.drawImage(reveal,round(Game.player.x-u)-48,round(Game.player.y-v)-63);
+        z.restore();g.drawImage(layer,0,0,w,h,u-cx,v-cy,w,h);
+        return true;
+    }
+    function drawProp(g,e,cx,cy,t,p) {
         const a = pa(g), x = round(e.x-cx), y = round(e.y-cy);
-        const q = phase(e.x,e.y,t), sp = e.spr;
+        const wind=Game.set.motion===1?0:GizaWeather.at(e.x,e.y)*GizaWeather.direction();
+        const q = phase(e.x,e.y,t)+wind*1.2, sp = e.spr;
         if (p.kind==='tree') {
             g.drawImage(p.trunk, x-48, y-95);
             const u = x+p.lean, v = y-p.height;
@@ -504,10 +557,10 @@ const GizaBreeze = (() => {
                  .ell(x+31,y-65,2,2,ink).px(x+31,y-66,ivory);
                 flag(a,x+33,y-62,q,true);
             } else if (p.kind==='gate') {
-                ribbon(a,x,y-31,8,22,q,true);
+                ribbon(a,x,y-31,8,22,q,true,wind);
                 a.r(x-5,y-33,11,3,ink).hl(x-5,y-33,11,gold);
             } else if (p.kind==='roof') {
-                roof(a,x+e.w/2,y+e.d-1,q,e.w,e.id==='c1m_mess');
+                roof(a,x+e.w/2,y+e.d-1,q,e.w,e.id==='c1m_mess',wind);
             } else if (p.kind==='bell') {
                 flag(a,x+e.w/2+1,y-5,q,false);
                 curtains(a,x+e.w/2,y+92,q);
@@ -517,7 +570,6 @@ const GizaBreeze = (() => {
                 flag(a,x+e.w/2+1,y+e.d-97,q,false);
             }
         }
-        return true;
     }
 
     function column(a, x, y, h, t, q) {
@@ -567,6 +619,7 @@ const GizaBreeze = (() => {
     }
 
     function air(g, m, cx, cy, w, h, t) {
+        if (Game.set.motion===1) return;
         const site = sites.get(m);
         if (!site) return;
         const a = pa(g);

@@ -670,10 +670,10 @@ STORY_SCRIPTS.fl_toolshed = 'c1a_store';
 function c1aSupport() {
     const f = Story.s.flags;
     const crew = c1aHelped() || f.mina === 'done' || f.hamid_fee === 'crew' || f.route_water === 'share' || f.route_plate === 'crew' || f.seat_copy === 'private' || f.porter_spoke === 'private' ||
-        !!f.night_adel || f.night_truce==='shared' || f.night_lantern==='trust' || f.depths_record==='crew';
+        !!f.night_adel || f.night_truce==='shared' || f.night_lantern==='trust' || f.depths_record==='crew' || GizaMemory.cover();
     const hana = f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana' || f.obj_edition==='wide';
     const paper = f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount' ||
-        f.night_file || f.night_safe || f.night_wind_evidence || f.night_frequency==='tape' || f.depths_record==='ministry';
+        f.night_file || f.night_safe || f.night_wind_evidence || f.night_frequency==='tape' || f.depths_record==='ministry' || f.trace_copy || f.archive_photo || f.incident_fare==='item';
     return { crew, hana, paper, convoy: !!((crew && hana) || ((crew || hana) && paper)) };
 }
 scene('c1a_store', {
@@ -878,7 +878,7 @@ scene('c1a_woke', {
 // ============================================================
 scene('c1a_headlights', {
     speaker:'System',
-    text:()=> `Two white bars of light climb the store door. You drop the key. By the time you pick it up, a black Mercedes has stopped at the gate.` +
+    text:()=> GizaDeparture.wait() || `Two white bars of light climb the store door. You drop the key. By the time you pick it up, a black Mercedes has stopped at the gate.` +
         (sflag('lena_event') === 'searching' ? `\n\nThe torches at Miriam's tent are still moving. A second team?` :
          sflag('lena_event') === 'coming' ? `\n\nBehind it, a four-wheel drive is making for the tents.` :
          sflag('lena_event') === 'gone' ? `\n\nThe people who searched the tent came in a four-wheel drive. This is a different car.` :
@@ -894,7 +894,7 @@ scene('c1a_headlights', {
             {text:'Go to meet the car. Hear what Vasse is offering.',nextScene:'c1a_exit_deal'},
         ];
         if (c1aSupport().convoy) c.push({text:'Leave together. Call the crew’s minibus.',nextScene:'c1a_exit_convoy'});
-        return c;
+        return GizaDeparture.choices(c);
     },
 });
 function c1aPart(label,kind,last) {
@@ -902,7 +902,7 @@ function c1aPart(label,kind,last) {
 }
 scene('c1a_exit_quiet', {
     speaker:'System',
-    text:()=> (sflag('farouk_bribed') ? `Farouk sees you over the top of his newspaper. A key turns in the old causeway gate. He goes right on reading.` :
+    text:()=> GizaDeparture.before('quiet') + (sflag('farouk_bribed') ? `Farouk sees you over the top of his newspaper. A key turns in the old causeway gate. He goes right on reading.` :
         `You follow the quarry wall until the crunch of your boots gives way to the soft slap of tarmac.`) +
         (sflag('route_lamp')==='carry' ? ` Miriam's sketch gets you round the checkpoint at the last bend.` : '') +
         `\n\nA truck slows. The driver offers you half a watermelon and a lift. On the seat between you, the Ministry's appeal for information about Miriam crackles over the radio.\n\nThe driver taps his phone. "They take messages. You don't have to give a name."`,
@@ -913,7 +913,7 @@ scene('c1a_exit_quiet', {
 });
 scene('c1a_exit_legal', {
     speaker:'Dr. Amira Sayed',
-    text:()=> (sflag('called_amira') ? `"You kept your promise." ` + (sflag('amira_brief')==='name' ? `This time you give her more than a name.` :
+    text:()=> GizaDeparture.before('legal') + (sflag('called_amira') ? `"You kept your promise." ` + (sflag('amira_brief')==='name' ? `This time you give her more than a name.` :
          sflag('amira_papers') ? `You can hear the page turn in her notebook. "I'm still looking at the words from that email."` : `"Tell me what happened after we spoke."`)
         : `You find the emergency number on your permit. The duty officer puts you through. "Sayed speaking." You get as far as the green scarf before she interrupts.\n\n"Miriam wore it to my wedding."`) +
         `\n\nThirty-one minutes later a dusty Hyundai noses between you and the Mercedes. Amira has a receipt book in one hand and her phone in the other.` +
@@ -926,7 +926,7 @@ scene('c1a_exit_legal', {
 });
 scene('c1a_exit_deal', {
     speaker:'System',
-    text:()=> `The driver opens the rear door. "The Foundation would like to invite you to dinner." An envelope on the seat contains five thousand pounds and a card with Conrad Vasse's name on it.\n\nHe turns over a voucher. ADVANCE FOR FIELD RESEARCH. "I just need a signature."` +
+    text:()=> GizaDeparture.before('deal') + `The driver opens the rear door. "The Foundation would like to invite you to dinner." An envelope on the seat contains five thousand pounds and a card with Conrad Vasse's name on it.\n\nHe turns over a voucher. ADVANCE FOR FIELD RESEARCH. "I just need a signature."` +
         (sflag('lq_receipt') ? `\n\nIt's the same account number Lindqvist used for the payroll.` : '') +
         `\n\n"And if I only want a lift?"\n\nThe driver checks his mirror. "Then it's my turn to sign."`,
     choices:[
@@ -936,7 +936,7 @@ scene('c1a_exit_deal', {
 });
 scene('c1a_exit_convoy', {
     speaker:'Rais Abdallah',
-    text:()=> `"Everyone getting on that bus has work in the morning. Tell them what we're carrying." You unwrap one corner. The men make room on the bench.` +
+    text:()=> GizaDeparture.before('convoy') + `"Everyone getting on that bus has work in the morning. Tell them what we're carrying." You unwrap one corner. The men make room on the bench.` +
         (c1aSupport().hana ? `\n\nHana puts the time and the condition of the binding on a clean sheet. She passes it down the aisle.` :
         `\n\nGamal tears a blank page from his time book. By the time it reaches the driver, eight people have described what they saw.`) +
         (sflag('lena_log') ? ` Lena's signature on the search log goes in the same envelope.` :
@@ -999,12 +999,15 @@ function c1aChapterEnd(kind,last) {
     if (f.route_plate) L.push(f.route_plate==='crew'?'The crew heard Salma’s name first.':'Salma Fahmy is credited on the museum label.');
     if (f.route_light) L.push((f.route_light==='hana'?'Hana':'Farouk')+' knows the bell wire was cut.');
     if (f.route_lamp) L.push(f.route_lamp==='leave'?'Your directions are waiting for the next arrival.':"You have Miriam's original sketch.");
-    if (f.night_safe) L.push('A bus ticket puts Miriam here six hours after her reported departure.');
+    if (f.night_safe) L.push('The clerk issued change in Miriam’s name six hours after she supposedly left.');
     if (f.night_lantern==='trust') L.push('Two blue flashes from the ridge. Yusuf’s father has seen you off.');
     if (f.night_lantern==='punch' && f.night_tagged) L.push('Yusuf’s punch fits the star on the dispatch tag.');
     if (f.night_frequency==='tape' && f.night_tape) L.push('You recognise the recording. Mounir has the original of Miriam’s call.');
     if (f.depths_record) L.push(f.depths_record==='crew'?'The crew have the names in the old shift register.':'The Ministry has the survey. You have a receipt.');
     GizaChance.departure(L);
+    GizaMemory.departure(L);
+    GizaIncidents.departure(L);
+    GizaDeparture.record(f,L);
     L.push('Secrets of the plateau  '+(Story.s.secretsN||0)+' / '+SECRETS_1A.length);
     storyNote('The road to Cairo', L.join('\n\n'));
     // Exploring after the card is free play. Keep the departure record
@@ -1017,6 +1020,7 @@ function c1aChapterEnd(kind,last) {
     EndCard.show('END OF CHAPTER ONE','GIZA   /   '+({quiet:'QUARRY ROAD',legal:'THE MINISTRY',deal:'THE FOUNDATION',convoy:'THE WITNESSES'}[kind]),
         L,'Thursday night. At El-Fishawy, a boy brings out a third chair. Father Bishoy sets down a fifth glass of tea.\n'+
         (saved?'Departure saved. Cairo is not playable yet.':'Storage unavailable. Leave this game open to keep your progress.'));
+    GizaDeparture.start(EndCard);
 }
 
 // ============================================================

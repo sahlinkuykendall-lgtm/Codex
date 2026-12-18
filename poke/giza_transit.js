@@ -20,6 +20,7 @@ const GizaTransit = (() => {
         return e;
     }
     function prepare(m) {
+        GizaMotor.clear();
         camp=m;ride=null;start=null;stride=gait=0;last=null;
         stable=m.ents.find(e=>e.id==='c1a_horses');
         stable.label='Hagg’s stable';stable.say=['Hagg Sayed','The grey mare.'];
@@ -134,7 +135,7 @@ const GizaTransit = (() => {
         Dlg.open('Crew shuttle',stories[n%stories.length]+'\n\n“Any stop, Doctor. Crew ride free.”',i=>{
             const trip=options[i];if(!trip||!path(x,y))return;
             const board=()=>{
-                Object.assign(r,trip,{x,y,speed:0,wait:0});
+                Object.assign(r,trip,{x,y,speed:0,wait:0,layover:null});
                 point(r.e,x,y);orient(r);
                 ride=r;Detector.on=false;Game.target=null;Game.player.x=x;Game.player.y=y;Game.player.anim=0;
                 sflag('rides_shuttle',n+1);Sfx.ok();
@@ -171,6 +172,7 @@ const GizaTransit = (() => {
             r.plan.shift();
             if(!r.plan.length){
                 r.speed=0;r.wait=4.8;
+                GizaMotor.stop(r,passenger);
                 if(passenger){leave();Toast.show('Arrived · '+stations[r.destination]);}
             }
         }
@@ -205,6 +207,7 @@ const GizaTransit = (() => {
         }
         for(const r of routes){
             if(r.wait>0){r.wait=max(0,r.wait-dt);continue;}
+            r.layover=null;
             if(r===bus){roll(r,dt,p);continue;}
             const x=min(r.b,max(r.a,r.x+r.sign*r.v*dt*(1-.12*GizaWeather.at(r.x,r.y))));
             if(ride!==r&&abs(bus.y-r.y)<28&&abs(bus.x-x)<60){r.wait=.25;continue;}
@@ -217,10 +220,12 @@ const GizaTransit = (() => {
             r.x=x;point(r.e,x,r.y);
             if(ride===r){p.x=x;p.y=r.y;p.dir=r.sign>0?DIR.right:DIR.left;p.frame=0;}
             if(x===r.b||x===r.a){
-                if(ride===r)leave();
+                const aboard=ride===r;
+                if(aboard)leave();
                 r.sign=x===r.a?1:-1;
                 r.e.light.x=24*r.sign;
                 r.wait=r.request===x?6:3.7;
+                GizaMotor.stop(r,aboard);
                 if(r.request===x)r.request=null;
             }
         }
@@ -300,7 +305,7 @@ const GizaTransit = (() => {
         const seen=sflag('rides_'+r.id)||0, cart=r.id==='cart';
         Dlg.open(cart?'Supply driver':'Shuttle driver',stories[(cart?3:0)+seen%3]+'\n\n“Going to '+dest+'. Climb in?”',i=>{
             if(i!==0||!path(r.x,r.y))return;
-            sflag('rides_'+r.id,seen+1);ride=r;r.wait=0;Detector.on=false;
+            sflag('rides_'+r.id,seen+1);ride=r;r.wait=0;r.layover=null;Detector.on=false;
             Game.player.x=r.x;Game.player.y=r.y;Game.target=null;
             Toast.show('Space to hop off · '+dest);Sfx.ok();
         },['Ride to '+dest+'. Free.','I’ll walk.']);
@@ -397,6 +402,13 @@ const GizaTransit = (() => {
         a.r(-4,-17,2,2,gold);a.r(3,-17,2,2,gold);
     }
     function vehicle(g,r){
+        g.save();paintVehicle(g,r);g.restore();
+        GizaMotor.street(g,r);
+    }
+    function draw(g,m,cx,cy){
+        if(m===camp)for(const r of routes)GizaMotor.caption(g,r,cx,cy);
+    }
+    function paintVehicle(g,r){
         const a=pa(g),bus=r.id==='shuttle',paint=bus?'#258e92':'#c16432',trim=bus?'#125365':'#763932';
         if(bus&&r.vertical){busEnd(g,r);return;}
         if(r.sign<0)g.scale(-1,1);
@@ -459,5 +471,5 @@ const GizaTransit = (() => {
             if(t>.45)for(let k=0;k<6;k++)a.r(j*(13+k)-1,-33-k*2+round(sin(k+t*7)*2),3,2,'#ffcd7c55');
         }
     }
-    return {prepare,enter,step,drive,inspect,taxi,player,mounted,speed,riding:()=>!!ride,network:{nodes,links,stations}};
+    return {prepare,enter,step,draw,drive,inspect,taxi,player,mounted,speed,riding:()=>!!ride,network:{nodes,links,stations}};
 })();

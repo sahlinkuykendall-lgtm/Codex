@@ -12,6 +12,19 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.68 — 2026-12-17 — (branch `chatgbt-version`) The empty seat
+
+- Chapter 1-A. The gate clerk kept a carbon copy of a shuttle booking. Compare two signatures and inspect the heel cast by the main gate. Choose a working theory and revise it as evidence comes in. J opens the casebook with 49 evidence records and 72 possible connections across runs.
+- Pick one of four pairs of tools before the taxi ride. Press K on foot to change kits or review the gate copy. The equipment offers shortcuts and alternate ways to get evidence. Older saves can choose a kit too.
+- Ask Adel by the workers’ fire what he saw. Hassan can interrupt, lie, correct the story or help someone at risk. A timed reply is optional. Portraits and follow-up dialogue reflect how you treated people. Workers who trust you may vouch at a guard post.
+- Three incidents follow a blue case from the railway to a disputed passenger fare and a tray of burnt tickets. Arrive early, intervene or come back for what was left. The clock never locks the main story behind one of these events.
+- Visit the infirmary or develop evidence in the darkroom. The field sketch leads to an old cistern and a survey lamp with three movable masks. The document inside suggests one way to account for the extra fare.
+- Wait behind striped canvas and hold V to see the next sweep. Use a courier band, isolate a camera line or answer a guard with evidence. A failed bluff can bring an escort to the road post. Essential items stay with the player.
+- New details include storm-sensitive tracks, moths, broken moonlight, drifting sand, heat above the generator, softer foreground obstructions and shadows cast by lamps.
+- Salih and Ibrahim step out, talk and climb back in at the six shuttle platforms and both supply truck stops. Space or Esc skips the exchange. On foot you can see them working without a cutaway. Jumping off early bypasses it.
+- The four routes to Cairo keep both original decisions. Earlier actions can change a departure scene and open a confidential call. Each journey ends with two skippable shots. The save is written before the first frame. Cairo itself remains a future chapter.
+- Added `poke_passenger.js`, extended the shuttle test and updated the chapter playthrough for the new skip control. Tested the standalone game in Chromium and exercised the eight departures, all 30 directed shuttle journeys, the casebook, the camera and the other playable openings.
+
 ## POKE-STYLE P0.67 — 2026-12-17 — (branch `chatgbt-version`) The night school
 
 - Chapter 1-A opens on the road from Cairo. The player appears in the taxi and at the gate. P pauses the sequence, Enter or Space advances a shot and Esc skips it.

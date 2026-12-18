@@ -11,7 +11,7 @@ const GizaMenu = (() => {
         ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Hold V', 'Sneak'], ['F', 'Toss a pebble ahead'], ['Space / Enter / Z', 'Look, talk, select'],
         ['Esc / Tab', 'Pause or go back'], ['X', 'Go back'], ['M', 'Map, then Egypt'],
         ['T', 'Show direction'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
-        ['Walk to a door', 'Enter or leave'], ['J', 'Giza casebook']
+        ['Walk to a door', 'Enter or leave'], ['J', 'Giza casebook'], ['K', 'Field kit']
     ];
     const help = {
         textSpeed:'Set how quickly dialogue appears. Press Space to reveal a whole page.',
@@ -537,6 +537,7 @@ const GizaMenu = (() => {
     }
     let small;
     function draw(g,m) {
+        if(m.page==='trace')return GizaTrace.draw(g);
         if(m.page==='casebook')return GizaCasebook.draw(g);
         const w=Game.VW,h=Game.VH;
         g.save();

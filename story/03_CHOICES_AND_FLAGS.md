@@ -76,6 +76,24 @@ Younes asks about a forty-first passenger after the player has copied the ledger
 
 Riham’s switchboard depends separately on `signal` or `custody`. The café seat closes unfinished visits. Keep the outcomes in the street chase and archive meetings. Hassan’s paper boat needs a conversation before wages and a second one after. The private statement of the porter, the boat, Safiya’s trust and the freight amount are additional ways to assemble support for the bus.
 
+### The empty seat · P0.68
+
+All of these records are optional. A missing value is an unknown on legacy saves. The four primary routes and their personal decisions keep the meanings above.
+
+| Record | Consequence |
+|---|---|
+| `trace_kit`, `trace_carbon`, `trace_copy`, `trace_print`, `trace_ridge` | Ready tool pair, booking, tracing, heel and fingerprint. The darkroom photo is a second way to establish the tracing. |
+| `trace_guess`, `trace_revised` | Person, proxy or cargo. A hypothesis can be changed. It determines what a dispatcher can check. |
+| `memory_word`, `memory_turn`, `memory_tale` | Protection or pressure can produce truthful testimony about a glass or a lie about a scarf. |
+| `memory_correction`, `memory_amends` | Correcting the testimony changes what is credible. Making amends can separately restore crew support. |
+| `incident_rail`, `incident_fare`, `incident_fire`, `incident_example` | Intervention, paperwork and the fate of tonight’s copies. A documented cargo fare can corroborate the crew. |
+| `archive_chart`, `archive_photo`, `archive_solved` | Survey directions, darkroom comparison and a 1926 waybill. The cistern gives the quarry route an underground approach. |
+| `bluff_help`, `bluff_detained` | A crew alibi is spent once. A failed bluff alerts the road post. Neither takes away a departure. |
+| `road_call`, `road_lead` | The dispatcher can leave a depot envelope, call directly or stay out of it. Enquiries follow the theory. They can concern passengers, drivers, freight or booking stubs. |
+| `road_path` | Usually the chosen route. Special scenes are `tunnel` for quiet, `escort` for legal, `dark` for deal and `pledge` for convoy. Read the original `c1_exit` and `c1_last` for the underlying outcome. |
+
+The dispatcher is reachable with a tracing plus a heel print, corrected testimony, an example from tonight’s cargo or the 1926 evidence. Calling is voluntary. The enquiry is a lead for Cairo and supplies no proof of Miriam’s whereabouts.
+
 ### Decisions that travel beyond Cairo
 
 - `ch2_credit` records permission as `byline`, `initials` or `sealed`. Ask again before identifying anyone in a different account.

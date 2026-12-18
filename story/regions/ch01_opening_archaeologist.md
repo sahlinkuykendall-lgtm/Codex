@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.67.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.68.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -70,6 +70,20 @@ Three guards watch the motor pool, dispatch yard and film store. A fixed camera 
 
 
 A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell parts of the same story. The fifth fare may have been for the book. A recorded voice can put Miriam in two places. Leave that question open. The crew can corroborate the new records at departure. A recording and the workshop original strengthen the account together. All four departure routes retain both of their previous decisions.
+
+## THE EMPTY SEAT
+
+The spare fare is the connection between these optional scenes. A ticket or a copied signature can put a name in a register. Neither puts a person on a particular bus.
+
+The gate register is just west of the main entrance. Compare a booking with a lamp receipt. A patch of hard plaster nearby holds a heel print. K opens the field kit, including the booking once found. One pair of tools is ready at a time and can be changed freely.
+
+Ask Adel by the fire about the bus. He served tea. Hassan has his own reasons to cut in. The player can protect Adel, pressure him or wait. A correction and an apology have separate consequences. Let players discover how far their words travel through the camp.
+
+On tonight’s run the porters struggle with a case at the west rail line from 20:50 until 21:50. Watch the argument at the southern checkpoint from 22:10 until 23:35. By the workers’ fire, the crew dispose of receipts from 00:50 to 02:20. Late arrivals can still examine the ashes. These are contemporary events, four nights after the disputed booking.
+
+The dormitory has an infirmary at its east end. Look for the darkroom at the gear canopy. Its survey plan points west of the gate, north of the rails. Descend into the cistern. Align star, reed and water from rim to centre. The glass plates on the 1926 waybill took up a passenger seat. That precedent leaves the truth about Miriam open.
+
+Salih and Ibrahim exchange a few words at regular stops. Their lines change with location, return visits and discoveries. On foot a player can keep walking. On board, the trip ends before the short scene begins and the clock stays still until it ends. Space or Esc dismisses it.
 
 ## MAIN BEATS
 

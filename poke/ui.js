@@ -47,7 +47,7 @@ const Dlg = {
             if (this.ct < 0.25) return;                         // a moment before it takes an answer, so mashing through text doesn't pick one
             // Skipping through dialogue must never choose a departure or spend
             // the last of the player's money. Confirm deliberate Giza decisions.
-            if (I.back && !I.ok && area().giza && n > 1 && /^(?:c1a_(?:headlights|exit_|lena|safiya|tarek|arr1|codex|trenchA_find|call_amira|store_reseal)|survey_)/.test(Story.cur || '')) {
+            if (I.back && !I.ok && area().giza && n > 1 && /^(?:c1a_(?:headlights|exit_|lena|safiya|tarek|arr1|codex|trenchA_find|call_amira|store_reseal)|survey_|road_exchange)/.test(Story.cur || '')) {
                 Sfx.back(); return;
             }
             if (I.ok || I.back) {
@@ -119,8 +119,9 @@ function drawWatch(g, cx, cy, r) {
 // What you did that carries forward, then: keep exploring, or back to the title
 const EndCard = {
     open: false, lines: [], sel: 0, t: 0, title: '', sub: '', next: '', scroll: 0, maxScroll: 0,
-    show(title, sub, lines, next) { Object.assign(this, { open: true, title, sub, lines, next, sel: 0, t: 0, scroll: 0 }); Sfx.save(); },
+    show(title, sub, lines, next) { Object.assign(this, { open: true, film: null, title, sub, lines, next, sel: 0, t: 0, scroll: 0 }); Sfx.save(); },
     update(dt, I) {
+        if (this.film) return GizaDeparture.update(this, dt, I);
         this.t += dt;
         if (this.t < 1) return;
         if (I.left || I.right) { this.sel = 1 - this.sel; Sfx.move(); }
@@ -132,6 +133,7 @@ const EndCard = {
         }
     },
     draw(g) {
+        if (this.film) return GizaDeparture.draw(g,this);
         const VW = Game.VW, VH = Game.VH, A = pa(g), a = Math.min(1, this.t / 0.8);
         g.fillStyle = 'rgba(12,10,24,' + (0.92 * a).toFixed(2) + ')'; g.fillRect(0, 0, VW, VH);
         if (this.t < 0.5) return;
@@ -270,7 +272,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.67', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.68', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
@@ -312,6 +314,7 @@ const Menu = {
         return rows;
     },
     update(dt, I) {
+        if (this.page === 'trace') return GizaTrace.update(dt, I);
         if (this.page === 'casebook') return GizaCasebook.update(dt, I);
         const move = (cur, n) => {
             if (n && (I.up || I.down)) {

@@ -9,7 +9,7 @@ const GizaNight = (() => {
         const base=sneaking?min(62,moveSpeed(0)):GizaTransit.speed(moveSpeed(run));
         return GizaWeather.travel(base,GizaTransit.mounted(),sneaking);
     }
-    const offline=m=>!!(sflag('night_blackout')||sflag('night_test')>0) && (m.outdoor||['INT_FOREMAN','INT_TRAILER','INT_MESS','INT_DIGSHED','INT_MINPOST','INT_FREIGHT'].includes(m.key));
+    const offline=m=>GizaBluff.cut(m.key) || !!(sflag('night_blackout')||sflag('night_test')>0) && (m.outdoor||['INT_FOREMAN','INT_TRAILER','INT_MESS','INT_DIGSHED','INT_MINPOST','INT_FREIGHT'].includes(m.key));
     function hint(text,seconds=4) {
         message={text,remaining:seconds};
     }
@@ -23,6 +23,7 @@ const GizaNight = (() => {
         elapsed=0; lights=[];
         for(const sys of systems) sys.prepare?.(m);
         setup(m);
+        GizaBluff.prepare(m);
     }
     function enter(m) {
         for(const sys of systems) sys.enter?.(m);
@@ -31,6 +32,7 @@ const GizaNight = (() => {
         const saved=sflag('night_stone');
         stone=saved && saved.left>0 && m===camp ? {...saved,
             target:sites.find(l=>l.guard?.id===saved.id)||m.people.find(e=>e.id===saved.id)}:null;
+        GizaBluff.reset();
         arrive(m);
     }
     function step(dt,I) {
@@ -41,7 +43,7 @@ const GizaNight = (() => {
         }
         if(message&&(message.remaining-=dt)<=0)message=null;
         update(dt,I);
-        return false;
+        return Dlg.active;
     }
     function draw(g,m,cx,cy) {
         paint(g,m,cx,cy);
@@ -97,9 +99,9 @@ const GizaNight = (() => {
     }
     function setup(m){
         sites=[];
-        watch(m,2606,1544,PI,.91,177,.85,{path:54,name:'Motor pool',zone:[2416,1460,2640,1612]});
-        watch(m,1848,448,0,1.08,163,.81,{path:56,name:'Film store',zone:[1828,336,2006,548]});
-        watch(m,2556,457,-.22,1.06,190,.78,{path:36,name:'Dispatch',zone:[2538,402,2754,506]});
+        watch(m,2608,1518,PI,.91,177,.85,{path:46,notice:1.02,name:'Motor pool',zone:[2416,1460,2640,1612]});
+        watch(m,1848,448,0,1.08,163,.81,{path:56,notice:1.13,name:'Film store',zone:[1828,336,2006,548]});
+        watch(m,2569,457,-.22,1.06,190,.78,{path:36,notice:1.28,name:'Dispatch',zone:[2538,402,2754,506]});
         watch(m,1465,508,-.18,1.02,128,.92,{wired:true,name:'Signals',zone:[1440,455,1608,554]});
         mechanic=actor(m,'night_tech',2030,908,'Mounir · mechanic','mechanic','night_tech');
         runner=actor(m,'night_lamp',1196,1256,'Blue lantern','conductor','night_lamp');
@@ -222,7 +224,7 @@ const GizaNight = (() => {
     }
     function aim(l) {
         const t=elapsed+l.phase, lure=stone&&stone.target===l;
-        l.off=(l.wired&&offline(Game.map))||(!l.zone&&!Game.map.searchFiles)||sflag('ch1_complete');
+        l.off=(l.wired&&(offline(Game.map)||(l.zone&&GizaBluff.cut('signals'))))||(!l.zone&&!Game.map.searchFiles)||sflag('ch1_complete');
         l.hit=false;
         if(l.off)return;
         if(l.guard) {
@@ -268,6 +270,7 @@ const GizaNight = (() => {
     function update(dt,I) {
         const p=Game.player,m=Game.map;
         tickEvent(dt);
+        GizaBluff.tick(dt);
         for(const k of ['night_throw','night_alert','night_test']) if(sflag(k)>0)sflag(k,max(0,sflag(k)-dt));
         const saved=sflag('night_stone');
         if(saved&&(saved.left-=dt)<=0)sflag('night_stone',null);
@@ -285,6 +288,7 @@ const GizaNight = (() => {
             aim(l);if(l.off||GizaTransit.riding()||!inside(l,p))continue;
             const dx=p.x-l.x,dy=p.y-4-l.y,d=hypot(dx,dy);
             if(!near||d<dist(near))near=l;
+            if(l.guard&&GizaBluff.screened(l,running,quiet())){hidden=l;continue;}
             const angle=atan2(dy,dx), facing=cos(angle-l.face)>cos(.42);
             if(!facing||d>l.range)continue;
             if(clear(m,l.x,l.y,cos(angle),sin(angle),d)<d){hidden=l;continue;}
@@ -292,7 +296,7 @@ const GizaNight = (() => {
         }
         if(!near)resetWatch();
         const before=+sflag('night_sus')||0;
-        const rate=exposed ? (running?1.26:.86)*multiplier() : -.8;
+        const rate=exposed ? (running?(exposed.guard?1.45:1.26):(exposed.notice||.86))*multiplier() : -.8;
         const current=alert()?0:max(0,min(1,before+rate*dt));
         if(current!==before)sflag('night_sus',current);
         if(current>=1) {
@@ -301,12 +305,14 @@ const GizaNight = (() => {
             if(m===camp&&!van.gone&&exposed?.name==='Motor pool'&&!sflag('night_depart_at')){
                 sflag('night_depart_at',elapsed);
                 hint('“That’s the director.” The van door slams.',4);
-            } else if(!sflag('hint_seen')) {
+            } else if(!exposed?.guard&&!sflag('hint_seen')) {
                 sflag('hint_seen',true);
                 hint('“Director on site.” Your description goes out over the radio.',4);
             }
+            if(GizaBluff.challenge(exposed))return;
         }
         if(!sflag('met_rais')||sflag('ch1_complete')||Game.arrivalRais||m.depths||nearLena())return;
+        if(near?.guard)tip('canvas','Hold V under striped canvas. Stand still to peek. Dots show the next sweep.',5);
         if(near&&near.guard&&sflag('hint_sneak')&&Game.hintT>14)tip('toss','F tosses a pebble ahead. A guard might turn toward the sound.',5);
         if(near)tip('sneak','Hold V for quiet steps. Solid objects block sight lines.',5);
         if(!m.outdoor&&lights.length&&!offline(m)&&!m.searchFiles)tip('security','Vasse cameras monitor the private files. Ordinary visits are safe.',4);
@@ -354,13 +360,14 @@ const GizaNight = (() => {
     function paint(g,m,cx,cy) {
         const a=pa(g);
         for(const l of lights){
-            if(l.wired&&!l.zone){
+            if(l.wired&&(!l.zone||l.off)){
                 const x=round(l.x-cx),y=round(l.y-cy);
                 a.r(x-7,y-13,15,7,dk).hl(x-5,y-12,10,'#99aaa6').r(x-2,y-10,4,5,dk)
-                    .r(x-1,y-9,2,2,offline(m)?'#4e6978':l.off?'#f8cb67':'#ff4e47');
+                    .r(x-1,y-9,2,2,offline(m)||l.zone?'#4e6978':l.off?'#f8cb67':'#ff4e47');
             }
             beam(g,a,l,m,cx,cy);
         }
+        if(m===camp)GizaBluff.draw(g,m,cx,cy,elapsed,stone,clear);
         if(m===camp&&!runner.gone) {
             const x=round(runner.x-cx-7),y=round(runner.y-cy-10);
             a.ell(x,y,13,13,'#36feff21').r(x-3,y-5,7,10,dk).r(x-2,y-4,5,7,glass)
@@ -383,10 +390,10 @@ const GizaNight = (() => {
         GizaWeather.hud(g);
         if(GizaTransit.riding()||GizaTransit.mounted())return;
         const a=pa(g),p=Game.player,level=+sflag('night_sus')||0;
-        const search=nearLena(),live=!!(quiet()||level||alert()||exposed||near);
+        const status=GizaBluff.label(),search=nearLena(),live=!!(status||quiet()||level||alert()||exposed||near);
         const site=near?.name||'Private files';
         const label=alert()?'SPOTTED  '+Math.ceil(sflag('night_alert'))+'s':exposed?(exposed.wired?'IN CAMERA VIEW':Game.light().dark<.4?'IN GUARD’S VIEW':'IN TORCHLIGHT'):
-            hidden?'IN COVER':near?site+' · '+(quiet()?'SNEAK':'RESTRICTED'):'SNEAK';
+            status||(hidden?'IN COVER':near?site+' · '+(quiet()?'SNEAK':'RESTRICTED'):'SNEAK');
         const col=exposed||alert()?'#ff9676':level?brass:glass;
         if(live&&!search) {
             const [px,py]=GizaLens.project(p.x-Game.cam[0],p.y-Game.cam[1]);
@@ -436,9 +443,7 @@ const GizaNight = (() => {
             if(!taken()) {learn(flag,title,after);if(extra)extra();}
         }}]});
     }
-    scene('night_watch',{speaker:'Night patrol',text:()=>alert()?'“That was me on the radio, Doctor. They want a name every time I catch somebody in the light. I hope I said yours right.”':
-        sflag('night_blackout')?'“They gave us torches that last two hours and shifts that last twelve.”':
-        '“Those red stakes? Vasse property. I only have to call in names on this side of the line. Give me a quiet shift, Doctor.”',choices:[leave]});
+    scene('night_watch',{speaker:'Night patrol',text:()=>GizaBluff.greeting(),get choices(){return GizaBluff.requests();}});
     scene('night_truck',{speaker:'System',
         text:'A dozen spare boots on the tailgate, all sizes. Felt stitched to the soles of every pair. A man in the back is doing the sewing. “You can hear a leather heel from halfway up the ridge.”\n\nOn the side of his tin someone has scratched a little eye. One stroke of the file for each time the light swept past him.',
         choices:[{text:'Look under the tailgate.',nextScene:'night_truck_tip'},leave]});
@@ -498,9 +503,9 @@ const GizaNight = (() => {
         }});
     scene('night_jam',{speaker:'System',text:'The handle sticks. Outside, someone stops walking.',choices:[{text:'Let go.',onSelect:()=>sflag('night_alert',4)}]});
     scene('night_open',{speaker:'System',
-        text:'There’s a place in the felt for a book. In the hollow, a single bus ticket. Five seats, one fare paid in cash. The clerk gave change. The print on the back records who collected it.\n\nM. HALE. Six hours after she was supposed to be gone.',
-        choices:[{text:'Photograph it in place.',onSelect:()=>learn('night_safe','Change given','Miriam collected change six hours after her reported departure. My photo shows the ticket where I found it.','photo')},
-            {text:'Pocket the ticket.',onSelect:()=>{if(!sflag('night_safe'))pocket('Bus ticket stub');learn('night_safe','Change given','Miriam collected change six hours after her reported departure. I have the ticket.','kept');}}]});
+        text:'There’s a place in the felt for a book. In the hollow, a single bus ticket. Five seats, one fare paid in cash. The clerk gave change. There’s a name printed on the back.\n\nM. HALE. Six hours after she was supposed to be gone.',
+        choices:[{text:'Photograph it in place.',onSelect:()=>learn('night_safe','Change given','Change issued in Miriam’s name six hours after her reported departure. My photo shows the ticket where I found it.','photo')},
+            {text:'Pocket the ticket.',onSelect:()=>{if(!sflag('night_safe'))pocket('Bus ticket stub');learn('night_safe','Change given','Change issued in Miriam’s name six hours after her reported departure. I have the ticket.','kept');}}]});
     ITEM_INFO['Bus ticket stub']={key:1,desc:'Five seats. Change issued to M. Hale, six hours after her reported departure.'};
     scene('night_van',{speaker:'System',
         text:()=>sflag('night_van_note')?'Both windows are shut now. The driver drums four fingers on the wheel.':
@@ -558,7 +563,7 @@ const GizaNight = (() => {
             c.push(leave);return c;
         }});
     scene('night_restart',{speaker:'Mounir',
-        text:'“There.” Mounir seats the pin. A square of light opens on the ground at your feet. Something blue flickers on the hillside and goes out.\n\n“Found this in the toolbox the day she left. Only ever heard her speak on it once. Come into the workshop. You can have a listen.”',
+        text:'“There.” Mounir seats the pin and lends you his service key. “For the relay box beside the sieve.” A square of light opens on the ground at your feet. Something blue flickers on the hillside and goes out.\n\n“Found this in the toolbox the day she left. Only ever heard her speak on it once. Come into the workshop. You can have a listen.”',
         choices:[{text:'Go inside with him.',onSelect:()=>{power(true,true);workshop();}},
             {text:'Thank him and stay outside.',onSelect:()=>power(true,true)}]});
     ROOMS.INT_WORKSHOP={name:'THE LAMP WORKSHOP',tw:10,th:6,style:'tin',build({A,put}){

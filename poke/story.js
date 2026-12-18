@@ -206,6 +206,7 @@ function startDialogue(key) {
     const sc = STORY[key];
     if (!sc) { console.warn('startDialogue: no scene "' + key + '"'); return; }
     const ch = (sc.choices || []).filter(c => !c.when || c.when());
+    if (area().giza) GizaMemory.extend(key, ch);
     Story.cur = key;
     Dlg.open(_val(sc.speaker), _val(sc.text), (i) => {
         Story.cur = null;

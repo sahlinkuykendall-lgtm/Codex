@@ -228,7 +228,8 @@ const GizaHud = (() => {
     function focalPoint() {
         const {top,W,choice} = layout();
         if (Dlg.choosing() && choice) {
-            return [Math.round(choice.x*.51), Math.round(top*.5)];
+            const left=GizaMemory.witness() && top>=105 && W>=345 && choice.x>=157 ? 70 : 0;
+            return [Math.round(left+(choice.x-left)*.51), Math.round(top*.5)];
         }
         return [Math.round(W*.48), Math.round(top*.5)];
     }
@@ -293,8 +294,79 @@ const GizaHud = (() => {
             A.px(end-4,y+10,brass).px(end-4,y+12,brass);
         }
     }
+    // Hassan shows how the bus crew saved a seat. Wait for the line about
+    // the glass before revealing it, even when the page breaks differently.
+    function teaInsert(g,A,box) {
+        if(Story.cur!=='memory_glass' && Story.cur!=='memory_catch')return;
+        if(box.top<148 || box.W<345 || (Dlg.choosing() && box.choice.rows.length>1))return;
+        const read=Dlg.pages.slice(0,Dlg.page).flat().join(' ')+' '+box.text.slice(0,Math.floor(Dlg.shown));
+        if(!read.includes('upside down'))return;
+        const t=Game.set.motion?1:Game.time;
+        g.save();
+        g.translate(box.W-160,10);
+        plate(A,0,0,153,93,brass,ink);
+        for(let j=0;j<85;j++)A.hl(4,4+j,145,mix('#20233d','#ba5e40',j/86));
+        for(let j=0;j<28;j++) {
+            const x=7+Math.floor(hash2(j,3)*136),y=8+Math.floor(hash2(j,17)*52);
+            A.ell(x,y,j%3,1,j%3?'#f69d5c32':'#ffb056ad');
+        }
+        A.ell(77,68,68,19,'#382136').ell(76,64,68,19,'#794344')
+            .ell(76,61,68,19,'#ffbc60').ell(76,60,67,18,'#613440')
+            .ell(76,60,64,17,'#dd7f42').ell(76,60,60,15,'#9e4e32');
+        for(let j=0;j<40;j++){
+            const x=76+Math.round(Math.cos(j*Math.PI/20)*62),y=60+Math.round(Math.sin(j*Math.PI/20)*16);
+            A.hl(x-1,y,2,j<20?ivory:gold);
+        }
+        for(const [x,y] of [[52,50],[94,50],[29,61],[120,61]]){
+            for(let j=0;j<16;j++){
+                const v=(j+Math.floor(t*11))%16,u=x+Math.round(2*Math.sin(v*.48+t*3+x));
+                A.hl(u,y-30-v,v<5?2:1,v<11?'#fcecc884':'#f5ddcc55');
+            }
+            A.ell(x,y,14,4,'#4c222c').ell(x,y-1,13,4,'#e7ad6d').ell(x,y-2,11,3,'#91523c')
+                .poly([[x-12,y-26],[x+12,y-26],[x+8,y],[x-8,y]],ink)
+                .poly([[x-11,y-26],[x+11,y-26],[x+7,y-1],[x-7,y-1]],'#c27851')
+                .poly([[x-9,y-20],[x+9,y-20],[x+6,y-3],[x-6,y-3]],'#6d1926')
+                .ell(x,y-26,11,3,'#ffda87').ell(x,y-26,10,2,'#8e4d43')
+                .ell(x,y-20,9,2,'#ee6322').ell(x,y-20,7,1,'#8e2113')
+                .line(x-9,y-24,x-7,y-7,'#ffdc8c').line(x+8,y-18,x+5,y-5,'#ff8034')
+                .hl(x-5,y-4,10,'#d44d1f').hl(x-6,y-27,8,ivory);
+        }
+        // Upside-down fifth tumbler in the foreground with cold sky in the facets.
+        A.ell(76,69,19,5,'#562635')
+            .poly([[67,38],[85,38],[90,67],[62,67]],'#342942')
+            .poly([[68,39],[84,39],[89,67],[63,67]],'#7594a4')
+            .poly([[70,41],[81,41],[84,66],[67,66]],'#496376')
+            .poly([[69,42],[74,42],[69,64],[65,64]],'#8fdfdf')
+            .ell(76,67,14,4,'#c2fbf9').ell(76,66,12,3,'#375969')
+            .ell(76,39,9,3,'#b1ece7').ell(76,38,7,2,'#507888')
+            .hl(71,38,8,ivory).hl(70,67,9,'#8fe0d3')
+            .line(69,42,66,60,'#fcfbdb').line(83,45,86,62,'#aad8ca');
+        for(const [x,y] of [[65,55],[83,38]]) A.hl(x-2,y,5,ivory).vl(x,y-2,5,ivory);
+        g.restore();
+    }
+    // Hold the second actor in the shot across a change of speaker. The
+    // smaller, unlit frame belongs to the listener, never a second subtitle.
+    function listener(g,A,box) {
+        const cast=GizaMemory.witness();
+        if(!cast || box.top<105 || box.W<345) return;
+        if(Dlg.choosing() && box.choice.x<157) return;
+        const [name,mood]=cast, x=7, y=box.top-81;
+        plate(A,x,y,63,76,brass,ink);
+        g.save();
+        g.imageSmoothingEnabled=false;
+        g.drawImage(backdrop(false),x+3,y+3,57,57);
+        GizaPortraits.draw(g,x+3,y+3,57,name,false,mood,Game.set.motion?1:Game.time);
+        g.restore();
+        A.r(x+3,y+3,57,57,'rgba(18,36,56,.19)').hl(x+3,y+60,57,brass);
+        Txt.draw(g,name,x+31,y+62,{col:gold,align:'center'});
+        const end=x+31;
+        for(const u of [end-6,end,end+6]) diamond(A,u,y-6,ivory);
+    }
     function dialogue(g, A) {
         const box = layout(), {w,h,y,speaker,top} = box, x=margin;
+        teaInsert(g,A,box);
+        listener(g,A,box);
+        const leftTime=GizaMemory.clock();
         const name = speaker === '__player__' ? PC.name : speaker;
         const read = readingAt(box), textX = x+(box.portrait ? card+9 : 13);
         const body = box.portrait ? y+22 : y+1;
@@ -302,8 +374,8 @@ const GizaHud = (() => {
         plate(A, x, y, w, h, ink, ink);
         if (box.portrait) {
             plate(A,x+1,y+1,w-2,h-2,gold,ink);
-            portrait(g,A,x+4,y+4,speaker,read.talking,read.mood,false);
-            heading(g,A,left,y,right-left,name,false);
+            portrait(g,A,x+4,y+4,speaker,read.talking,GizaMemory.bearing(speaker,read.mood),false);
+            heading(g,A,left,y,right-left,name,false,leftTime===null?'':'Silence in '+Math.ceil(leftTime)+' s');
         } else if (speaker) {
             plate(A, x+7, y-14, Txt.width(name)+29, 18, gold, ink);
             GLYPHS[7](A,x+14,y-10,turquoise);
@@ -311,6 +383,10 @@ const GizaHud = (() => {
         }
         const height = y+h-1-body;
         plate(A,left,body,right-left,height,gold,'#f8eccd');
+        if(leftTime!==null) {
+            const len=right-left-6, t=Math.round(len*leftTime/10);
+            A.r(left+3,body-3,len,2,slate).r(left+3,body-3,t,2,leftTime>3?turquoise:'#ffa872');
+        }
         A.hl(left+3,body+2,right-left-6,'#fffadb').hl(left+3,y+h-3,right-left-6,'#dfbf8a');
         if (!box.portrait) for (const at of [left+5,right-6]) {
             A.vl(at,body+10,height-20,'#dfb974');

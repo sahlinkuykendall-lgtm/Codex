@@ -5,7 +5,7 @@
 // day, doors into the interiors, examining things, saving.
 //
 // Controls: WASD / arrows move · SHIFT run · SPACE / ENTER / Z talk, look
-//           ESC / Tab menu · ESC / X back · M map · J casebook · V sneak · F throw a pebble
+//           ESC / Tab menu · ESC / X back · M map · J casebook · K field kit · V sneak · F throw a pebble
 // ============================================================
 
 const Game = {
@@ -79,7 +79,15 @@ const Game = {
         this._mm = null; Music.radio = null;
         this.journal = []; this.bag = { 'Field journal': 1, 'Letter of appointment': 1 }; this.seen = {}; this.taken = {};
         this.story = Story.fresh(this.player.bg); this.lenaCar = null; this.arrivalRais = null;
-        if (A.giza) { GizaNight.prepare(this.maps.ch1); GizaChance.prepare(this.maps.ch1); }
+        if (A.giza) {
+            const camp = this.maps.ch1;
+            GizaNight.prepare(camp);
+            GizaChance.prepare(camp);
+            GizaTrace.prepare(camp);
+            GizaArchive.prepare(camp);
+            GizaIncidents.prepare(camp);
+            GizaAtmosphere.prepare(camp);
+        }
         Detector.spots = []; Detector.on = false; Detector.dig = null;
         Object.assign(Bosta, { x: 0, y: 0, crumbs: [], still: 0, awake: false, warned: false });
     },
@@ -115,6 +123,7 @@ const Game = {
             if (!map.outdoor) { GizaRooms.dress(map); Banner.show(map.name); }
             GizaNight.enter(map);
             GizaChance.enter(map);
+            GizaIncidents.enter(map);
         } else if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
         else Banner.show(map.name);
     },
@@ -197,6 +206,7 @@ const Game = {
         try { Music.tick(); } catch (e) { }                        // (the tunes: poke/music.js)
         GizaWeather.sound(dt, this.state === 'play' && area().giza && !(this.fade || Dlg.active || Mini.cur ||
             Menu.open || WorldMap.open || EndCard.open || Phone.open || Picture.open));
+        if (GizaMotor.update(dt, I)) return;
         if (EndCard.open) { if (!this.fade) EndCard.update(dt, I); return; }
         if (Mini.cur) { if (!this.fade) Mini.update(dt, I, this.keys); return; }
         if (WorldMap.open) { WorldMap.update(dt, I); return; }
@@ -212,14 +222,24 @@ const Game = {
         Banner.update(dt);
         this.hintT += dt; Tracker.flashT = Math.max(0, Tracker.flashT - dt);
         this.updatePeople(dt);
-        if (Dlg.active) { Dlg.update(dt, I); return; }
+        if (Dlg.active) {
+            if (area().giza) GizaMemory.tick(dt, I);
+            Dlg.update(dt, I);
+            return;
+        }
         if (this.fade) return;
         clockTick(dt);                                     // story time passes only while you're free to walk about
         needsTutorial();                                   // (once: what water and food do, poke/systems.js)
         area().frame(dt);                                  // the story's timed events, and the world matching the story
         const gz = area().giza;
         if (gz && (Dlg.active || this.arrivalRais)) return;
-        if (gz) GizaChance.step();
+        if (gz) {
+            GizaChance.step();
+            GizaIncidents.step(dt, I);
+            if (Dlg.active || this.fade) return;
+            GizaAtmosphere.step(dt);
+            if (I.kit && !GizaTransit.riding() && !Detector.dig) { GizaTrace.report(); return; }
+        }
         if (gz && I.casebook) { GizaCasebook.open(true); return; }
         if (I.menu) { Menu.toggle(); return; }
         if (I.map) { WorldMap.show(0); return; }
@@ -379,6 +399,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if (GizaMotor.active()) { GizaMotor.draw(g); return; }
         if (this.state === 'title') Title.draw(g);
         else if (this.state === 'intro') Intro.draw(g);
         else if (this.state === 'play') this.drawWorld(g);
@@ -483,6 +504,7 @@ const Game = {
             if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
             GizaArt.illuminate(g, m, vis, cx, cy, L);
             GizaNight.draw(g, m, cx, cy);
+            GizaIncidents.draw(g, m, cx, cy);
             GizaChance.caption(g, cx, cy);
         }
         else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
@@ -577,6 +599,7 @@ const Game = {
             if (k === 'Escape' || k === 'Tab') { this.I.menu = true; e.preventDefault(); }
             if (k === 'm') this.I.map = true;
             if (k === 'j') this.I.casebook = true;
+            if (k === 'k') this.I.kit = true;
             if (k === 'q') this.I.tool = true;
             if (k === 'p') this.I.phone = true;
             if (k === 'c') this.I.cam = true;

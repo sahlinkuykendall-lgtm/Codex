@@ -91,7 +91,7 @@ async function start(b, errs) {
     return { card: EndCard.open, lines: EndCard.lines, ...TT.check(), resealed: sflag('store_resealed') };
   }));
   // keep exploring: the clock runs free past 04:40, and no car comes
-  await p.keyboard.press('Space'); await p.waitForTimeout(1300); await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1300); await p.keyboard.press('Space'); await p.waitForTimeout(200);
   console.log('A after the card', await p.evaluate(() => { const c0 = Story.s.clock; TT.sim(300); return { open: EndCard.open, advanced: Math.round(Story.s.clock - c0), lena: sflag('lena_event') }; }));
   console.log('A save after the card', await p.evaluate(() => { Game.save(); Game.story = null; Game.load(); return { done: sflag('ch1_complete'), exit: sflag('c1_exit') }; }));
   await p.close();

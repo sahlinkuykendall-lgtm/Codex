@@ -68,7 +68,7 @@ const GizaCasebook = (() => {
         add(f.night_tape,'tape','Bedtime tape','Workshop','tape',
             'On the cassette Miriam asks Mounir to lend them the take where she says she’s going home. Then she reads a child a story.');
         add(f.night_safe||hasItem('Bus ticket stub'),'ticket','Late change',f.night_safe==='photo'?'My photo':'Ticket stub','roll',
-            'Five seats. A cash fare. The printer issued change to M. Hale six hours after she supposedly left.');
+            'Five seats. A cash fare. The printer logged change in Miriam’s name six hours after she supposedly left.');
         add(f.night_van_note,'van','Unmarked van','Motor pool','truck',
             f.night_van_note==='heard'?'The men spelled out Hale, then added my name to their passenger list.':'A ride already paid for. The driver’s envelope has a Vasse return address in Geneva.');
         add(f.night_mirror,'mirror','Side mirror','Copied print','lamp',
@@ -89,6 +89,27 @@ const GizaCasebook = (() => {
             'Nine lines of overtime survived in the sleeve. The original doubled as a night school attendance sheet.');
         add(f.school_type==='copy','petition','Four volunteers','Madiha','letter',
             'Four pupils signed a petition for a schoolroom. Their work numbers match the unpaid shift.');
+        add(f.trace_carbon,'carbon','Gate copy','Main gate','signature',
+            'M. Hale on a shuttle booking from four nights ago. The clerk left a viewer under the ledger. K opens my copy.');
+        add(f.trace_copy,'trace','Two skips','Gate register','signature',
+            'The signature on the booking repeats two skips in the lamp register. Someone traced it. I can record a theory in my field kit.');
+        add(f.trace_ridge,'ridge','Ink ridges','Gate copy','ridge',
+            'A thumb came down on wet ink. The print broke across the fold. The ridges tell me when the slip was handled, but by whom?');
+        add(f.trace_print,'heel','Palm heel','Hardened plaster','tread',
+            'A palm frond on a sole. A familiar pattern on work shoes. The cast has no date. A porter might recognise it at the fire.');
+        add(f.incident_example,'today','A paid seat','Tonight’s run','truck',
+            'The blue survey case had a ticket of its own. That explains one of tonight’s fares. Did they do this four nights ago too?');
+        add(f.archive_photo,'contact','A still frame','Darkroom','contact',
+            'A photograph gives me another way to check Miriam’s pen strokes. What did the clerk actually see her sign?');
+        add(f.archive_chart,'sight','The sight line','Darkroom','stake',
+            'The 1926 sketch points to a cistern near the palm north of the railway. From the rim inwards, star, reed, water.');
+        add(f.archive_solved,'crate','A crate in 1926','Cistern','roll',
+            'A crate of glass plates travelled for the price of a seat in 1926. Miriam wrote, “All those years I counted people.”');
+        add(f.memory_tale==='scarf','claim','A passenger?','Hassan','scarf',
+            f.memory_correction?'Hassan has withdrawn his account. He invented the green scarf to keep Adel’s name off my list.':
+            'Hassan tells me he helped Miriam onto the bus in her green scarf. What does Hana remember?');
+        add(f.memory_tale==='glass'||f.memory_correction,'glass','A glass inverted','Hassan','glass',
+            'Four teas, one empty glass upside down to keep a seat. Someone paid the crew to leave room.');
         return items;
     }
 
@@ -130,8 +151,8 @@ const GizaCasebook = (() => {
         ['drum','radio','Open frequency','The three digits from the drum are a radio channel too. Two operators are discussing a passenger who may be paper.'],
         ['radio','tape','A borrowed voice','She arranged a recording. The voices on the radio can put her anywhere there’s a tape deck.'],
         ['report','tape','A rehearsed goodbye','I was told she went home. The words that could confirm it were available to anyone who borrowed the tape.'],
-        ['report','ticket','Six missing hours','The ticket records a payment to a woman who was supposed to be gone. Was it her, or someone using her name?'],
-        ['car','ticket','After the gate','Leaving in a car and collecting change six hours later could both be true. Where was that car in between?'],
+        ['report','ticket','Six missing hours','Someone used Miriam’s booking six hours after she supposedly left. Did she go back, or did someone else have her ticket?'],
+        ['car','ticket','After the gate','Farouk saw her leave by car. The machine printed her name hours later. The ticket alone can’t tell me where she was.'],
         ['van','sheet','A seat in my name?','I have a ride I never booked. I wonder how many of the four names on that list knew they were travelling.'],
         ['mirror','chart','A family signal','The lamp in the mirror resembles the child’s drawing. The marks on the map may be meeting points.'],
         ['lamp','mirror','A reserved seat','Two flashes saved a seat for a child. The mirror puts a boy carrying that same kind of lamp beside Miriam.'],
@@ -148,6 +169,24 @@ const GizaCasebook = (() => {
         ['petition','roll','A line to check','I can check four of the thumbprints against volunteers’ own signatures. The others never gave me permission.'],
         ['book','sheet','An old arrangement','Four names and five fares, twice. Did Miriam use the old list as instructions for moving the book?'],
         ['book','scarf','The empty hands','Hana saw a scarf go into the store. Now I know why Miriam came out without it.'],
+        ['carbon','ticket','One name, two records','The shuttle booking and the late receipt both name Miriam. Either could be in someone else’s pocket.'],
+        ['carbon','ridge','Ink on the booking','A clerk could have held the slip while it dried. That thumbprint tells me nothing about who boarded.'],
+        ['trace','ridge','Which mark came last?','A thumb blurred the copied line. Whoever pressed it down was there while the tracing dried.'],
+        ['trace','contact','A repeatable gesture','The pen strokes survived on film. Someone could copy the name even after the book left the gate.'],
+        ['trace','ticket','A name can travel','A traced signature at the gate. Change printed in her name six hours late. I need a witness who saw her face.'],
+        ['trace','drum','A paper trail','The voice said the passenger would come on paper. A traced signature could put someone on the passenger list from miles away.'],
+        ['trace','file','A different signature','Initials copied from a log on one slip. A loop and dot on the invoice. Who authorised payment?'],
+        ['heel','boots','A shared path','White plaster under her boot and a second heel in a spill. Hard to tell which track came first.'],
+        ['heel','list','Another worker','The list leaves out a porter. A heel like this would fit a dozen men. I should be careful before I name one.'],
+        ['heel','knocks','A safer question','The man who hauled the basket knows what touched the plaster. I can ask how the work was done without asking who did it.'],
+        ['today','crate','An old practice','A century apart, two tickets for things that needed a seat. An old custom survived.'],
+        ['today','sheet','A familiar instruction','A ticket kept the survey case out of the hold. The worksheet calls for the same care.'],
+        ['sight','crate','The expedition’s trail','A mark on the sketch points to a waybill. A surveyor hid a record of one fare beneath the third step.'],
+        ['crate','book','An older question','A crate counted as a fare in 1926. How far back does the practice go? The strokes in the Codex could count more than people.'],
+        ['claim','scarf','Two stories in green','Hassan first put the scarf on a bus. Hana saw it go into the find store. Are these accounts about the same scarf?'],
+        ['claim','glass','The amended line','Hassan took back the boarding story. He can vouch for the four teas and an empty glass.'],
+        ['glass','sheet','A place held open','Turning a glass over kept the seat free. Someone at the fire knew about the written order to leave a seat empty.'],
+        ['glass','today','The extra glass','Another driver sold a seat for a box. What did the empty glass reserve a place for four nights ago?'],
         ['book','file','An account reopened','Miriam asked about the fifth fare on a petrol receipt. The fuel supplier is still charging for it.']
     ].map(([a,b,title,text])=>({a,b,title,text,key:'case_'+a+'_'+b}));
 
@@ -248,6 +287,33 @@ const GizaCasebook = (() => {
                     .hl(x+27,y+21,8,'#d4945b').r(x,y+27,41,4,ink).hl(x,y+27,40,shade);
                 for(let i=0;i<4;i++)A.line(x+13+i*2,y+9+i*3,x+22+i*2,y+7+i*3,'#f4ae63');
                 for(let i=0;i<8;i++)A.r(x+2+i*5,y+30,3,2,i%3?ink:cream);
+            }
+        }else if(art==='signature'||art==='ridge'){
+            stock(A,9,6,60,41);
+            A.hl(14,13,47,shade).hl(14,37,49,shade).vl(18,8,33,honey);
+            if(art==='signature'){
+                for(const [y,c] of [[0,deep],[4,rust]])A.line(19,28+y,25,17+y,c).line(25,17+y,24,27+y,c)
+                    .line(24,27+y,34,16+y,c).line(34,16+y,32,28+y,c).line(32,28+y,58,21+y,c)
+                    .line(41,17+y,38,30+y,c).line(51,16+y,47,30+y,c).px(35,27+y,c);
+            }else{
+                for(let i=0;i<6;i++)A.ell(42,26,13-2*i,17-2*i,i%2?paper:deep);
+                A.line(34,24,50,10,paper).line(43,27,37,40,paper);
+            }
+        }else if(art==='tread'){
+            A.ell(41,42,25,5,honey).ell(41,24,22,22,paper).ell(41,20,12,15,ink)
+                .r(29,20,25,20,ink).vl(41,9,28,gold);
+            for(let j=0;j<5;j++)for(const d of [-1,1])A.line(41,16+5*j,41+d*9,11+5*j,gold);
+        }else if(art==='contact'){
+            A.r(4,7,72,37,dark);
+            for(let i=0;i<11;i++)A.r(7+i*6,9,4,3,cream).r(7+i*6,39,4,3,cream);
+            for(let i=0;i<3;i++)A.r(7+i*23,14,20,22,rust).r(10+i*23,17,13,16,paper)
+                .hl(12+i*23,21,10,honey).line(12+i*23,29,20+i*23,24,ink);
+        }else if(art==='glass'){
+            A.ell(40,40,33,5,shade);
+            for(let i=0;i<5;i++){
+                const x=8+i*13,y=i===4?17:12;
+                A.r(x,y,10,22,cream).r(x+1,y+1,8,20,i===4?blue:rust)
+                    .r(x+2,y+1,6,4,i===4?light:gold).vl(x+1,y+3,12,light).hl(x-1,y+21,12,paper);
             }
         }else if(art==='desk'||art==='phone'){
             if(art==='desk'){

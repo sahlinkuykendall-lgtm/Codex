@@ -6,7 +6,7 @@ const GizaArt = (() => {
     const ink = '#201c36', brass = '#d5853f', cream = '#fff3b8';
     const clamp = n => Math.min(1, Math.max(0, n));
     const { round, floor, sin, cos } = Math;
-    let veil, view, lastStep, prints = [], foot = 1;
+    let veil, view;
 
     // Bronze oil lamps with a glass chimney and an enamel shade. Use the
     // original pole's footprint so passing a lamp never alters a route.
@@ -24,7 +24,6 @@ const GizaArt = (() => {
     }
 
     function prepare(m) {
-        prints = []; lastStep = null; foot = 1;
         walk = inspecting = partner = null;
         let lamp;
         for (const e of m.ents) {
@@ -429,38 +428,14 @@ const GizaArt = (() => {
         }
         return c;
     }
-    function trail(a, m, cx, cy) {
-        const p = Game.player, t = Game.time;
-        if (!lastStep || Math.hypot(p.x - lastStep.x, p.y - lastStep.y) > 48) {
-            lastStep = { x: p.x, y: p.y }; prints = [];
-        }
-        const dx = p.x - lastStep.x, dy = p.y - lastStep.y, len = Math.hypot(dx, dy);
-        if (len >= 10) {
-            const u = dx / len, v = dy / len, type = m.camp.get(floor(p.x / TILE), floor(p.y / TILE));
-            if ([T.PATH, T.SAND, T.YARD, T.GRAVEL].includes(type)) {
-                prints.push({ x: p.x - u * 5 + v * foot * 3, y: p.y - v * 5 - u * foot * 3, t, u, v });
-                foot = -foot;
-            }
-            lastStep = { x: p.x, y: p.y };
-        }
-        while (prints.length > 18 || (prints.length && t - prints[0].t > 3.8)) prints.shift();
-        for (const mark of prints) {
-            const age = t - mark.t, x = round(mark.x - cx), y = round(mark.y - cy);
-            a.g.globalAlpha = 0.36 * (1 - age / 3.8);
-            a.line(x, y, round(x + mark.u * 2), round(y + mark.v * 2), '#61344a').px(x, y + 1, '#fff4b0');
-            if (age < 0.42) {
-                a.g.globalAlpha = 0.3 * (1 - age / 0.42);
-                a.ell(round(x + age * 10), round(y - age * 15), 3 + floor(age * 5), 2, '#fff1c6');
-            }
-        }
-        a.g.globalAlpha = 1;
-    }
     function shadows(g, vis, cx, cy, m, L) {
         const a = pa(g);
-        if (m.outdoor) trail(a, m, cx, cy);
+        const outage=m.outdoor && GizaNight.offline(m);
         const lowSun = m.outdoor && L.dark < 0.6 ? clamp(Math.abs(Game.hour - 12) / 6) : 0;
         const length = m.outdoor ? 0.42 + lowSun * 0.57 : 0.17;
         for (const e of vis) {
+            // The mounted rider and the shuttle cast their own ground contact.
+            if (e.me && (GizaTransit.riding() || GizaTransit.mounted())) continue;
             const sp = e.spr;
             if (!e.person && (!sp || e.custom || sp.flat || sp.noShadow || sp.thin)) continue;
             const c = e.person ? actorFrame(e) : sp.c;
@@ -476,6 +451,8 @@ const GizaArt = (() => {
                 const rx = e.person ? 8 : Math.max(3, Math.min(17, round(w * 0.31)));
                 a.ell(x + (w >> 1), y, rx, Math.max(2, round(rx * 0.3)), 'rgba(38,17,42,0.32)');
                 if (h < 13) continue;
+                if (m.outdoor && e.person && L.dark > .03 &&
+                    GizaAtmosphere.project(g,e,mask(c),x,y,sole,L.dark,outage)) continue;
                 g.save();
                 const k = Math.min(length, 50 / h);
                 g.transform(1, 0, -k, -k * 0.57, x, y);
@@ -548,6 +525,8 @@ const GizaArt = (() => {
     function illuminate(g, m, vis, cx, cy, L) {
         const { VW: w, VH: h, time: t, player: p, tintG: tg } = Game;
         const outage = GizaNight.offline(m);
+        const still=Game.set.motion===1;
+        if (m.outdoor) GizaAtmosphere.heat(g,m,cx,cy);
         const amount = m.outdoor ? L.dark : m.dark ? 1 : 0.39;
         g.save();
         if (amount > 0 || (m.outdoor && L.c[2] < 255)) {
@@ -563,6 +542,8 @@ const GizaArt = (() => {
                 // the sides of the limestone bank without tinting the whole map.
                 if (m.outdoor && cx < 460 && cy < 680 && cy + h > 285)
                     pool(tg, 265 - cx, 468 - cy, 214, 187, '#20abc9', 0.58 * amount);
+                if (m.outdoor && cx<340 && cx+w>180 && cy<550 && cy+h>385)
+                    pool(tg,260-cx,435-cy,65,78,'#bfeeff',.53*amount);
                 for (const e of m.ents) {
                     const li = e.light;
                     if (!li || e.gone || (e.nightOnly && L.dark <= 0.5)) continue;
@@ -573,12 +554,18 @@ const GizaArt = (() => {
                     const r = Math.max(held ? 94 : 0, li.r * 1.53), far = Math.max(r, li.far || 0);
                     if (x < -far || x > w + far || y < -far || y > h + far) continue;
                     const fire = e.id === 'rest_brazier';
-                    const pulse = li.flicker || fire ? 0.96 + 0.04 * sin(t * 11 + x + cx) + 0.02 * cos(t * 16) : 1;
+                    const pulse = !still && (li.flicker || fire) ? 0.96 + 0.04 * sin(t * 11 + x + cx) + 0.02 * cos(t * 16) : 1;
                     const power = amount * pulse;
                     if (li.far) pool(tg, x, y, far, far * 0.73, li.c, 0.31 * power);
                     pool(tg, x, y, r, r * 0.86, li.c, power * (fire ? 1 : 0.86));
                     if (m.outdoor && r > 70) pool(tg, x + 2, y + 27, r * 0.76, r * 0.4, li.c, power * 0.34);
                     lights.push({x, y, color: li.c, r, power, fire, lamp: e.id && e.id.startsWith('ow_pathlamp')});
+                }
+                // The mechanic works by a caged amber pilot light. It
+                // goes cold with the engine, even if the mains are still live.
+                if (m.outdoor && !sflag('night_blackout') && cx<2176 && cy<976 && cx+w>1984 && cy+h>783){
+                    pool(tg,2088-cx,872-cy,74,59,'#ffa653',.62*amount);
+                    pool(tg,2092-cx,872-cy,24,20,'#ffd680',.82*amount);
                 }
                 for (const e of vis) {
                     if (e.person) {
@@ -621,18 +608,22 @@ const GizaArt = (() => {
                 const size = fire ? 49 : Math.min(33, r * 0.43);
                 pool(g, x, y, size, size, color, power * (fire ? 0.44 : 0.32));
                 pool(g, x, y, size * 0.36, size * 0.36, '#ffd47d', power * 0.35);
-                if (fire) sparks(g, x, y, t);
-                if (lamp && power > 0.55) {
-                    const q = t * 2.56 + (x + cx) * 0.06;
-                    const u = round(x + sin(q) * 10 + sin(4 * q) * 3);
-                    const v = round(y - 6 + cos(q * 1.8) * 8);
-                    g.globalAlpha = 0.82; g.fillStyle = cream;
-                    g.fillRect(u, v, 1 + (sin(q * 7) > 0 ? 1 : 0), 1);
+                if (fire && !still) sparks(g, x, y, t);
+                if (lamp && power > 0.55 && !still && GizaWeather.at(cx+x,cy+y)<.30) {
+                    for (let i=0;i<2;i++){
+                        const q=t*(i?1.93:2.56)+(x+cx)*.06+(y+cy)*.031+i*2;
+                        const u=round(x+sin(q)*(9+i*6)+sin(4*q)*3);
+                        const v=round(y-5+cos(q*1.8)*9+sin(q*.46)*5);
+                        const span=Math.abs(sin(q*8))>.53?1:0;
+                        g.globalAlpha=.86;g.fillStyle=cream;
+                        g.fillRect(u-span,v,1+span*2,1);
+                        g.fillStyle='#dca069';g.fillRect(u,v+1,1,1);
+                    }
                 }
             }
             g.globalCompositeOperation = 'source-over';
         }
-        if (m.outdoor) air(g, w, h, cx, cy, t, amount > 0.5);
+        if (m.outdoor && !still) air(g, w, h, cx, cy, t, amount > 0.5);
         vignette(g, w, h, 0.21 + 0.58 * amount);
         g.restore();
     }

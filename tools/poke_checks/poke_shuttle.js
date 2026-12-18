@@ -60,7 +60,23 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                 for(let j=0;j<names.length;j++)check(Dlg.choices.some(s=>s.startsWith(names[j]))===(j!==i),
                     names[i]+' destinations include or omit '+names[j]);
             }
+            // Trip timings end at the platform. The optional exchange takes
+            // place after dismount, with the vehicle held and the clock paused.
+            let stopsSeen=0;
             function dismounted(x,y,label){
+                const early=label.startsWith('Horse')||label==='Early shuttle exit';
+                check(GizaMotor.active()===!early,label+' stop scene');
+                if(!early){
+                    const clock=Story.s.clock,px=me.x,py=me.y;
+                    if(++stopsSeen===1 || stopsSeen===3){
+                        for(let f=0;f<7*hz && GizaMotor.active();f++){
+                            if(f%hz===0)Game.draw();
+                            tick();
+                        }
+                    }else tick(stopsSeen%2?{ok:true}:{back:true});
+                    check(!GizaMotor.active()&&!Menu.open&&!Dlg.active,label+' return to play');
+                    check(Story.s.clock===clock&&px===me.x&&py===me.y,label+' stop changed player state');
+                }
                 check(!riding()&&!mounted()&&free(),label+' unsafe dismount at '+me.x+','+me.y);
                 const d=Math.hypot(me.x-x,me.y-y);
                 check(d>0&&d<=21.01,label+' dismount distance '+d);

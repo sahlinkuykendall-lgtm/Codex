@@ -348,5 +348,5 @@ const GizaArrival = (() => {
         lines.forEach((line,i)=>label(g,line,mid,caption+20+13*i,ivory,'center'));
         g.restore();
     }
-    return {draw,update};
+    return {draw,update,Cairo,label,halo,tarmac};
 })();

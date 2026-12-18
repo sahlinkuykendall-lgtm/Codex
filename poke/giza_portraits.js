@@ -253,7 +253,8 @@ const GizaPortraits = (() => {
         const {look:l,skin:k,hair:h,id,slim,kid,aged,wide}=s;
         const [lift,slope,squint,corners] = ({
             neutral:[0,0,0,0], warm:[0,-1,1,-2], tense:[0,2,0,1],
-            angry:[1,3,1,2], sad:[0,-2,1,2], surprised:[-2,-1,-1,0]
+            angry:[1,3,1,2], sad:[0,-2,1,2], surprised:[-2,-1,-1,0],
+            guarded:[1,1,1,1], doubtful:[0,-1,0,1], uneasy:[0,-2,0,1]
         })[mood] || [0,0,0,0];
         const cool = id==='lena' || id==='lindqvist',
             iris = l.eyeCol || (cool ? '#347d87' : id==='hana' ? '#876331' : '#81402d');
@@ -262,7 +263,8 @@ const GizaPortraits = (() => {
         for (const side of [-1,1]) {
             const near = side < 0, y = 34 + lower, x = near ? (wide||kid?35:36) : 54, w = near ? (id==='gamal'?5:6) : 5;
             const lx = x-w, rx = x+w-1, arch = (near ? -1 : 1),
-                m = y-7 + lift - ((id==='lena' || id==='amira') && near ? 1 : 0),
+                m = y-7 + lift - ((id==='lena' || id==='amira') && near ? 1 : 0)
+                    - (mood==='doubtful' && near ? 3 : 0),
                 inner = x-side*w, outer = x+side*(w+1);
             // Plane change in the socket, then a warm rim on the lower lid.
             P(k[3],lx-1,m+1,x,m-1,rx+1,m+2,rx,y,lx,y+2);
@@ -288,7 +290,7 @@ const GizaPortraits = (() => {
                 P(k[1],lx-1,y, x-2,top-1,x+2,top-1,rx+1,y,rx-1,bot+1,lx+2,bot+1);
                 P('#e0b494',lx,y,x-3,top,x+2,top,rx,y,rx-1,bot+1,lx+2,bot+1);
                 P(pearl,lx+1,y,x-2,top+1, x+3,top+1,rx,y+1,x+2,bot+1,lx+2,bot+1);
-                const pupil = x+(kid?0:1), d=open?5:4;
+                const pupil = x+(kid?0:1)-(mood==='guarded'||mood==='uneasy'?2:0), d=open?5:4;
                 a.r(pupil-2,top,d,bot-top+1,ink);
                 a.r(pupil-1,top+1,d-2,bot-top,iris);
                 a.r(pupil-1,top,2,bot-top,ink);
@@ -338,7 +340,7 @@ const GizaPortraits = (() => {
         }
 
         const y = kid ? 46 : slim ? 47 : id==='lindqvist'||id==='sayed'?50:49;
-        const half = (kid||slim?5:wide?7:6) - (mood==='surprised'?2:0);
+        const half = (kid||slim?5:wide?7:6) - (mood==='surprised'||mood==='uneasy'?2:0);
         const color = slim&&!aged ? '#9d3943' : k[2];
         const beard = l.facialHair || l.face;
         if(beard==='stubble'||id==='gamal') {
@@ -364,7 +366,7 @@ const GizaPortraits = (() => {
                 a.hl(43,y,7,'#f9d8b6');
                 a.hl(45,y+mouth,4,'#d26556');
             }
-        } else L(ink,46-half,y+corners,44,y,49,y,46+half,y+corners);
+        } else L(ink,46-half,y+corners,44,y,49,y,46+half,y+(mood==='doubtful'?-1:corners));
         if (slim && !aged) a.hl(43,y+mouth+1,7,'#cb5a53').hl(45,y+mouth+1,3,'#ffad83');
         else if (mood==='warm'||mouth) a.hl(44,y+mouth+1,5,k[4]).hl(46,y+mouth+1,2,k[5]);
         if (id==='lena') a.px(35,46,k[1]);

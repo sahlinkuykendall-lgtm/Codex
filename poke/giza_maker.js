@@ -25,7 +25,7 @@ const GizaMaker = (() => {
     const wrap=(i,n)=>(i+n)%n;
     const original={start:Intro.start,key:Intro.key,draw:Intro.draw,update:Intro.update};
     const active = i => phases.includes(i.phase) && !Dlg.active;
-    let page=0, base=0, preset=0, custom=false, turn=0, typed=false;
+    let fieldKit=0, page=0, base=0, preset=0, custom=false, turn=0, typed=false;
     function outfit(i){
         i.choices = {...(i.gender==='f'?CHOICES_F:CHOICES_M), ...presets[preset][1]};
         custom=false;
@@ -60,7 +60,7 @@ const GizaMaker = (() => {
         i.name+=ch;Sfx.tick();
     }
     Intro.start=function(){
-        page=base=preset=turn=0;custom=typed=false;
+        fieldKit=page=base=preset=turn=0;custom=typed=false;
         original.start.call(this);
     };
     Intro.key=function(e){
@@ -123,9 +123,17 @@ const GizaMaker = (() => {
                 else Sfx.bump();
             }
         } else {
+            if(dx && BACKGROUNDS[this.bg].id==='archaeologist') {
+                fieldKit=wrap(fieldKit+dx,GizaTrace.kits.length);
+                Sfx.tick();
+            }
             if(dy){this.confirmSel=wrap(this.confirmSel+dy,4);Sfx.move();}
             if(I.ok||I.enter){
-                if(!this.confirmSel){Sfx.ok();this.finish();}
+                if(!this.confirmSel){
+                    if(BACKGROUNDS[this.bg].id==='archaeologist')this.choices.fieldKit=fieldKit;
+                    else delete this.choices.fieldKit;
+                    Sfx.ok();this.finish();
+                }
                 else to(this,['','creator','name','background'][this.confirmSel],true);
             }
         }
@@ -312,7 +320,10 @@ const GizaMaker = (() => {
         label(g,i.name.trim(),cx,y+3,gold,'center',w-2);
         label(g,b.name,cx,y+floor(h*.15),paper,'center',w-2);
         const origin=b.origin?(i.egyptian?'  /  Egyptian':'  /  Foreign'):'';
-        label(g,b.place.split('  ·  ')[0]+origin,cx,y+floor(h*.27),jade,'center',w-2);
+        if(b.id==='archaeologist') {
+            const kit=GizaTrace.kits[fieldKit];
+            option(g,x,y+floor(h*.275),w,row,true,'Kit',kit.label);
+        } else label(g,b.place.split('  ·  ')[0]+origin,cx,y+floor(h*.27),jade,'center',w-2);
         ['Begin chapter '+b.chapter,'Edit appearance','Edit name','Change background'].forEach((s,j)=>
             button(g,x,y+h-row*(4-j),w,row,s,i.confirmSel===j));
     }
@@ -346,12 +357,14 @@ const GizaMaker = (() => {
             'Type a name   /   Arrows + SPACE   ENTER Next   ESC Back',
             '▲▼ Choose    ENTER Select    ESC Back'
         ];
+        const packing=BACKGROUNDS[this.bg].id==='archaeologist';
+        if(packing) hints[3]='◄► Pack kit    K Repack in camp    ENTER Select    ESC Back';
         if(stacked) {
             const rows=[
                 ['▲▼ Select   ◄► Change','R Random   T Turn   ESC Back'],
                 ['▲▼ Row   ◄► Edit   TAB Page','R Mix   T Turn   ENTER Next   ESC Back'],
                 ['Type or use arrows + SPACE','ENTER Next   ESC Back'],
-                ['▲▼ Choose   ENTER Select','ESC Back']
+                packing?['◄► Kit   K Repack in camp','▲▼ Choose   ENTER Select']:['▲▼ Choose   ENTER Select','ESC Back']
             ][index];
             a.r(0,h-30,w,30,'rgba(13,18,42,.95)');
             rows.forEach((s,j)=>label(g,s,w>>1,h-28+13*j,j?dim:paper,'center',w-5));
