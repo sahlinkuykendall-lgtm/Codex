@@ -308,15 +308,24 @@ const GizaArrival = (() => {
     }
     function update(I,dt,input){
         if(input.back)return Game.fadeTo(()=>Game.newGame());
-        if(input.phone)I.paused=!I.paused;
-        const s=shots[I.oi];
-        if(!I.paused) {
-            cues(I.oi,I.t,I.t+dt);
-            I.t+=dt;
+        if(input.left && I.oi>0){
+            I.oi--;I.t=0;I.paused=false;
+            return;
         }
-        if(input.ok || input.enter || I.t>=s.duration){
+        if(input.ok || input.enter){
             if(I.oi===shots.length-1)return Game.fadeTo(()=>Game.newGame());
             I.t=0;I.oi++;I.paused=false;
+            return;
+        }
+        // Duration belongs to the animation. Leave its finished frame and
+        // the whole caption visible until the reader chooses to move on.
+        const s=shots[I.oi];
+        if(I.t>=s.duration)return;
+        if(input.phone)I.paused=!I.paused;
+        if(!I.paused) {
+            const next=min(s.duration,I.t+dt);
+            cues(I.oi,I.t,next);
+            I.t=next;
         }
     }
     function draw(g,I){
@@ -332,17 +341,22 @@ const GizaArrival = (() => {
         g.save();g.translate(0,top);g.scale(w/outerW,k);
         g.beginPath();g.rect(0,0,outerW,outerH);g.clip();
         shot.paint(g,outerW,outerH,t,I);
-        if(!reduced()){
-            const cut=min(I.oi===0?1:I.t, I.oi===shots.length-1?1:shot.duration-I.t);
-            if(cut<.17){g.globalAlpha=1-clip(cut/.17);a.r(0,0,outerW,outerH,night);}
+        if(!reduced() && I.oi && !I.paused && I.t<.17){
+            g.globalAlpha=1-clip(I.t/.17);a.r(0,0,outerW,outerH,night);
         }
         g.restore();
         label(g,shot.title,pad,small?2:6,gold,'left',w-pad*2);
-        const help=(I.paused?'P Resume':'P Pause')+'   ENTER Next   ESC Skip';
         const buttons=w-2*pad-(small?0:Txt.width(shot.title)+8);
-        label(g,buttons>=Txt.width(help)?help:(I.paused?'P Resume   ESC Skip':'P Hold   ESC Skip'),w-pad,small?17:6,'#b6cdda','right',buttons);
+        const next=I.oi===shots.length-1?'Start':'Next';
+        const back=I.oi?'← Back   ':'';
+        const pause=I.paused?'P Resume   ':I.t>=shot.duration||reduced()?'':'P Pause   ';
+        const prompts=[back+pause+'ESC Skip   ENTER / SPACE '+next,
+            back+pause+'ESC Skip   ENTER '+next,back+'ESC Skip   ENTER '+next,'ESC Skip   ENTER '+next];
+        const help=prompts.find(str=>Txt.width(str)<=buttons)||'ENTER '+next;
+        label(g,help,w-pad,small?17:6,mint,'right',buttons);
         a.hl(0,top-1,w,'#8a6951').hl(0,caption,w,'#82624e');
-        if(!reduced())a.hl(0,caption,round(w*(I.oi+clip(I.t/shot.duration))/shots.length),gold);
+        // Discrete scene markers, not a countdown to the next caption.
+        for(let i=0;i<shots.length;i++)a.hl(mid-24+i*13,caption,10,i===I.oi?mint:gold);
         const who=typeof shot.who==='string'?shot.who:shot.who();
         label(g,Txt.width(who)>w-8?who.split('   ·')[0]:who,mid,caption+5,mint,'center',w-8);
         lines.forEach((line,i)=>label(g,line,mid,caption+20+13*i,ivory,'center'));

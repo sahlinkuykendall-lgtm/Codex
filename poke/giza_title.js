@@ -331,8 +331,8 @@ const GizaTitle = (() => {
             label(g,items[i],x+7,mid-6,on?ivory:'#b3c3ce','center');
         }
         if(footer)fit(g,'↑ ↓  Choose    ENTER  Select',x,h-19,min(w-12,2*x-9),'#afbccb','center');
-        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P0.72':'P0.72',w-9,h-19,w*.39,'#9da7bc','right');
-        else fit(g,'P0.72',w>>1,h-16,w-10,'#a6aebe','center');
+        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P0.73':'P0.73',w-9,h-19,w*.39,'#9da7bc','right');
+        else fit(g,'P0.73',w>>1,h-16,w-10,'#a6aebe','center');
         g.restore();
     };
     // Four prologue paintings. Work from a common width and preserve
@@ -553,7 +553,9 @@ const GizaTitle = (() => {
                     const part=ln.slice(0,max(0,left));left-=ln.length;
                     if(part)fit(g,part,pad,y+9+13*i,W-pad*2,ivory);
                 });
-                if(Dlg.shown>=Dlg.len())fit(g,'ENTER  Next',W-pad,H-16,W*.45,mint,'right');
+                if(I.i||Dlg.page)fit(g,'← Back',pad,H-16,W*.32,'#b6cdda');
+                const action=Dlg.shown>=Dlg.len()?'Next':'Show all';
+                fit(g,(W>=300?'ENTER / SPACE  ':'ENTER  ')+action,W-pad,H-16,W*.60,mint,'right');
             }
         }
         g.restore();

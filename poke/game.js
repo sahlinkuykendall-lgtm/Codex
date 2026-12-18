@@ -621,6 +621,9 @@ const Game = {
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
             const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && this.state === 'play' && area().giza ? 'act' : MAPK[k];
+            if (e.repeat && held === 'left' && this.state === 'intro' && (Intro.phase === 'story' || Intro.phase === 'arrival')) {
+                e.preventDefault(); return;
+            }
             if (held) { if (!this.keys[held] || e.repeat) { if (held !== 'run' && (!e.repeat || Menu.open || this.state !== 'play')) this.I[held] = true; } this.keys[held] = true; e.preventDefault(); }
             if (e.repeat) return;
             if (k === ' ' || k === 'Enter' || k === 'z' || k === 'e') { this.I.ok = true; e.preventDefault(); }

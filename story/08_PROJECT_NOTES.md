@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.72.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.73.
 
 ---
 
@@ -98,6 +98,7 @@ See `poke/README.md` for the file-by-file table. The essentials:
 
 ```
 node tools/poke_checks/poke_audit.js          # every scene, script, room and area; must be clean
+node tools/poke_checks/poke_opening.js        # prologue, taxi captions, back and skip
 node tools/poke_checks/poke_camera.js         # four movement rates, camera anchor and blocked input
 node tools/poke_checks/poke_witness_routes.js # handovers, search, exits and interrupted saves
 node tools/poke_checks/poke_interiors.js      # 22 rooms, return positions and interactions
@@ -244,6 +245,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **P0.71.** In the Giza opening, `GizaWitness` connects the visitors, shift workers, room objects, records clerk, casebook and sound to the existing map and dialogue. `GizaVigil.advance` uses the story clock, including time passed in bed. The search expires even if the player stays indoors. Save flags record the route, the time the courier left and any discoveries. Do not require a running cinematic, an NPC on duty or a successful stealth attempt to continue. `c1aSupport` checks the optional witness and convoy. The store offers the three other departures even after an interrupted save. Check this with `node tools/poke_checks/poke_witness_routes.js` and the existing choice and room checks.
 
 - **P0.72.** The dig camp content pass is complete. `GizaMovement` integrates speed over each frame, with a fixed quiet pace and no momentum after release. `GizaLens` follows the resolved feet or the boarded vehicle. Actor poses, shadows, prints, sound, interface timing and final shots are presentation state. The closing inserts read the frozen handoff. All four exits and eight decisions retain their existing record names. No later level was built in this pass.
+
+- **P0.73.** The opening is reader-paced. In `GizaArrival`, each shot’s duration limits its animation and sound cues. Only player input advances to the next shot. The prologue also supports going back within and between illustrated scenes. Reading does not advance the camp clock.
 
 ## 6. What's next
 

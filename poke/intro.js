@@ -41,7 +41,14 @@ const Intro = {
         this.phase = 'story'; this.i = 0; this.t = 0; this.bg = 0; this.egyptian = false; this.name = ''; this.gender = 'm'; this.choices = Object.assign({}, CHOICES_M); this.row = 0; this.kx = 0; this.ky = 0;
         this.showScene();
     },
-    showScene() { this.t = 0; Dlg.open('', SCENES[this.i].text, () => { if (this.i < SCENES.length - 1) Game.fadeTo(() => { this.i++; this.showScene(); }); else Game.fadeTo(() => { this.phase = 'background'; this.t = 0; }); }); },
+    showScene(review = false) {
+        this.t = 0;
+        Dlg.open('', SCENES[this.i].text, () => {
+            if (this.i < SCENES.length - 1) Game.fadeTo(() => { this.i++; this.showScene(); });
+            else Game.fadeTo(() => { this.phase = 'background'; this.t = 0; });
+        });
+        if (review) { Dlg.page = Dlg.pages.length - 1; Dlg.shown = Dlg.len(); }
+    },
     look() { return lookFromChoices(this.choices, this.gender); },
     // your background's own scenes, one after another; then you arrive (or, for an opening not built yet, back to the choice)
     showOpening() {
@@ -75,7 +82,25 @@ const Intro = {
     update(dt, I) {
         if (this.phase === 'arrival') return GizaArrival.update(this, dt, I);
         this.t += dt;
-        if (Dlg.active) { if (this.phase === 'story' && I.back && !Game.fade) { Dlg.active = false; Sfx.back(); Game.fadeTo(() => { this.phase = 'background'; this.t = 0; }); return; } Dlg.update(dt, I); return; }
+        if (Dlg.active && this.phase === 'story') {
+            if (I.back) {
+                Dlg.active = false; Sfx.back();
+                Game.fadeTo(() => { this.phase = 'background'; this.t = 0; });
+                return;
+            }
+            if (I.left) {
+                if (Dlg.page > 0) { Dlg.page--; Dlg.shown = Dlg.len(); Sfx.move(); }
+                else if (this.i > 0) {
+                    Sfx.move();
+                    Game.fadeTo(() => { this.i--; this.showScene(true); });
+                }
+                return;
+            }
+            // A press while text is appearing only reveals the current page,
+            // even on the frame in which its final character would appear.
+            if (I.ok && Dlg.shown < Dlg.len()) { Dlg.shown = Dlg.len(); return; }
+        }
+        if (Dlg.active) { Dlg.update(dt, I); return; }
         if (this.phase === 'background') {
             const n = BACKGROUNDS.length, B = BACKGROUNDS[this.bg];
             if (I.up) { this.bg = (this.bg + n - 1) % n; this.t = 0; Sfx.move(); }

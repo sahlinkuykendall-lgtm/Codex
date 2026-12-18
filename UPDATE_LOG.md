@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.73 — 2026-12-17 — (branch `chatgbt-version`) Opening captions
+
+- The four shots on the way to Giza wait for Enter or Space. Each animation plays once and holds the fully lit picture and caption. The gate greeting starts only after the player advances or skips the sequence.
+- Left Arrow goes back one page in the illustrated prologue or one shot in the drive. A press while prologue text is appearing reveals the full page. Esc still skips the current section.
+- Added `tools/poke_checks/poke_opening.js` to check long reading breaks, pausing, going back, reduced motion and arrival in camp.
+
+---
+
 ## POKE-STYLE P0.72 — 2026-12-17 — (branch `chatgbt-version`) Last shift
 
 Final polish for the Giza dig camp. The existing quests, map, departure choices and save format carry over.

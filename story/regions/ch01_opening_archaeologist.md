@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.72.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.73.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -49,6 +49,10 @@ The taxi ride begins in Cairo. Miriam does not answer the phone. At the gate the
 The duty board east of the fire follows the story clock. Roll call begins at 20:30. Supper, first watch and handover follow at 21:15, 22:00 and 23:45. The second watch starts at 00:15, the late sitting at 01:30, packing at 02:00 and first light at 04:00. After wages are settled the player can post the porter at the canteen or send him to light the road to Trench A. The lamps survive a blackout. A change of posting at the board moves the crew again.
 
 Storms move across the plateau during free play. An exposed crossing slows travel but also shortens a guard’s view. Buildings and sheltered areas offer a break from the wind.
+
+### Reading the opening
+
+In the illustrated history, Enter or Space reveals the rest of the page, then advances. On the road to Giza each caption waits until the player presses Enter or Space. Left Arrow revisits the previous page or shot within that sequence. Esc skips the current sequence. The dig camp clock starts on arrival.
 
 ### The last look at camp
 
