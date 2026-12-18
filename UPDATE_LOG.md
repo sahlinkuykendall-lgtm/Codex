@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.81 — 2026-12-18 — (branch `chatgbt-version`) Across Cairo
+
+- Expanded Cairo from 3,840 × 1,408 to 13,440 × 4,608 world pixels. Its eight districts now cover 128 blocks around two Nile crossings. The same 32 story locations remain open under their existing story conditions.
+- Follow apartment balconies, courtyards, market awnings and river traffic between landmarks. Tenants, vendors, pedestrians and cats animate the surrounding blocks.
+- Open the map with **M** to compare walking times and set a destination. **C** guides you to the nearest taxi stand. **T** returns you to the main lead. The walking guide can be toggled in Cairo’s settings.
+- Pick a landmark at any stand. Joe drives to its door, even in the same district. **Enter** skips the ride and uses the same story time. Repair his car to call him outdoors with **P**.
+- Older Cairo saves move to the expanded street grid on load. Room positions, story flags and the Chapter I departure stay intact. Added `tools/poke_checks/poke_cairo_city.js` for routes, collision, travel and migration.
+
 ## POKE-STYLE P0.80 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The Third Chair
 
 - Choose **Cairo** on a completed chapter card, or press **C**. On the title screen **Cairo** opens the city save and **Continue** returns to Chapter I. The two saves coexist. The old area's free play never changes the recorded departure.

@@ -88,7 +88,7 @@ const CairoPlot = (() => {
             c.seq([
                 ['Youssef',kind==='push'?'You steer while Youssef and a grocer push. Two clicks, then a roar. “Nefertiti! Always a lady. You have to ask her twice. We’re even.”':'Two clicks before the engine catches. “Nefertiti,” says Youssef. “You have to ask her twice.”'],
                 ['','At a red light someone tries the back door. Youssef sees how tight you’re holding your bag. He reaches across and pushes the lock down.'],
-                ['Youssef','“The roof with the pigeons. Tell Umm Hassan I sent you.” He saves himself in your phone as Joe, English excellent. “See those white cabs at the crossroads? Tell them you’re with the wedding. We’ve got the fares covered.”']
+                ['Youssef','“The roof with the pigeons. Tell Umm Hassan I sent you.” He saves himself in your phone as Joe, English excellent. “See the white cabs at the main intersections? Tell them you’re with the wedding. We’ve got the fares covered.”']
             ],()=>c.autosave());
         }
         if(c.money>=180)choices.push(['Pay the asking price • 180 EGP',()=>ride('tourist',180)]);
@@ -120,7 +120,7 @@ const CairoPlot = (() => {
             lines.push(['Umm Hassan','“Father Bishoy? Hold on.” She dials the café and hands you the phone. From the parapet you can see the twin minarets of Bab Zuweila.'],
                 ['El-Fishawy','“Thursday, six in the evening. Dr. Hale booked three places. One for the priest, one for herself. For the third she just put ‘whoever brings it’.”']);
             const tips=CairoLeads.reminders(c);
-            const task='Meet Bishoy at El-Fishawy on Thursday evening. Wait here or at the café. The map above your bed shows the taxi stops.';
+            const task='Meet Bishoy at El-Fishawy on Thursday evening. Wait here or at the café. Press C outside to find a taxi or M to open the city map.';
             c.note('A table for three',[task,...tips].join('\n'));
             lines.push(['The map above the bed',[task,...tips].join('\n\n')]);
             c.seq(lines,()=>c.autosave());

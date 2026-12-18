@@ -2,24 +2,8 @@
 // explore the chapter-one site. Story callbacks never capture a live Giza save.
 const Cairo=(()=>{
     const {max,min,hypot,floor,round,abs}=Math;
-    const districts=['Zamalek','Shubra','Ramses','City of the Dead','Nile Corniche','Downtown','Islamic Cairo','Coptic Cairo']
-        .map((name,i)=>({id:['zamalek','shubra','station','dead','river','downtown','khan','coptic'][i],name,x:i%4*960,y:(i>>2)*704}));
-    const sites=[
-        ['villa','Vasse villa','Reception'],['archive','Ministry archives','Archive clerk'],['hotel','Nile Hotel','Porter'],['gallery','Art gallery','Guide'],
-        ['garage','Fahmy garage','Mechanic'],['wedding','Fahmy wedding','Samah Fahmy'],['samira','Samira’s café','Madame Samira'],['tailor','Dress shop','Tailor'],
-        ['books','Azbakeya books','Mr. Wassef'],['train','Ramses Station','Station clerk'],['nabil','Law office','Nabil Shawky'],['printers','Print works','Printer'],
-        ['tomb','Caretaker’s house','Caretaker'],['shrine','Keeper shrine','Key keeper'],['workshop','Restoration yard','Restorer'],['masons','Stone yard','Stone carver'],
-        ['dock','Felucca landing','Boatman'],['hospital','Riverside hospital','Dr. Sherif'],['club','Rowing club','Omar Radwan'],['gardens','Riverside gardens','Photographer'],
-        ['museum','Egyptian Museum','Manuscripts desk'],['police','Abdeen HQ','Duty officer'],['lab','Conservation lab','Hana Mostafa'],['bank','Exchange','Teller'],
-        ['roof','Umm Hassan’s roof','Umm Hassan'],['cafe','Café El-Fishawy','Tea seller'],['gebali','Gebali house','Courtyard'],['gate','Bab Zuweila','Minaret keeper'],
-        ['library','St. Mercurius','Father Bishoy'],['church','Hanging Church','Organist'],['synagogue','Ben Ezra','Librarian'],['stalls','Book market','Bookseller']
-    ];
-    const places=sites.map(([id,name,who],i)=>{
-        const d=districts[i>>2],dx=([[196,616],[340,740]][(i>>2)%4]||[243,717])[i%2];
-        return {id,name,who,x:d.x+dx,y:d.y+(i&2?570:240),district:d.id};
-    });
+    const {districts,places,districtAt,stops}=CairoAtlas;
     const place=id=>places.find(o=>o.id===id),dist=id=>districts.find(o=>o.id===id);
-    const districtAt=(x,y)=>districts[floor(y/704)*4+floor(x/960)];
     const defaults={quiet:'ghost',legal:'file',deal:'advance',convoy:'roster'};
     const copy=o=>JSON.parse(JSON.stringify(o));
     const slot=()=>Game.SAVE+'_cairo';
@@ -47,7 +31,7 @@ const Cairo=(()=>{
         const depart=d.bg==='inspector'?max(r.c1_exit==='legal'?420:300,t-1440):d.bg==='fixer'?max(0,t-1440):t;
         return {name:d.name,gender:d.gender,bg:d.bg,choices:d.choices,egyptian:d.egyptian,
             old:r,f:{stage:'arrival'},money:r.money??0,time:depart+extra,
-            bag:{...r.bag,'The Codex':1},notes:[],room:null,x:2400,y:1115,dir:DIR.down,visited:{},pin:null};
+            bag:{...r.bag,'The Codex':1},notes:[],room:null,layout:81,x:stops[6].x,y:stops[6].y+20,dir:DIR.down,visited:{},pin:null};
     }
     function open(fromCard=false){
         const p=Game.player;
@@ -85,7 +69,7 @@ const Cairo=(()=>{
     }
     function snapshot(c){
         const d={};
-        for(const k of ['name','gender','bg','choices','egyptian','old','f','money','time','bag','notes','room','x','y','dir','visited','pin','handoff'])d[k]=c[k];
+        for(const k of ['name','gender','bg','choices','egyptian','old','f','money','time','bag','notes','room','x','y','dir','visited','pin','taxiPin','layout','handoff'])d[k]=c[k];
         return copy(d);
     }
     function save(c){
@@ -108,7 +92,7 @@ const Cairo=(()=>{
             rel(id,n){const k='rel_'+id;this.f[k]=(this.f[k]??this.old.relations?.[id]??0)+n;},
             note(title,body){this.notes=this.notes.filter(n=>n.title!==title);this.notes.unshift({title,body});this.toast('Journal   •   '+title);},
             toast(s){this.message=s;this.notice=3.2;},
-            go(id){const p=place(id);this.room=null;this.x=p.x;this.y=p.y+36;this.dir=DIR.up;this.speed=0;this.stop=.15;},
+            go(id){const p=place(id);this.taxiPin=null;this.room=null;this.x=p.x;this.y=p.y+36;this.dir=DIR.up;this.speed=0;this.stop=.15;},
             autosave(){return save(this);},
             say(who,text,next){
                 this.dialog={who,text,next,sel:0,offset:0};this.speed=0;
@@ -129,6 +113,7 @@ const Cairo=(()=>{
                 ]);
             }
         });
+        CairoAtlas.migrate(c);
         if(!start)return;
         if(c.f.stage==='arrival'){
             c.film='arrival';save(c);CairoPlot.start(c);
@@ -159,8 +144,8 @@ const Cairo=(()=>{
             if(hypot(c.x-92,c.y-190)<47)return {kind:'look',label:CairoExhibits[c.room][0],id:c.room};
             if(abs(c.x-240)<43&&c.y>=239)return {kind:'exit',label:'Outside'};
         }else{
-            const d=c.here();
-            if(hypot(c.x-d.x-480,c.y-d.y-380)<61)return {kind:'taxi',label:'Ride with Joe'};
+            const s=stops[districts.indexOf(c.here())];
+            if(hypot(c.x-s.x,c.y-s.y)<63)return {kind:'taxi',label:'Ride with Joe'};
             for(const p of places)if(abs(c.x-p.x)<36&&c.y>=p.y&&c.y<p.y+53)return {kind:'door',label:p.name,id:p.id};
         }
         return null;
@@ -194,7 +179,7 @@ const Cairo=(()=>{
             return c.say(title,s);
         }
         if(n.kind==='door'){
-            c.room=n.id;c.visited[n.id]=true;c.x=240;c.y=240;c.dir=DIR.up;
+            c.room=n.id;c.taxiPin=null;c.visited[n.id]=true;c.x=240;c.y=240;c.dir=DIR.up;
             if(c.pin===n.id)c.pin=null;
         }else{c.go(c.room);c.dir=DIR.down;}
         c.stop=.22;c.shade=.22;c.near=null;Sfx.door();save(c);
@@ -202,11 +187,13 @@ const Cairo=(()=>{
     function solid(c,x,y){
         if(c.room)return x<32||x>448||y<105||y>264||hypot(x-240,y-147)<15||
             CairoRooms.blocks(c.room).some(([u,v,w,h])=>x>u-5&&x<u+w+5&&y>v-2&&y<v+h+2);
-        if(x<10||y<18||x>=3830||y>=1398)return true;
-        if(x>=789&&x<=1115&&abs(y%704-352)>51)return true;
-        const d=districtAt(x,y);
-        return (abs(x-d.x-480)<39&&y-d.y>363&&y-d.y<386)||
-            places.some(p=>abs(x-p.x)<114&&y>p.y-104&&y<p.y+1);
+        return CairoAtlas.solid(x,y);
+    }
+    function findTaxi(c){
+        c.show=null;c.speed=0;
+        const nearest=CairoRoute.nearest(c);
+        c.taxiPin=nearest.id;
+        c.toast('Taxi rank   •   '+dist(nearest.district).name+'     T   Return to goal');
     }
     function walk(c,dt,I){
         const k=Game.keys,dx=(k.right?1:0)-(k.left?1:0),dy=(k.down?1:0)-(k.up?1:0);
@@ -236,10 +223,11 @@ const Cairo=(()=>{
         }
         Sfx.move();
     }
-    const settings=()=>Menu.SETTINGS.filter(s=>['run','zoom','volume','music','names','motion'].includes(s.key));
+    const settings=()=>Menu.SETTINGS.filter(s=>['run','zoom','volume','music','names','motion'].includes(s.key)).concat({key:'streetGuide',label:'Walking trail',opts:['On','Off']});
     const menu=()=>['Resume','City map','Casebook','Field bag','Settings','Save now',window.CAIRO_PREVIEW?'Change departure':'Title screen'];
     function menuInput(c,I){
         const key=c.show;
+        if(key==='map'&&I.cam&&!c.room)return findTaxi(c);
         if(I.back||I.menu||I.phone||(I.map&&key==='map')||(I.casebook&&key==='journal')||(I.kit&&key==='bag')){
             c.show=null;Sfx.back();return;
         }
@@ -249,13 +237,14 @@ const Cairo=(()=>{
             c.col=(c.col+n+8)%8;c.sel=(c.sel+v+4)%4;
             if(!I.ok)return;
             const p=places[c.col*4+c.sel];
-            c.pin=p.id===c.goal().id?null:p.id;c.show=null;
+            c.pin=p.id===c.goal().id?null:p.id;c.taxiPin=null;c.show=null;
             if(key==='map'){c.toast('Following   •   '+p.name);return;}
-            const d=districts[c.col];
-            if(d===c.here())return c.toast('Already here   •   '+p.name);
-            const origin=c.here();c.pass(8+round(hypot(origin.x-d.x,origin.y-d.y)/110));
-            c.x=d.x+480;c.y=d.y+401;c.dir=DIR.down;c.near=null;c.stop=.15;
-            c.trip={t:0,to:d.name,from:origin.name};save(c);Sfx.tone(65,.9,'triangle',.08,153);return;
+            if(hypot(c.x-p.x,c.y-p.y)<86)return c.toast('Already here   •   '+p.name);
+            // Commit the arrival before showing the journey. A reload mid-
+            // ride is safe, and skipping costs exactly the same story time.
+            c.trip=CairoTravel.start(c,p);
+            c.pass(c.trip.minutes);c.go(p.id);c.near=null;
+            save(c);Sfx.tone(65,.9,'triangle',.08,153);return;
         }
         const rows=key==='pause'?menu():key==='settings'?settings():CairoView.pages(c);
         if(v){c.sel=(c.sel+rows.length+v)%rows.length;c.page=0;}
@@ -273,7 +262,13 @@ const Cairo=(()=>{
     function update(dt,I){
         const c=ctx;
         if(c.show)return menuInput(c,I);
-        if(c.trip){c.trip.t+=dt;if(c.trip.t>2.7||I.ok||Game.set.motion){c.trip=null;c.shade=.23;}return;}
+        if(c.trip){
+            c.t+=dt;c.trip.t+=dt;
+            if(c.trip.t>=c.trip.duration||I.ok||Game.set.motion){
+                c.trip=null;c.shade=.18;c.stop=.14;c.notice=0;
+            }
+            return;
+        }
         if(c.mode&&I.phone){c.hold=!c.hold;return;}
         if(c.hold)return;
         c.t+=dt;c.shade=max(0,(c.shade||0)-dt);
@@ -288,7 +283,8 @@ const Cairo=(()=>{
         if(I.map)return panel(c,'map');
         if(I.casebook)return panel(c,'journal');
         if(I.kit)return panel(c,'bag');
-        if(I.track){c.pin=null;c.toast(c.goal().text);}
+        if(I.cam&&!c.room)return findTaxi(c);
+        if(I.track){c.taxiPin=null;c.pin=null;c.toast(c.goal().text);}
         c.notice=max(0,c.notice-dt);
         c.time+=dt*.5;
         walk(c,dt,I);

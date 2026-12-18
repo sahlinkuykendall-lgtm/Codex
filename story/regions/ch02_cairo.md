@@ -18,6 +18,10 @@ The main route reaches the station and records the departure. Giza, Saqqara and 
 
 Joe’s starter, Ibrahim, Hassan, the missing house, the wedding, the papyrus, Omar, Wassef’s book, the minaret lookout and Hana’s lab have playable encounters. The lookout uses a choice of stairs. The wedding has a playable dance. Work at the dock, the printers or the gardens pays cash. Other proposed activities below, including the pigeon race, tawla tournament, derby, scooter delivery, flat purchase and museum heist, remain design notes. Some recurring locations share an architectural layout. The city can be revisited after choosing to depart. Travel into Alexandria awaits Chapter III.
 
+## Crossing the city in P0.81
+
+The 32 story locations now sit among 128 blocks. Between visits the player can walk the riverfront, cut through market lanes or follow the main avenues to either bridge. Private buildings and courtyards give the districts their character. Only marked doors lead to playable interiors. The map estimates the walk to each landmark. Any of the eight taxi stands can take the player straight to that destination. Joe’s repair still unlocks a call from anywhere outdoors.
+
 ## Cairo on foot
 
 | District | Places to find |
