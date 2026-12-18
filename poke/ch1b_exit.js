@@ -77,6 +77,7 @@ scene('c1b_exit_deal', {
 function c1bChapterEnd() {
     sflag('ch1_complete', true);
     for (const t of Story.s.tasks) if (!t.done && /^c1b_/.test(t.id) && t.id !== 'c1b_accountant' && t.text[0] !== '(') taskDone(t.id);   // (side quests stay open: KEEP EXPLORING)
+    Cairo.freeze();
     Game.save();
     const f = Story.s.flags, L = [];
     L.push({ quiet: 'You went home to Cairo on leave with the Codex in a bag of oranges. Nobody knows you have it.',
@@ -92,7 +93,7 @@ function c1bChapterEnd() {
     if (f.ch1b_tomb_story) L.push('Umm Sabry told you about the tomb where the magician\'s wife and son are painted by the river.');
     if (f.c1b_ghaf_saw) L.push('The night ghaffir saw you in the galleries at midnight.');
     for (const fn of window.C1B_END_LINES || []) { const t = fn(f); if (t) L.push(t); }                // (the side quests: poke/ch1b_side.js)
-    EndCard.show('END OF CHAPTER ONE', 'SAQQARA', L, 'Thursday, Café El-Fishawy, Cairo. Father Bishoy is waiting for someone who isn\'t coming. Chapter Two, Cairo, is being built. Your choices are saved and will carry forward.');
+    EndCard.show('END OF CHAPTER ONE', 'SAQQARA', L, 'Thursday, Café El-Fishawy, Cairo. Father Bishoy is waiting for someone who isn\'t coming. Press C to travel to Cairo.');
 }
 
 // ---- Umm Sabry's story (daytime, after the tea) ----

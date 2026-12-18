@@ -12,6 +12,12 @@ Miriam booked a table for three. Bishoy thought she was bringing a student. By F
 | Home base | Umm Hassan's rooftop room in Darb al-Ahmar. Later, the Zamalek flat |
 | Main route | Arrival → Rooftop → Thursday appointment → Bab Zuweila → Friday reading → Four standing appointments in any order → Alexandria |
 
+## Playable in P0.80
+
+The main route reaches the station and records the departure. Giza, Saqqara and Marsa Tarfa can enter from their chapter cards. For the map, Ramses has its own district. The archive and hotel are in Zamalek. The lamp mark and the keeper’s letter are discoverable through conversations. Marwa, the hotel service lift and the switchboard require earned leads and stay off the public map.
+
+Joe’s starter, Ibrahim, Hassan, the missing house, the wedding, the papyrus, Omar, Wassef’s book, the minaret lookout and Hana’s lab have playable encounters. The lookout uses a choice of stairs. The wedding has a playable dance. Work at the dock, the printers or the gardens pays cash. Other proposed activities below, including the pigeon race, tawla tournament, derby, scooter delivery, flat purchase and museum heist, remain design notes. Some recurring locations share an architectural layout. The city can be revisited after choosing to depart. Travel into Alexandria awaits Chapter III.
+
 ## Cairo on foot
 
 | District | Places to find |

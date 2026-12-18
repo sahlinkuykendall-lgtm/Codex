@@ -1036,7 +1036,7 @@ function c1aChapterEnd(kind,last) {
     const saved=Game.save();
     EndCard.show('END OF CHAPTER ONE','GIZA   /   '+({quiet:'QUARRY ROAD',legal:'THE MINISTRY',deal:'THE FOUNDATION',convoy:'THE WITNESSES'}[kind]),
         L,'Thursday at El-Fishawy. A boy drags a chair in from the alley. Father Bishoy slides a glass of tea within his reach.\n'+
-        (saved?'Departure saved. Cairo is not playable yet.':'Storage unavailable. Leave this game open to keep your progress.'));
+        (saved?'Departure saved.   C   Travel to Cairo':'C   Travel to Cairo   •   Storage unavailable. Keep this game open.'));
     GizaDeparture.start(EndCard);
 }
 

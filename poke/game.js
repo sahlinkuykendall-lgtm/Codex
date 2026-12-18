@@ -37,7 +37,7 @@ const Game = {
     save() {
         const p = this.player, out = this.outdoorPos();
         const data = { v: 2, gizaLayout: area().giza ? GizaRoad.layout : undefined, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
-        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); return true; } catch (e) { return false; }
+        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); Cairo.invalidate(); return true; } catch (e) { return false; }
     },
     load() {
         let d = null;
@@ -215,6 +215,11 @@ const Game = {
             this.fade.t += dt;
             if (!this.fade.done && this.fade.t >= 0.22) { this.fade.done = true; this.fade.fn(); }
             if (this.fade.t >= 0.5) this.fade = null;
+        }
+        if (this.state === 'cairo') {
+            Music.tick();
+            if (!this.fade) Cairo.update(dt, I);
+            return;
         }
         GizaSoundscape.frame(dt);
         if (GizaVigil.playing()) { GizaVigil.update(dt,I); return; }
@@ -419,6 +424,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if (this.state === 'cairo') return Cairo.draw(g);
         if (GizaVigil.playing()) { GizaVigil.film(g); return; }
         if (GizaMotor.active()) { GizaMotor.draw(g); return; }
         if (this.state === 'title') Title.draw(g);
@@ -642,10 +648,12 @@ const Game = {
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
             this.keys = {};
+            if (this.state === 'cairo') this.I = {};
             if (this.state === 'play' && area().giza) { this.I = {}; GizaMovement.clear(); }
         });
 
         this.state = 'title';
+        if (window.CAIRO_PREVIEW) Cairo.preview();
         let last = performance.now();
         const loop = (now) => {
             const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;

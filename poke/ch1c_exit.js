@@ -211,6 +211,7 @@ scene('c1c_leave_bus', {
 function c1cChapterEnd() {
     sflag('ch1_complete', true);
     for (const t of Story.s.tasks) if (!t.done && /^c1c_/.test(t.id)) taskDone(t.id);
+    Cairo.freeze();
     Game.save();
     const f = Story.s.flags, L = [];
     L.push({ quiet: 'You left without a word to anyone, with the Codex in your bag. Bassem doesn\'t know where his package went, and the debt is still growing.',
@@ -230,7 +231,7 @@ function c1cChapterEnd() {
     if (f.c1c_lh_top) L.push('You climbed the ninety-one steps of the lighthouse.');
     if (f.c1c_fish_n) L.push('You caught ' + f.c1c_fish_n + ' fish off Lighthouse Island.');
     L.push('In Cairo, a young man called Karim el-Gebali already knows your name.');
-    EndCard.show('END OF CHAPTER ONE', 'MARSA TARFA', L.filter(Boolean), 'Thursday, Café El-Fishawy, Cairo. Father Bishoy is waiting for someone who has never heard of him, and has his book. Chapter Two, Cairo, is being built. Your choices are saved and will carry forward.');
+    EndCard.show('END OF CHAPTER ONE', 'MARSA TARFA', L.filter(Boolean), 'Thursday, Café El-Fishawy, Cairo. Father Bishoy is waiting for someone who has never heard of him, and has his book. Press C to travel to Cairo.');
 }
 
 // ---- the hooks, the compass ----

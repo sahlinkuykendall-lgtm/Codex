@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.80 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The Third Chair
+
+- Choose **Cairo** on a completed chapter card, or press **C**. On the title screen **Cairo** opens the city save and **Continue** returns to Chapter I. The two saves coexist. The old area's free play never changes the recorded departure.
+- Follow the invitation from the taxi rank to Umm Hassan’s roof, El-Fishawy, Bab Zuweila and the library. Four meetings in any order tell the story of the night Miriam missed her call. Compare the strips at Ramses Station, then choose whether to leave.
+- Eight districts share two Nile crossings and an eight-stop taxi network. All 32 landmarks have interiors or walkable destinations, local contacts and a detail to inspect. The map, casebook, field bag, options, street traffic, score and camera work in the new chapter.
+- Three playable activities cover the pursuit, the manuscript and the Fahmy wedding. A missed jump changes the chase. An assisted reading can still recover the clue. Every required expense has a free alternative, including the trip north.
+- Optional evidence and invitations depend on the original departure. The encounter at the café closes private visits. Return to the city after the departure scene to follow public leads without rewriting the Alexandria handoff.
+- Added `poke_cairo.js` and `poke_cairo_handoff.js` under `tools/poke_checks/`. Chapter III and the Journalist’s unfinished introduction remain future work.
+
 ## POKE-STYLE P0.73 — 2026-12-17 — (branch `chatgbt-version`) Opening captions
 
 - The four shots on the way to Giza wait for Enter or Space. Each animation plays once and holds the fully lit picture and caption. The gate greeting starts only after the player advances or skips the sequence.

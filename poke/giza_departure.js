@@ -379,10 +379,10 @@ const GizaDeparture=(()=>{
             }
         }
         next.forEach((s,i)=>label(g,s,x+8,foot+4+i*13,i===next.length-1?mint:paper,'left',bw-14));
-        const split=x+round(bw*.59),y=h-31;
-        ['KEEP EXPLORING THE CAMP','RETURN TO TITLE'].forEach((s,i)=>{
-            const on=c.sel===i,u=i?split:x,l=i?end-split:split-x-5;
-            a.r(u,y,l,23,on?'#edaf63':'#21304a').hl(u,y,l,on?paper:'#465375');
+        const col=floor((bw+4)/3),y=h-31;
+        ['KEEP EXPLORING','C   •   CAIRO','RETURN TO TITLE'].forEach((s,i)=>{
+            const on=c.sel===[0,2,1][i],u=x+i*col,l=col-4;
+            a.r(u,y,l,23,on?'#edaf63':i===1?'#154554':'#21304a').hl(u,y,l,on?paper:i===1?mint:'#465375');
             label(g,s,u+(l>>1),y+5,on?ink:'#c0cce0','center',l-10);
         });
         if(c.t<.42&&!reduced()){

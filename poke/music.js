@@ -31,6 +31,15 @@ function arp(chords, oct) {
 const bassOf = (chords, style) => chords.map(c => { const m = /^([a-g])(#|b)?/.exec(c), n = m[1] + (m[2] || ''); return style === 'long' ? `${n}2 - - - - - - -` : style === 'half' ? `${n}2 - - - ${n}3 - - -` : `${n}2 . ${n}3 . ${n}2 . ${n}3 .`; }).join(' ');
 
 const TUNES = {
+    cairo: {
+        bpm: 86,
+        lead: pat(`a4 - - . g4 - f#4 eb4 | d4 - - - . . . . | . eb4 f#4 g4 a4 - d5 - | c5 - bb4 - a4 - . .
+                   . a4 c5 a4 g4 - - . | bb4 - a4 g4 f#4 - . . | eb4 - g4 f#4 eb4 - d4 . | d4 - - - . . . .`),
+        bass: pat(bassOf(['d','d','gm','c','gm','bb','eb','d'], 'long')),
+        arp: pat(arp(['d','d','gm','c','gm','bb','eb','d'])),
+        drum: pat('D . . t . . t . '.repeat(8)),
+        vol: { lead: .68, bass: .7, arp: .58, drum: .38 },
+    },
     title: {
         bpm: 76,
         lead: pat(`d4 - - - a4 - - - | bb4 - a4 - g4 - f#4 - | g4 - - - eb4 - - - | d4 - - - - - - -
@@ -115,6 +124,7 @@ const Music = {
     ctx() { const ac = Sfx.ac; return ac && ac.state === 'running' ? ac : null; },
     target() {
         const G = Game;
+        if (G.state === 'cairo') return Cairo.music();
         if (this.field?.arrival()) return 'giza';
         if (EndCard.open || G.state !== 'play' || !G.map) return 'title';
         if (Mini.cur) return 'camp';

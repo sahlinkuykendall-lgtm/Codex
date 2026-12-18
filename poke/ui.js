@@ -124,7 +124,8 @@ const EndCard = {
         if (this.film) return GizaDeparture.update(this, dt, I);
         this.t += dt;
         if (this.t < 1) return;
-        if (I.left || I.right) { this.sel = 1 - this.sel; Sfx.move(); }
+        if (I.cam || (I.ok && this.sel === 2)) { this.open = false; return Cairo.open(true); }
+        if (I.left || I.right) { this.sel = (this.sel + (I.left ? 1 : 2)) % 3; Sfx.move(); }
         if (I.up && this.scroll > 0) { this.scroll--; Sfx.tick(); }
         if (I.down && this.scroll < this.maxScroll) { this.scroll++; Sfx.tick(); }
         if (I.ok) {
@@ -157,8 +158,8 @@ const EndCard = {
         }
         yy += 6; next.forEach((ln, i) => Txt.draw(g, ln, x + 20, yy + i * 12, { col: '#3058a0' }));
         yy = y + h - 20;
-        [area().giza ? 'KEEP EXPLORING THE CAMP' : 'KEEP EXPLORING ' + area().name, 'RETURN TO TITLE'].forEach((s, i) => {
-            const bx = x + 20 + i * ((w - 40) >> 1), on = i === this.sel;
+        ['EXPLORE','C   CAIRO','TITLE'].forEach((s, i) => {
+            const bx = x + 20 + i * Math.floor((w - 40) / 3), on = [0,2,1][i] === this.sel;
             if (on) A.poly([[bx, yy + 2], [bx, yy + 10], [bx + 5, yy + 6]], '#d04838');
             Txt.draw(g, s, bx + 10, yy, { col: on ? UI.ink : UI.dim });
         });
@@ -235,7 +236,7 @@ const Title = {
         this.darkC.set(c, cv);
         return cv;
     },
-    items() { return (Game.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', 'SETTINGS']); },
+    items() { return (Cairo.available() ? ['CAIRO'] : []).concat(Game.hasSave() ? ['CONTINUE'] : [], ['NEW GAME', 'SETTINGS']); },
     update(dt, I) {
         this.t += dt;
         const it = this.items();
@@ -244,7 +245,8 @@ const Title = {
         if (I.ok) {
             Sfx.ok();
             const k = it[this.sel];
-            if (k === 'CONTINUE') Game.fadeTo(() => Game.load());
+            if (k === 'CAIRO') Cairo.open();
+            else if (k === 'CONTINUE') Game.fadeTo(() => Game.load());
             else if (k === 'NEW GAME') Game.fadeTo(() => { Game.state = 'intro'; Intro.start(); });
             else { Menu.open = true; Menu.page = 'settings'; Menu.fromTitle = true; Menu.sel = 0; }
         }
@@ -273,7 +275,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.73', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.80', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };

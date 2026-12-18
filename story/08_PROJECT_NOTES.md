@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.73.
+sections at the end of every step. Branch edition updated 2026-12-18 for P0.80.
 
 ---
 
@@ -97,6 +97,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_cairo.js         # eight arrivals, chase, readers, choices, work and departures
+node tools/poke_checks/poke_cairo_handoff.js # end card, older saves, origins, title and resume
 node tools/poke_checks/poke_audit.js          # every scene, script, room and area; must be clean
 node tools/poke_checks/poke_opening.js        # prologue, taxi captions, back and skip
 node tools/poke_checks/poke_camera.js         # four movement rates, camera anchor and blocked input
@@ -248,6 +250,10 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.73.** The opening is reader-paced. In `GizaArrival`, each shot’s duration limits its animation and sound cues. Only player input advances to the next shot. The prologue also supports going back within and between illustrated scenes. Reading does not advance the camp clock.
 
+- **P0.80.** Cairo is playable through the choice to leave for Alexandria. The city uses `Game.state === 'cairo'` with its own small state machine in `poke/cairo.js`. `cairo_plot.js` and `cairo_leads.js` handle the story. The three activities live in `cairo_games.js`. Street, façade, room and presentation files are separate. Scenes wait for input. Press M for districts and pins, T to return to the main lead, J for the casebook, K for the bag and Esc to pause. Repair Joe's car to call him outdoors with P.
+- **Saves.** Chapter I uses `Game.SAVE`. Cairo uses `Game.SAVE + '_cairo'`. Read the frozen `c1_handoff` when available. Legacy saves fall back to their current flags and inventory. The Inspector and Fixer clocks start a day earlier than Giza. A different departure gets a replacement prompt if a Cairo save exists. The city clock advances while walking, during travel and through authored time jumps. Checkpoints occur on room changes, after dialogue, on selected story beats and on departure.
+- **Playtest entry.** A standalone sampler can set `window.CAIRO_PREVIEW` before boot with an isolated save and settings namespace. The sampler's Noor and eight departure records are fixtures. The main game has no shortcut around the first chapter.
+
 ## 6. What's next
 
-Use the Giza chapter as the reference for later levels. Check a clean save and each departure record at the next chapter boundary, including cases with no witnesses and no private visits. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.
+Read `story/regions/ch02_cairo.md` for the playable subset and the remaining optional designs. Alexandria should read the Cairo save’s `handoff` once. That snapshot includes `flags`, `clock`, `money`, `bag` and `chapter1`. In particular preserve the reader, crossing consent, account credit, Radwan’s evidence, parcel, Vasse response and crew outcomes. Compare both sealed and public accounts, a no-cash shift and a failed pursuit. Keep the four final archive outcomes for Chapter 14. The Journalist still needs the continuation at the shipping agent.
