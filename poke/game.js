@@ -124,7 +124,7 @@ const Game = {
         r.walkTo = [p.x - 420, p.y - 60]; r.ghost = true; this.arrivalRais = null;
     },
     enter(map) {
-        if (area().giza) GizaLens.enter(this.map, map);
+        if (area().giza) { GizaMovement.clear(); GizaLens.enter(this.map, map); }
         this.map = map;
         const pl = this.player;
         if (!pl.choices) pl.choices = Object.assign({}, pl.gender === 'f' ? CHOICES_F : CHOICES_M);
@@ -210,6 +210,7 @@ const Game = {
     update(dt) {
         const I = this.I;
         this.time += dt;
+        this.frameTime = dt;
         if (this.fade) {
             this.fade.t += dt;
             if (!this.fade.done && this.fade.t >= 0.22) { this.fade.done = true; this.fade.fn(); }
@@ -289,17 +290,20 @@ const Game = {
     movePlayer(dt) {
         const k = this.keys, p = this.player;
         let vx = (k.right ? 1 : 0) - (k.left ? 1 : 0), vy = (k.down ? 1 : 0) - (k.up ? 1 : 0);
-        if (!vx && !vy) { p.frame = 0; p.anim = 0; return; }
+        if (!vx && !vy) { if (area().giza) GizaMovement.clear(); p.frame = 0; p.anim = 0; return; }
         // face the way you're going (keeping the facing you had on a diagonal)
         if (vx && !vy) p.dir = vx < 0 ? DIR.left : DIR.right;
         else if (vy && !vx) p.dir = vy < 0 ? DIR.up : DIR.down;
         else if (!((p.dir === DIR.left && vx < 0) || (p.dir === DIR.right && vx > 0) || (p.dir === DIR.up && vy < 0) || (p.dir === DIR.down && vy > 0))) p.dir = vx < 0 ? DIR.left : DIR.right;
         const run = (k.run ? 1 : 0) ^ this.set.run, speed = area().giza ? GizaNight.speed(run) : moveSpeed(run), n = Math.hypot(vx, vy);   // (limping, or parched or starving: no running)
-        const dx = vx / n * speed * dt, dy = vy / n * speed * dt;
-        let moved = false;
-        if (dx && !this.solidAt(p.x + dx, p.y)) { p.x += dx; moved = true; }
-        if (dy && !this.solidAt(p.x, p.y + dy)) { p.y += dy; moved = true; }
-        if (moved) { p.anim += speed * dt / 13; p.frame = [1, 0, 2, 0][Math.floor(p.anim) % 4]; }
+        let distance = 0;
+        if (area().giza) distance = GizaMovement.walk(p, vx, vy, dt, speed);
+        else {
+            const dx = vx / n * speed * dt, dy = vy / n * speed * dt;
+            if (dx && !this.solidAt(p.x + dx, p.y)) { p.x += dx; distance = speed * dt; }
+            if (dy && !this.solidAt(p.x, p.y + dy)) { p.y += dy; distance = speed * dt; }
+        }
+        if (distance) { p.anim += distance / 13; p.frame = [1, 0, 2, 0][Math.floor(p.anim) % 4]; }
         else { p.frame = 0; if (area().giza) p.anim = 0; this.bumpT -= dt; if (this.bumpT <= 0) { Sfx.bump(); this.bumpT = 0.45; } }
         // doors
         const m = this.map;
@@ -427,12 +431,18 @@ const Game = {
         Camera.draw(g, 1 / 60);
         if (Menu.open) Menu.draw(g);
         if (this.state === 'play' && !Mini.cur && !Menu.open) {
-            if (area().giza && !Phone.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, 1 / 60);
+            if (area().giza && !Phone.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, this.frameTime ?? 1 / 60);
             else if (!area().giza) { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
         }
         if (WorldMap.open) WorldMap.draw(g);
         if (EndCard.open) EndCard.draw(g);
-        if (this.fade) { const t = this.fade.t, a = t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.28; g.fillStyle = 'rgba(0,0,0,' + Math.max(0, Math.min(1, a)).toFixed(2) + ')'; g.fillRect(0, 0, VW, VH); }
+        if (this.fade) {
+            const t = this.fade.t;
+            const f = t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.28;
+            const a = this.state === 'play' && area().giza ? GizaLens.dissolve(f) : f;
+            g.fillStyle = 'rgba(0,0,0,' + Math.max(0, Math.min(1, a)).toFixed(2) + ')';
+            g.fillRect(0, 0, VW, VH);
+        }
         if (this.state === 'play' && area().giza) GizaLens.ladder(g);
     },
     drawWorld(g) {
@@ -627,12 +637,15 @@ const Game = {
             if (k === 'f') this.I.pebble = true;
         });
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
-        window.addEventListener('blur', () => { this.keys = {}; });
+        window.addEventListener('blur', () => {
+            this.keys = {};
+            if (this.state === 'play' && area().giza) { this.I = {}; GizaMovement.clear(); }
+        });
 
         this.state = 'title';
         let last = performance.now();
         const loop = (now) => {
-            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
             try { this.update(dt); this.draw(); } catch (err) { console.error(err); this.err = err; }
             this.I = {};
             requestAnimationFrame(loop);

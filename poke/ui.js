@@ -134,6 +134,7 @@ const EndCard = {
     },
     draw(g) {
         if (this.film) return GizaDeparture.draw(g,this);
+        if (area().giza && GizaDeparture.card) return GizaDeparture.card(g,this);
         const VW = Game.VW, VH = Game.VH, A = pa(g), a = Math.min(1, this.t / 0.8);
         g.fillStyle = 'rgba(12,10,24,' + (0.92 * a).toFixed(2) + ')'; g.fillRect(0, 0, VW, VH);
         if (this.t < 0.5) return;
@@ -272,7 +273,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.71', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.72', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };

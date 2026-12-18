@@ -4,6 +4,9 @@ const GizaHud = (() => {
     const ink = '#101b31', slate = '#213953', ivory = '#fff1cb', brass = '#cb9053',
         gold = '#f6ca77', turquoise = '#59dfd2', panel = 'rgba(13,28,47,.94)';
     let messageBottom = 0;
+    const systemReduced = typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = () => systemReduced || Game.set.motion === 1;
+    const fade = n => still() ? 1 : Math.max(0,Math.min(1,n));
     function diamond(A, x, y, color) {
         A.hl(x - 2, y, 5, color).r(x - 1, y - 1, 3, 3, color).vl(x, y - 2, 5, color);
     }
@@ -52,7 +55,7 @@ const GizaHud = (() => {
             A.r(left, row, 38, 4, low ? '#703443' : '#46516a');
             A.r(left, row, f, 4, low ? '#f06250' : color).hl(left, row, f, glint);
             for (let i = 10; i < 38; i += 10) A.vl(left + i - 1, row, 4, ink);
-            if (low && (Game.time * 3 | 0) % 2) A.vl(left + 40, row - 1, 3, '#fb9c71').px(left + 40, row + 3, '#fb9c71');
+            if (low && (still() || (Game.time * 3 | 0) % 2)) A.vl(left + 40, row - 1, 3, '#fb9c71').px(left + 40, row + 3, '#fb9c71');
         };
         const k = bx + 9;
         A.ell(k, y + 9, 3, 2, turquoise).r(k - 1, y + 5, 3, 3, turquoise).px(k, y + 4, turquoise).vl(k - 1, y + 7, 2, ivory);
@@ -77,10 +80,10 @@ const GizaHud = (() => {
             for(const dx of [8,16])a.vl(bx+dx,row,3,ink);
         }
     }
-    function roomGoal(q,top){
-        const stacked=Game.VW<200;
-        const maxW=Game.VW-(stacked?10:Txt.width(clockStr())+70);
-        const label=q.facing?q.detail:q.title;
+    function roomGoal(q,top,wideVitals=false){
+        const stacked=Game.VW<(wideVitals?254:225);
+        const maxW=Game.VW-(stacked?10:Txt.width(clockStr())+(wideVitals?107:70));
+        const label=q.facing&&!Game.set.names?q.detail:q.title;
         const title=Txt.width(label)+27<=maxW?label:Txt.width(q.label)+27<=maxW?q.label:'Goal';
         // Outside the target room the pin points to a way out. Name it
         // so the distance cannot be mistaken for the distance to the clue.
@@ -89,7 +92,7 @@ const GizaHud = (() => {
         const sign=detail&&Txt.width(title)+Txt.width(detail)+42<=maxW?detail:exit&&Txt.width(title)+Txt.width(exit)+42<=maxW?exit:'';
         const key=Txt.width(title)+Txt.width(sign)+54<=maxW;
         const width=Txt.width(title)+25+(sign?Txt.width(sign)+10:0)+(key?17:0);
-        return {x:Game.VW-5-width,y:top+(stacked?19:0),width,height:17,title,sign,key,strip:true};
+        return {x:Game.VW-5-width,y:top+(stacked?(wideVitals?29:19):0),width,height:17,title,sign,key,strip:true};
     }
 
     // A fixed compass rose. The gold half of the needle always points at the tracked task.
@@ -133,9 +136,9 @@ const GizaHud = (() => {
             A.ell(x, y, 2, 2, ink).px(x, y, ivory);
         }
 
-        if (Tracker.flashT > 0 && (Game.set.motion || Tracker.flashT > 0.8 || (Tracker.flashT * 4 | 0) % 2)) {
+        if (Tracker.flashT > 0 && (still() || Tracker.flashT > 0.8 || (Tracker.flashT * 4 | 0) % 2)) {
             const [px,py] = GizaLens.project(p.x-Game.cam[0],p.y-Game.cam[1]-20);
-            const r = Math.min(30, Math.max(10, py - (goalBox && px>goalBox.x-49 ? goalBox.y+goalBox.height+24 : 24))) + (Game.set.motion ? 0 : Math.sin(Game.time * 8) * 2);
+            const r = Math.min(30, Math.max(10, py - (goalBox && px>goalBox.x-49 ? goalBox.y+goalBox.height+24 : 24))) + (still() ? 0 : Math.sin(Game.time * 8) * 2);
             const arrow = (front, side) => [Math.round(px + ux * (r + front) - uy * side), Math.round(py + uy * (r + front) + ux * side)];
             for (const i of [0, 2]) A.poly([arrow(20-i, 0), arrow(i, 11-i), arrow(5+i, 0), arrow(i, -11+i)], i ? gold : ink);
             A.poly([arrow(18,0), arrow(7,0), arrow(2,-9)], ivory);
@@ -167,20 +170,35 @@ const GizaHud = (() => {
             }
         });
     }
+    // The engine finds targets before laying out the compass and objective.
+    // Defer the label until this frame's geometry is known, especially when
+    // leaving a room. An interaction takes priority over a nearby doorway.
     const tags=[];
     let labels=[];
-    function tag(g, label, cx, cy) {
-        const A = pa(g), w = Txt.width(label) + 14;
-        let y = Math.max(3, Math.round(cy) - 19);
-        const left = y < 36 && cx > 128 && w + 132 < Game.VW ? 130 : 2;
-        const x = Math.max(left, Math.min(Game.VW - w - 2, Math.round(cx - w / 2)));
-        if (x < 128 && y < 36) y = Game.map.outdoor?36:Math.max(24,y);
-        if(goalBox && x+w>=goalBox.x && y<goalBox.y+goalBox.height+3) y=goalBox.y+goalBox.height+3;
-        tags.push({x,y,w});
-        const pin = Math.min(x + w - 5, Math.max(x + 5, Math.round(cx)));
-        plate(A, x, y, w, 17, gold);
-        Txt.draw(g, label, x + 7, y + 3, {col: ivory});
-        A.poly([[pin - 4,y + 17], [pin + 4,y + 17], [pin,y + 21]], gold);
+    function tag(g,label,cx,cy) { tags.push({label,cx,cy}); }
+    function drawTag(g,A,tag,top,search,slim){
+        if(!tag || GizaIntrusion.busy() || GizaTransit.riding() || GizaTransit.mounted()) return;
+        const {label,cx,cy}=tag, door=label.startsWith('▲ ');
+        if(search && (Search.seeing || Search.sus>.02 || Game.target?.id==='vigil_seam'))return;
+        const key=door?'▲':'Space', kw=Txt.width(key)+8;
+        let text=door?label.slice(2):label;
+        if(Txt.width(text)+kw+21>Game.VW){
+            while(text.length && Txt.width(text+'…')+kw+21>Game.VW)text=text.slice(0,-1);
+            text+='…';
+        }
+        const w=Txt.width(text)+kw+17;
+        const x=Math.max(2,Math.min(Game.VW-w-2,Math.round(cx-w/2)));
+        let y=Math.max(top,Math.round(cy)-22);
+        if(x<128)y=Math.max(top+(slim?20:29),y);
+        if(goalBox && x+w>=goalBox.x)y=Math.max(y,goalBox.y+goalBox.height+3);
+        const pin=Math.min(x+w-6,Math.max(x+6,Math.round(cx)));
+        const color=door?gold:turquoise;
+        plate(A,x,y,w,19,door?'#c2905f':'#4a938d',ink);
+        A.r(x+3,y+3,kw,13,door?'#553c30':'#1a4b54').hl(x+3,y+15,kw,door?brass:'#317578');
+        Txt.draw(g,key,x+7,y+4,{col:color});
+        Txt.draw(g,text,x+kw+9,y+4,{col:ivory});
+        A.poly([[pin-4,y+19],[pin+4,y+19],[pin,y+23]],color);
+        labels.push({x,y,w});
     }
 
     // Line readings are attached to scenes, not page numbers. Text wraps
@@ -257,7 +275,9 @@ const GizaHud = (() => {
     }
     function focalPoint() {
         const {top,W,choice} = layout();
-        if (Dlg.choosing() && choice) {
+        // Compose the last page once. The replies appear in the empty
+        // space beside the speaker without a second pan at the last word.
+        if (choice) {
             const left=GizaMemory.witness() && top>=105 && W>=345 && choice.x>=157 ? 70 : 0;
             return [Math.round(left+(choice.x-left)*.51), Math.round(top*.5)];
         }
@@ -292,7 +312,7 @@ const GizaHud = (() => {
     }
     function portrait(g, A, x, y, speaker, talking, mood, player) {
         g.drawImage(backdrop(player), x, y);
-        GizaPortraits.draw(g, x, y, size, speaker, talking, mood, Game.time, player);
+        GizaPortraits.draw(g, x, y, size, speaker, talking, mood, still()?1:Game.time, player);
         A.hl(x-1,y-1,82,brass).hl(x-1,y+80,82,brass);
         for (const u of [x-1,x+80]) A.vl(u,y,80,brass);
         // Square corner inlays on the four corners of each miniature.
@@ -331,7 +351,7 @@ const GizaHud = (() => {
         if(box.top<148 || box.W<345 || (Dlg.choosing() && box.choice.rows.length>1))return;
         const read=Dlg.pages.slice(0,Dlg.page).flat().join(' ')+' '+box.text.slice(0,Math.floor(Dlg.shown));
         if(!read.includes('upside down'))return;
-        const t=Game.set.motion?1:Game.time;
+        const t=still()?1:Game.time;
         g.save();
         g.translate(box.W-160,10);
         plate(A,0,0,153,93,brass,ink);
@@ -385,7 +405,7 @@ const GizaHud = (() => {
         g.save();
         g.imageSmoothingEnabled=false;
         g.drawImage(backdrop(false),x+3,y+3,57,57);
-        GizaPortraits.draw(g,x+3,y+3,57,name,false,mood,Game.set.motion?1:Game.time);
+        GizaPortraits.draw(g,x+3,y+3,57,name,false,mood,still()?1:Game.time);
         g.restore();
         A.r(x+3,y+3,57,57,'rgba(18,36,56,.19)').hl(x+3,y+60,57,brass);
         Txt.draw(g,name,x+31,y+62,{col:gold,align:'center'});
@@ -432,7 +452,7 @@ const GizaHud = (() => {
         messageBottom = top-4;
         if (Dlg.choosing()) choices(g,A,box.choice);
         else if (Dlg.shown >= Dlg.len()) {
-            const mx = x+w-12, my = y+h-9 + Math.round(Math.sin(Dlg.t * 6));
+            const mx = x+w-12, my = y+h-9 + (still()?0:Math.round(Math.sin(Dlg.t * 6)));
             A.poly([[mx-4,my],[mx+5,my],[mx,my+5]], '#12696a');
         }
     }
@@ -499,15 +519,20 @@ const GizaHud = (() => {
         const {x,y,width,height,title,lines}=box;
         const rim=q.facing ? turquoise : brass;
         const [u,v]=GizaLens.project(q.nav.x-Game.cam[0],q.markY-Game.cam[1]);
-        const px=Math.round(u),py=Math.round(v+(Game.set.motion?0:1.5*Math.sin(Game.time*3)));
-        if(!q.facing && px>=8 && px<Game.VW-8 && py>10 && py<Game.VH-25 &&
+        const px=Math.round(u),py=Math.round(v+(still()?0:1.5*Math.sin(Game.time*3)));
+        if(!q.facing && !(q.nav.door&&labels.length) && !labels.some(l=>px>l.x-7&&px<l.x+l.w+7&&py>l.y-10&&py<l.y+30) && px>=8 && px<Game.VW-8 && py>10 && py<Game.VH-25 &&
             !(px>=x-6 && py<y+height+6) && !(px<128 && py<40)) {
             pin(A,px,py,q.near);
             A.poly([[px-3,py+7],[px+4,py+7],[px,py+11]],ink).hl(px-1,py+8,3,q.near?turquoise:gold);
         }
         if(box.strip){
             plate(A,x,y,width,height,rim);
-            pin(A,x+10,y+8,q.facing);
+            if(!q.facing&&!q.near&&Game.map.outdoor) {
+                const a=Math.atan2(q.nav.y-Game.player.y,q.nav.x-Game.player.x);
+                const pt=(f,r)=>[x+10+Math.round(Math.cos(a)*f-Math.sin(a)*r),y+8+Math.round(Math.sin(a)*f+Math.cos(a)*r)];
+                A.ell(x+10,y+8,7,7,slate).poly([pt(6,0),pt(-4,4),pt(-2,0),pt(-4,-4)],gold)
+                    .line(x+10,y+8,...pt(5,0),ivory);
+            } else pin(A,x+10,y+8,q.facing);
             Txt.draw(g,title,x+20,y+3,{col:ivory});
             let right=x+width-6;
             if(box.key){
@@ -529,70 +554,100 @@ const GizaHud = (() => {
         for(const l of title){Txt.draw(g,l,x+8,ty,{col:ivory});ty+=12;}
         for(const l of lines){Txt.draw(g,l,x+8,ty,{col:q.facing?turquoise:'#bed0da'});ty+=12;}
     }
+    // Keep a new lead legible for a few seconds, then leave a single
+    // line with the live bearing. T always restores the guide. Only the
+    // goal or room changing restarts the timer, never the measured distance.
+    let lead, started=0, lastNoticeAt=0;
     function draw(g) {
-        labels=tags.splice(0);
-        const indoors=!Game.map.outdoor;
-        const A=pa(g), top=Search.near(48)?33:indoors?3:7;
+        const targetTag=tags[0];
+        tags.length=0;labels=[];
+        const indoors=!Game.map.outdoor, search=Search.near(48);
+        const A=pa(g), top=search?33:indoors?3:7;
         messageBottom=Game.VH-56;
-        const q=Dlg.active||GizaTransit.riding()?null:GizaObjective.current();
-        goalBox=goalLayout(q,top);
-        // Keep the moon in the opening panorama visible even at high zoom.
-        if(Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
-            place(g,A,Game.VW-Txt.width(area().name)-49,7,area().name);
-        else {
-            if(!Dlg.active){if(indoors)roomVitals(g,A,top);else vitals(g,A,7,top);}
-            if(Banner.text && Banner.t<3.4 && (!Dlg.active||!Dlg.choosing())) {
-                const t=Math.max(0,Math.min(Banner.t/.3,(3.4-Banner.t)/.4,1));
-                const w=Txt.width(Banner.text)+42;
-                let y=top+(Dlg.active?0:29);
-                if(goalBox && w+12>goalBox.x) y=Math.max(y,goalBox.y+goalBox.height+4);
-                if(y+24<Game.VH/2-22 || Dlg.active)
-                    place(g,A,7-Math.round((1-t)**2*(w+9)),y,Banner.text);
+        const ride=GizaTransit.riding(), focus=search||GizaIntrusion.busy()||GizaVigil.tailing();
+        const q=Dlg.active||ride?null:GizaObjective.current();
+        const recall=Tracker.flashT>0;
+        const key=q&&Game.map.key+'|'+q.title;
+        if(q && (key!==lead || Game.hintT<started)){lead=key;started=Game.hintT;}
+        if(!Game.story || Game.arrivalRais)lead=null;
+        const age=Game.hintT-started;
+        const manual=GizaObjective.manual(q);
+        const narrow=Game.VW<305 || Game.VH<212;
+        const reduced=!recall && (focus||indoors||narrow||Game.set.objective===1||
+            (age>7 && (!q||!q.near||q.facing&&targetTag)));
+        const vit=needs(), low=vit.food<=20||vit.water<=20;
+        const slim=!low && !recall && (indoors||ride||focus||narrow||age>7);
+        const visible=q && Game.set.objective!==2 && (!focus||recall);
+        goalBox=visible?(reduced?roomGoal(q,top,!slim):goalLayout(q,top)):null;
+        if(Dlg.active) {
+            if(Game.arrivalRais && !indoors && !Dlg.choosing())
+                place(g,A,Game.VW-Txt.width(area().name)-49,7,area().name);
+            dialogue(g,A);
+            return;
+        }
+        if(slim)roomVitals(g,A,top);else vitals(g,A,7,top);
+        if(ride){GizaTransit.progress(g);return;}
+        if(!focus && Banner.text && Banner.t<3.4) {
+            const w=Txt.width(Banner.text)+42;
+            let y=top+(slim?20:29);
+            if(goalBox && w+12>goalBox.x)y=Math.max(y,goalBox.y+goalBox.height+4);
+            if(y+24<Game.VH/2-22 && w<=Game.VW-14) {
+                g.save();g.globalAlpha=fade(Math.min(Banner.t/.24,(3.4-Banner.t)/.44));
+                place(g,A,7,y,Banner.text);g.restore();
             }
         }
-        if(Dlg.active){dialogue(g,A);return;}
-        if(GizaTransit.riding()){GizaTransit.progress(g);return;}
-        if(goalBox) drawGoal(g,A,q,goalBox);
+        drawTag(g,A,targetTag,top,search,slim);
+        if(goalBox)drawGoal(g,A,q,goalBox);
         Detector.drawHud(g);
-        const manual=GizaObjective.manual(q), target=manual?Tracker.target():q.nav;
-        if((!Detector.on || Game.VW>=213) && (!indoors || manual&&target || Tracker.flashT>0)) compass(g,A,target,!manual&&!!goalBox);
-        if(Game.map.outdoor && Game.hintT<14 && !Detector.on && !Game.arrivalRais)
-            hints(g,A,Game.VW-(target?121:67));
+        const target=(!q||manual)?Tracker.target():q.nav;
+        const guide=target && (recall||manual||Detector.on||(!reduced && !indoors && visible));
+        if(target && guide && (!focus||recall) && (!Detector.on||Game.VW>=213)){
+            g.save();
+            if(!recall&&!manual&&!Detector.on&&!q?.near)g.globalAlpha=fade((7-age)/.55);
+            compass(g,A,target,!!q&&!manual&&!!goalBox);g.restore();
+        }
+        if(!indoors && !focus && Game.hintT<14 && !Detector.on && !Game.arrivalRais){
+            g.save();g.globalAlpha=fade((14-Game.hintT)/.6);
+            hints(g,A,Game.VW-(guide?121:14));g.restore();
+        }
     }
 
-    // Wait for space before timing out a message that would cover the conversation.
-    function notices(g, dt) {
-        const A = pa(g);
-        const toast = Toast.text && Toast.t <= Toast.dur;
-        if (!toast && !Notice.lines.length) return;
-        const top = Search.near(48) || Game.arrivalRais && Dlg.active ? 35 : 7;
-        const banner = Banner.t < 3.4 && Banner.text;
-        const left = Math.max(Dlg.active ? 0 : 128, banner ? Txt.width(banner) + 58 : 0);
-        const limit = Math.min(265, Game.VW-40, Math.max(115, Game.VW - left - 32));
-        let y = goalBox ? goalBox.y+goalBox.height+4 : top, painted = false;
-        const message = (s, accent) => {
-            let wide=limit;
-            for(const label of labels) {
-                if (y>=label.y+24 || y+Txt.wrap(s,wide).length*12+9<label.y) continue;
-                const space=Game.VW-label.x-label.w-38;
-                if (space>=104) wide=Math.min(wide,space);
-                else if (Game.VW-wide-36<label.x+label.w) return false;
-            }
-            const lines = Txt.wrap(s, wide);
-            const h = lines.length * 12 + 7, w = Math.max(...lines.map(l => Txt.width(l))) + 26;
-            const x = Game.VW-w-7;
-            if (x < left && y < top+57) y = top+57;
-            if (goalBox && banner && goalBox.x<left && y<goalBox.y+goalBox.height+32) y=goalBox.y+goalBox.height+32;
-            if (y+h > messageBottom || (painted && y+h > Game.VH/2-34)) return false;
-            plate(A, x, y, w, h, '#56768a');
-            diamond(A, x+9, y+9, accent);
-            lines.forEach((l, i) => Txt.draw(g, l, x+17, y+3+i*12, {col: ivory}));
-            y += h+3;
-            painted = true;
-            return true;
-        };
-        if (toast && message(Toast.text, turquoise)) Toast.t += dt;
-        Notice.lines = Notice.lines.filter(l => !message(l.text, gold) || (l.t += dt) < 9);
+    // Keep the toast and story queue in their original order. During a
+    // decision, timed pursuit or lock attempt wait for a free reading slot.
+    function notices(g,dt) {
+        const elapsed=Game.time-lastNoticeAt;
+        lastNoticeAt=Game.time;
+        dt=elapsed>0?Math.min(.1,elapsed):dt;
+        const toast=Toast.text && Toast.t<=Toast.dur;
+        if(!toast&&!Notice.lines.length)return;
+        const seen=new Set(toast?[Toast.text]:[]);
+        Notice.lines=Notice.lines.filter(line=>{
+            if(seen.has(line.text))return false;
+            seen.add(line.text);return true;
+        });
+        const search=Search.near(48);
+        if(search && Toast.text==='Torchlight behind the canvas of Miriam’s tent.')Toast.t=Toast.dur+1;
+        if(Dlg.active||Game.fade||GizaIntrusion.busy()||search||GizaVigil.tailing())return;
+        const line=toast?Toast:Notice.lines[0];
+        if(!line)return;
+        const A=pa(g), note=line.text;
+        let y=goalBox ? goalBox.y+goalBox.height+4 : 7;
+        const left=Banner.t<3.4 && Banner.text?Math.max(128,Txt.width(Banner.text)+57):128;
+        const width=Math.min(235,Game.VW-44,Math.max(104,Game.VW-left-34));
+        const lines=Txt.wrap(note,width);
+        const h=lines.length*12+7, w=Math.max(...lines.map(s=>Txt.width(s)))+26;
+        const x=Game.VW-w-7;
+        if(x<left)y=Math.max(y,Banner.t<3.4?63:37);
+        if(labels.some(l=>l.x+l.w>=x && l.y<y+h && l.y+24>=y))return;
+        if(y+h>messageBottom)return;
+        const time=toast?Toast.dur:Math.min(9,Math.max(3.6,1.35+note.length*.064));
+        g.save();g.globalAlpha=fade((time-line.t)/.38);
+        plate(A,x,y,w,h,'#56768a');
+        diamond(A,x+9,y+9,toast?turquoise:gold);
+        lines.forEach((l,i)=>Txt.draw(g,l,x+17,y+3+i*12,{col:ivory}));
+        g.restore();
+        line.t+=dt;
+        if(!toast && line.t>=time)Notice.lines.shift();
     }
     return {draw, tag, notices, focalPoint};
 })();

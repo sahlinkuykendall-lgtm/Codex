@@ -305,7 +305,7 @@ scene('c1a_hamid_fixed', {
 scene('c1a_crew_supper', {
     speaker: 'Saber',
     text: () => `Saber digs a spoon into a foil tray of koshari. "I saved you the bottom bit. That's where all the onions are."` +
-        (c1aHelped() ? `\n\nSomeone raises a glass of tea in your direction. Forty little glasses follow.` :
+        (c1aHelped() ? `\n\nSomeone raises a glass of tea in your direction. All around the fire, the other glasses go up.` :
             `\n\nA man makes room for you on the bench. "Thank you for supper, Doctor. Now, about those wages..."`),
     choices: [
         { text: 'Eat together. (10 minutes, restores food and water)', onSelect: () => {
@@ -318,7 +318,7 @@ scene('c1a_crew_supper', {
 });
 scene('c1a_hamid_tool', {
     speaker: 'Uncle Hamid',
-    text: `"My multitool!" He turns it over like a lost child. "Two years! Where?" You tell him. "In the sand. Of course in the sand." He presses fifty pounds on you and won't hear no.`,
+    text: `"My multitool!" Hamid snaps out the little blade. "Two years I’ve been borrowing the boy’s knife. Where was it?" You tell him. "In the sand. Of course." He presses fifty pounds into your hand.`,
     choices: [{ text: '"Keep it out of the sand."' }],
 });
 scene('c1a_crates', {
@@ -415,7 +415,7 @@ scene('c1a_desk_phone', {
 });
 scene('c1a_call_amira', {
     speaker: 'Dr. Amira Sayed',
-    text: `One ring.\n\n"Miriam? Oh, thank God. Where are you?"\n\nYou give her your name. For a moment the line is so quiet you check the signal.\n\n"Amira Sayed. Ministry of Antiquities. I'm a friend of hers." She draws a breath. "How did you get her emergency phone?"`,
+    text: `One ring.\n\n"Miriam? Oh, thank God. Where are you?"\n\nYou give her your name. For a moment the line is so quiet you check the signal.\n\n"Amira Sayed. Ministry of Antiquities. Miriam and I go back a long way." She draws a breath. "How did you get her emergency phone?"`,
     choices: [
         { text: 'Tell her everything you know.', onSelect: () => {
             sflag('called_amira', true); sflag('amira_brief', 'all');
@@ -432,7 +432,7 @@ scene('c1a_call_amira2', {
     text: () => (sflag('amira_brief') === 'name' ? `"All right. I wouldn't trust a stranger on the phone either."` :
         sflag('amira_papers') ? `"Read me that line about her cooperation again." You hear a pen scratching. "Keep those papers dry. And keep the originals."` :
         `She lets you finish. "Thank you. The last four days, all anybody's told me is she's on leave."`) +
-        `\n\n"Keep this call between us. Especially around Lindqvist. If you find what Miriam hid, call me first. Before the police, before anybody at my own Ministry. Promise me."`,
+        `\n\n"Keep this between us. Especially around Lindqvist." Her voice drops. "If you find what she hid, call me first. Before the police. Before anyone here at the Ministry. Promise me."`,
     choices: [{ text: '"I promise."', onSelect: () => storyNote('Dr. Amira Sayed', 'A.S. is Amira Sayed, Miriam\'s friend at the Ministry. ' +
         (sflag('amira_brief') === 'name' ? 'I gave her my name and kept the rest to myself.' : sflag('amira_papers') ? 'She copied the line from the burned email.' : 'I told her everything I knew.') +
         ' I promised to call her first if I found what Miriam hid.') }],

@@ -6,7 +6,7 @@ const GizaSoundscape=(()=>{
     const clips=new Map(), live=new Set();
     const active=()=>Game.state==='play'&&Game.story&&Game.map&&area().giza&&!sflag('ch1_complete');
     const film=()=>GizaVigil.playing();
-    const paused=()=>document.hidden||Game.fade||Menu.open||Mini.cur||EndCard.open||WorldMap.open||Picture.open||Phone.open;
+    const paused=()=>document.hidden||Game.fade||Menu.open||Mini.cur||EndCard.open||WorldMap.open||Picture.open||Phone.open||GizaVigil.paused?.();
     const free=()=>active()&&!paused()&&!Dlg.active&&!Game.arrivalRais&&!film()&&!GizaMotor.active();
     const sound=()=>Sfx.on&&Game.set.volume>0&&Sfx.ac?.state==='running'&&Sfx.ac;
     let camp, people, heard, talk, rest, outside, pending, lastClue;
@@ -111,11 +111,21 @@ const GizaSoundscape=(()=>{
         clips.set(key,b);
         return b;
     }
+    // Share one audio-clock release across the weather, room and speech
+    // layers. A hard disconnect mid-cycle pops, especially at a threshold.
+    // The source's own ended event takes care of disconnecting its nodes.
+    function fade(src,gain,seconds=.055){
+        const ac=src.context, t=ac.currentTime, a=gain.gain;
+        if(document.hidden||ac.state==='closed'||!seconds){src.stop();return;}
+        const level=a.value;
+        a.cancelScheduledValues(t);
+        a.setValueAtTime(level,t);
+        a.linearRampToValueAtTime(0,t+seconds);
+        src.stop(t+seconds+.005);
+    }
     function release(v){
-        if(!live.delete(v))return;
-        v.src.onended=null;
-        if(v.src.context.currentTime<v.end)v.src.stop();
-        v.src.disconnect();v.gain.disconnect();v.pan?.disconnect();v.lp?.disconnect();
+        if(!live.delete(v)||v.src.context.currentTime>=v.end)return;
+        fade(v.src,v.gain,Game.fade?.done===false ? .17 : .04);
     }
     function silence(){for(const v of live)release(v);}
     window.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
@@ -130,14 +140,16 @@ const GizaSoundscape=(()=>{
         amp.gain.value=gain*(mode==='score'?1:Game.set.volume);
         if(stereo){stereo.pan.value=max(-.87,min(.87,pan));amp.connect(stereo);stereo.connect(out);}
         else amp.connect(out);
-        const v={src,gain:amp,pan:stereo,lp,mode,end:when+src.buffer.duration/rate};
-        live.add(v);src.onended=()=>release(v);src.start(when);
+        const v={src,gain:amp,pan:stereo,lp,mode,end:when+src.buffer.duration/rate,level:gain,volume:Game.set.volume};
+        live.add(v);
+        src.onended=()=>{live.delete(v);src.disconnect();amp.disconnect();stereo?.disconnect();lp?.disconnect();};
+        src.start(when);
     }
     function cue(key){
         const ac=sound();
         const strength={watch:.077,alarm:.084,paper:.087,car:.095}[key];
         if(!ac||!strength||!active()||paused())return;
-        start(ac,key,strength,key==='car' ? .23 : -.09,1,'film');
+        start(ac,key,strength,key==='car' ? .23 : -.09,1,film()?'film':'accent');
     }
     // The soft patches follow the cutaway floor art, including the smaller
     // mats that sit under the workshop's repair bench and in the darkroom.
@@ -166,7 +178,7 @@ const GizaSoundscape=(()=>{
         if(!ac||!key)return false;
         const softStep=GizaNight.quiet()||GizaActions.crawling();
         const level=(softStep ? .007 : speed>120 ? .063 : .042)*(key==='rug' ? .52 : 1);
-        start(ac,key,level,side*.092,.94+R()*.104+side*.022);
+        start(ac,key,level*(.90+R()*.17),side*.092,.94+R()*.104+side*.022);
         return true;
     }
     const clues=['vigil_window','vigil_tail','vigil_guard','detail_stub','detail_rule',
@@ -195,16 +207,35 @@ const GizaSoundscape=(()=>{
         }
     }
     function frame(dt){
+        // During the window sequence the main clock intentionally bypasses
+        // Music.tick. Release the yard once and restore it on the next tick.
+        if(film()&&!wasFilm){
+            GizaWeather.sound(0,false);
+            GizaScore.frame(null);
+            if(Music.cur==='giza'&&Music.gain&&Sfx.ac){
+                const gain=Music.gain.gain,now=Sfx.ac.currentTime;
+                gain.cancelScheduledValues(now);
+                gain.setTargetAtTime(.0001,now,.051);
+                Music.level=-1;
+            }
+        }
+        wasFilm=film();
         if(!live.size)return;
         if(!active()||paused()){silence();return;}
         const music=Game.set.music&&Music.cur==='giza',fx=sound(),allowed=free();
         for(const v of live){
-            if(v.src.context.currentTime>=v.end||(v.mode!=='film'&&!allowed)||(v.mode==='score'?!music:!fx))release(v);
+            const heard=v.mode==='film'?film():v.mode==='accent'?!film():allowed;
+            if(v.src.context.currentTime>=v.end||!heard||(v.mode==='score'?!music:!fx))release(v);
+            else if(v.mode!=='score'&&v.volume!==Game.set.volume){
+                v.volume=Game.set.volume;
+                v.gain.gain.setTargetAtTime(v.level*v.volume,v.src.context.currentTime,.018);
+            }
         }
     }
+    let wasFilm=false;
     function prepare(m){
         silence();camp=m;heard=new Set();tools=new WeakMap();talk=null;people={};
-        pending=false;lastClue=null;
+        pending=false;lastClue=null;wasFilm=false;
     }
     function enter(m){
         silence();rest=1.1;talk=null;outside=1.5+R()*1.8;
@@ -256,9 +287,10 @@ const GizaSoundscape=(()=>{
         // the nearby yard through it without hearing distant tools in camp.
         const [x,y]=m.back||[],car=Game.lenaCar;
         let key;
-        if(car&&!car.gone&&hypot(x-car.x,y-car.y)<430)key='car';
-        else if(m.key==='INT_DIGSHED'||m.key==='INT_WORKSHOP')key=R()<.57?'hammer':'car';
-        else if(m.key==='INT_BOOTH'||m.key==='INT_MINPOST')key='car';
+        // No ignition loop from a stationary Land Cruiser. The search
+        // party speaks outside. A moving shuttle has its own position.
+        if(car&&!car.gone&&hypot(x-car.x,y-car.y)<430)key='paper';
+        else if(m.key==='INT_DIGSHED'||m.key==='INT_WORKSHOP')key=R()<.57?'hammer':'brush';
         else {
             const near=camp.people.find(e=>!e.gone&&hypot(x-e.x,y-e.y)<235);
             // Foot traffic through the nearest flap. The first soft step
@@ -348,5 +380,5 @@ const GizaSoundscape=(()=>{
         text.forEach((s,i)=>Txt.draw(g,s,u+(w>>1),v+3+i*12,{align:'center',col:'#ffefc4'}));
         g.restore();
     }
-    return {prepare,enter,step,draw,frame,foot,score,speaker,cue};
+    return {prepare,enter,step,draw,frame,foot,score,speaker,cue,fade};
 })();

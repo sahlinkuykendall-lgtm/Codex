@@ -9,8 +9,14 @@ const GizaScore = (() => {
     function level(){
         if(document.hidden)return 0;
         if(arrival())return Intro.paused ? .15 : Intro.oi===1 ? .35 : .96;
-        if(paused() || Dlg.active)return paused() ? .32 : .48;
-        return lastLine ? .68 : 1;
+        if(paused())return .26;
+        if(Game.fade)return .42;
+        if(!active())return 1;
+        if(Dlg.active)return .32;
+        if(GizaMotor.active()||lastLine)return .48;
+        if(GizaIntrusion.hidden())return .29;
+        if(GizaTransit.riding())return .72;
+        return Game.map.dark ? .58 : Game.map.outdoor ? 1 : .81;
     }
 
     // Dry, mono instrument samples. Each timbre is built only once,
@@ -89,16 +95,21 @@ const GizaScore = (() => {
         const wind=m.outdoor?GizaWeather.storm():m.dark?0:.25*(GizaWeather.outside?.()||0);
         const working=m.outdoor?(GizaTransit.riding()?1:p.x>GizaRoad.east(1890)&&p.y<1010 ? .72 : 0):0;
         return {home,paid,buried:m.dark,book:f.codex,wind,pressure,
-            shift:max(home*(paid ? .94 : .29),working),still:paused()};
+            shift:max(home*(paid ? .94 : .29),working),still:paused(),
+            speaking:Dlg.active||GizaMotor.active()||!!lastLine,riding:GizaTransit.riding(),hiding:GizaIntrusion.hidden()};
     }
     function compose(ac,i,t,dt){
         if(!arrival()&&!active())return;
-        const {home,paid,buried,book,wind,pressure,shift,still}=mix();
+        const {home,paid,buried,book,wind,pressure,shift,still,speaking,riding,hiding}=mix();
         const step=i%8,bar=floor(i/8)%8;
+        // Keep the clock moving through a rest. On the second statement
+        // the melody leaves a gap, so sounds at the desk can come through.
+        if(still||hiding)return;
+        if(!arrival()&&!book&&!pressure&&!riding&&floor(i/64)%2&&bar===3)return;
         const calm=(1-pressure)*(1-wind*.88), room=buried ? .24 : 1;
         const bassNote=buried || pressure>.5?'d2':bass[bar];
-        if(!step) Music.note(ac,'bass',hz(midi(bassNote)),t,dt*7.8,.42+.21*pressure);
-        if(still)return;
+        if(!step&&!riding)Music.note(ac,'bass',hz(midi(bassNote)),t,dt*(speaking?4:7.8),.36+.19*pressure);
+        if(speaking)return;
         GizaSoundscape.score(ac,i,t,dt);
         // Alternating bass course and a side-panned reply at the fire.
         if(!step || step===4 || (step===6 && shift>.42)){
@@ -108,7 +119,7 @@ const GizaScore = (() => {
         if(home && paid && (step===2 || step===5 || step===7))
             phrase(ac,'lute',pairs[2*bar+1],t+.021,.056*home*calm,dt*1.8,.39);
         const k=i%song.length, answer=book && bar===7 && step===5;
-        if(answer || (midi(song[k])!=null && (!buried||!step))){
+        if(answer || (midi(song[k])!=null && (!buried||!step) && (floor(i/128)%2===0||bar%2===0))){
             let hold=1;
             while(song[k+hold]==='-')hold++;
             phrase(ac,answer?'lute':'reed',answer?'d5':song[k],t,
@@ -116,7 +127,7 @@ const GizaScore = (() => {
         }
         // A second, close-spaced beat emerges in torchlight. During
         // a blackout the pedal remains but the upper part recedes.
-        if(step===0||step===4 || (pressure>.55 && step%2===0)){
+        if(!riding&&(step===0||step===4 || (pressure>.55 && step%2===0))){
             const strength=(step===0 ? .17 : .06)+.42*pressure+.18*shift;
             Music.drum(ac,'D',t,strength);
             if(pressure>.32)Music.drum(ac,'D',t+dt*.48,.35*pressure);
@@ -138,7 +149,7 @@ const GizaScore = (() => {
             for(let syl=0;syl<5;syl++){
                 const start=round(second*SR), len=.15+.11*R();
                 const duration=min(a.length-start,round(len*SR));
-                const register=base*(.83+.28*R()), turn=syl===4?(index<4?-.22:.19):.18*R()-.06;
+                const register=base*(.83+.28*R()), turn=syl===4?(index%8<4?-.22:.19):.18*R()-.06;
                 const vowel=[510+R()*240,1080+R()*530];
                 // Two broad resonances driven by short glottal pulses.
                 const [lo,hi]=vowel.map(f=>1.95*Math.cos(tau*f/SR));
@@ -178,8 +189,9 @@ const GizaScore = (() => {
     }
     const playing=new Set(), R=rng('lantern talk');
     let map=null, actors, lastLine, ear=0, next=0;
+    const prior=new Map();
     function stop(){
-        for(const v of playing){v.source.stop();v.gain.disconnect();}
+        for(const v of playing)GizaSoundscape.fade(v.source,v.gain,Game.fade ? .17 : .058);
         playing.clear();map=lastLine=null;
     }
     function locate(actor){
@@ -198,7 +210,7 @@ const GizaScore = (() => {
         }
         const parameter=(param,value)=>first?param.value=value:param.setTargetAtTime(value,time,.042);
         if(v.pan)parameter(v.pan.pan,dx/(hypot(96,dx)+.32*Math.abs(dy)));
-        parameter(v.filter.frequency,(740+4400*near)*(1-.58*cover)*(1-.45*wind));
+        parameter(v.filter.frequency,(v.actor.through ? 420+650*near : 740+4400*near)*(1-.58*cover)*(1-.45*wind));
         parameter(v.gain.gain,v.actor.gone ? 0 :
             Game.set.volume*v.level*near*(1-.63*wind)*(1-.55*cover));
     }
@@ -206,7 +218,12 @@ const GizaScore = (() => {
         if(!actor||actor.gone||playing.size>=4||locate(actor).d>=radius)return;
         const source=ac.createBufferSource(),gain=ac.createGain(),filter=ac.createBiquadFilter();
         const pan=ac.createStereoPanner?.();
-        source.buffer=typeof voice==='number'?murmur(ac,voice):objectSound(ac,voice);
+        if(typeof voice==='number'){
+            // Keep the same speaker's register and sentence contour while
+            // avoiding back-to-back recordings with identical syllables.
+            const take=((prior.get(voice)??0)+1+floor(R()*2))%3;
+            prior.set(voice,take);source.buffer=murmur(ac,voice+take*8);
+        }else source.buffer=objectSound(ac,voice);
         source.playbackRate.value=.93+R()*.16;
         filter.type='lowpass';filter.Q.value=.2;
         source.connect(filter);filter.connect(gain);
@@ -260,6 +277,17 @@ const GizaScore = (() => {
             if(f.payroll==='paid'||f.payroll==='confronted')offer('night_tech','iron',.042,202);
             if(f.night_alert>0)for(let i=0;i<3;i++)offer('watch_'+i,'radio',.08,184);
         }else if(map.key==='INT_MESS')offer('night_cook','tea',.055,240);
+        else if(!map.dark&&map.exit&&map.back){
+            // Only carry a murmur through a doorway if the two people
+            // outside are physically near it. The door is the sound source.
+            const [x,y]=map.back, e=map.exit;
+            const entry={x:e.x+e.w/2,y:e.y,through:true};
+            const pair=Game.maps.ch1.people.filter(a=>!a.gone&&!a.nightOnly&&hypot(x-a.x,y-a.y)<190);
+            if(pair.length>1&&locate(entry).d<215){
+                const voice=f.lena_event==='searching'&&map.key==='INT_TENT'?3:1;
+                chosen={actor:entry,voice,volume:.044,radius:260,answer:entry,reply:0};
+            }
+        }
         if(!chosen){next=now+.46;return;}
         const {actor,voice,volume,radius,answer,reply}=chosen;
         emit(ac,actor,voice,volume,radius);
@@ -269,7 +297,8 @@ const GizaScore = (() => {
     }
     function frame(ac){
         if(!ac||!Sfx.on||!Game.set.volume||document.hidden||!active()||paused()||
-            Dlg.active||Game.fade||EndCard.open||Mini.cur||Game.arrivalRais){
+            Dlg.active||Game.fade||EndCard.open||Mini.cur||Game.arrivalRais||
+            GizaMotor.active()||GizaTransit.riding()||GizaVigil.playing()){
             if(map)stop();
             return;
         }

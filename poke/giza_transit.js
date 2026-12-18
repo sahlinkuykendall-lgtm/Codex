@@ -5,6 +5,56 @@ const GizaTransit = (() => {
     const {sin,cos,round,abs,min,max,PI,hypot}=Math;
     const ink='#211d32', leather='#653a32', gold='#ffbc5a', cream='#fff2cd';
     let camp, stable, grey, routes, ride, cab, start, gait, stride, last;
+    const reduce = typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const smooth=t=>(t=min(1,max(0,t)),t*t*(3-2*t));
+    let stepIn,stepOut;
+    // Boarding follows the already validated footpath. No seat or doorway
+    // animation blocks input, extends the stop timer or owns the player.
+    function boardStep(r){
+        const p=Game.player;
+        stepOut=null;
+        stepIn={r,x:p.x,y:p.y,t:0};
+        ride=r;
+    }
+    function passengerPoint(){
+        if(!ride || !stepIn || Game.set.motion===1 || reduce)return null;
+        const b=stepIn,k=smooth(b.t/.36);
+        return {x:b.x+(ride.x-b.x)*k,y:b.y+(ride.y-b.y)*k};
+    }
+    function boarding(r){
+        return stepIn && stepIn.r===r && stepIn.t<.43;
+    }
+    function dismounting(){
+        if(!stepOut)return false;
+        const p=Game.player;
+        if(Game.time-stepOut.t>.29 || p.x!==stepOut.x || p.y!==stepOut.y ||
+            Dlg.active || Game.set.motion===1 || reduce){stepOut=null;return false;}
+        return true;
+    }
+    function doorStep(g,r){
+        if(reduce||Game.set.motion===1||!boarding(r))return;
+        const b=stepIn,t=b.t/.43,entry=smooth((t-.51)/.42);
+        const a=pa(g),van=r.id==='shuttle',end=van&&r.vertical;
+        const sx=end?-11:-5*r.sign,sy=end?0:-5;
+        const x=round(sx+(b.x-r.x-sx)*(1-smooth(t/.76)));
+        const y=round(sy+(b.y-r.y-sy)*(1-smooth(t/.76))-entry*7);
+        const opening=smooth(t/.28)*(1-smooth((t-.76)/.24));
+        if(van){
+            const w=round(14*opening);
+            a.r(sx-7,-27,14,18,ink).hl(sx-7,-9,14,gold).hl(sx-7,-8,14,'#948984');
+            const left=sx-7-w;
+            a.r(left-1,-27,15,19,'#104053').r(left,-26,13,17,'#258e92')
+                .r(left+1,-25,11,8,'#293950').hl(left+1,-17,11,gold).hl(left+9,-14,3,cream);
+        }else{
+            a.r(-11,-11,21,3,ink).hl(-10,-11,19,gold).hl(-8,-7,15,cream);
+        }
+        const dir=t>.52?DIR.up:abs(b.x-r.x)>abs(b.y-r.y)?(b.x>r.x?DIR.left:DIR.right):
+                  b.y<r.y?DIR.down:DIR.up;
+        if(!entry)a.ell(x,y,7,2,'#100e2055');
+        const img=GizaArt.preview(Game.player.sheet,dir,'walk',t*14);
+        const crop=round(entry*32);
+        g.drawImage(img,0,0,44,40-crop,x-22,y-36+round(entry*20),44,40-crop);
+    }
     const mounted = () => !!(camp && Game.map===camp && sflag('on_mare'));
     const speed = v => !mounted() || v < 90 ? v : v > 120 ? 212 : 158;
     const point = (e,x,y) => {e.x=x-e.w/2;e.y=y-e.d;e.sortY=y;};
@@ -21,7 +71,7 @@ const GizaTransit = (() => {
     }
     function prepare(m) {
         GizaMotor.clear();
-        camp=m;ride=null;start=null;stride=gait=0;last=null;
+        camp=m;stepIn=stepOut=ride=null;start=null;stride=gait=0;last=null;
         stable=m.ents.find(e=>e.id==='c1a_horses');
         stable.label='Hagg’s stable';stable.say=['Hagg Sayed','The grey mare.'];
         stable.custom=(g,cx,cy)=>{
@@ -43,7 +93,7 @@ const GizaTransit = (() => {
         if(!camp)return;
         if(m!==camp){
             if(sflag('on_mare'))park();
-            ride=null;return;
+            stepIn=stepOut=ride=null;return;
         }
         cab.gone=!!sflag('met_rais');
         const pos=sflag('mare_post');
@@ -146,13 +196,13 @@ const GizaTransit = (() => {
         const options=stations.map((name,i)=>itinerary(x,y,i)).filter(o=>o.distance>48&&o.plan.length);
         const n=sflag('rides_shuttle')||0;
         const cruise=380*(1-.065*GizaWeather.at(x,y));
-        const choices=options.map(o=>stations[o.destination]+'  ·  '+Math.round(o.distance/96)+'s walk   /   '+Math.ceil(o.distance/cruise+o.plan.length*.2)+'s');
+        const choices=options.map(o=>stations[o.destination]+'  ·  '+Math.round(o.distance/96)+'s walk   /   '+Math.ceil(o.distance/cruise+o.plan.length*.2+.45)+'s');
         Dlg.open('Crew shuttle',stories[n%stories.length]+'\n\n“Any stop, Doctor. Crew ride free.”',i=>{
             const trip=options[i];if(!trip||!path(x,y))return;
             const board=()=>{
                 Object.assign(r,trip,{x,y,speed:0,wait:0,layover:null,remaining:trip.distance});
                 point(r.e,x,y);orient(r);
-                ride=r;Detector.on=false;Game.target=null;Game.player.x=x;Game.player.y=y;Game.player.anim=0;
+                boardStep(r);Detector.on=false;Game.target=null;Game.player.x=x;Game.player.y=y;Game.player.anim=0;
                 sflag('rides_shuttle',n+1);Sfx.ok();
 
             };
@@ -174,7 +224,9 @@ const GizaTransit = (() => {
         orient(r);
         const [u,v]=r.plan[0], left=hypot(u-r.x,v-r.y), passenger=ride===r;
         const cruise=(passenger?380:148)*(1-.065*GizaWeather.at(r.x,r.y));
-        r.speed=min(cruise,r.speed+dt*1250,Math.sqrt(80*80+2*1250*left));
+        const takeoff=boarding(r)?22:1250;
+        const limit=r.plan.length===1?28:75;
+        r.speed=min(cruise,r.speed+dt*takeoff,Math.sqrt(limit*limit+2*1250*left));
         const d=min(left,dt*r.speed);
         const x=d===left?u:r.x+Math.sign(u-r.x)*d, y=d===left?v:r.y+Math.sign(v-r.y)*d;
         if(!passenger && abs(p.x-x)<(r.vertical?18:34) && abs(p.y-y)<(r.vertical?26:12) &&
@@ -207,12 +259,13 @@ const GizaTransit = (() => {
             a.r(x-2,-24,5,6,'#b77148').r(x-3,-24,6,2,cream).px(x+1,-21,ink)
                 .r(j*17-1,-23,3,6,ink).r(j*11-2,-13,4,3,front?'#fff5ab':'#fd4c38');
         }
-        if(ride===r)g.drawImage(GizaArt.preview(Game.player.sheet,DIR.down),10,3,24,16,-13,-26,12,9);
+        if(ride===r&&(!boarding(r)||reduce||Game.set.motion===1))g.drawImage(GizaArt.preview(Game.player.sheet,DIR.down),10,3,24,16,-13,-26,12,9);
         a.vl(0,-26,8,ink).hl(-7,-13,14,ink).hl(-7,-11,14,ink).r(-4,-9,8,3,cream);
         if(!front)a.r(-3,-25,6,13,'#136174').r(-1,-24,2,10,'#388a92');
     }
     function step(dt){
         if(Game.map!==camp)return;
+        if(stepIn && ((stepIn.t+=dt)>=.43 || stepIn.r!==ride))stepIn=null;
         const p=Game.player;
         if(mounted()){
             const d=last?hypot(p.x-last[0],p.y-last[1]):0;
@@ -226,7 +279,7 @@ const GizaTransit = (() => {
             if(r===bus){roll(r,dt,p);continue;}
             const left=r.sign>0?r.b-r.x:r.x-r.a;
             const speed=(ride===r?r.v:162)*(1-.12*GizaWeather.at(r.x,r.y));
-            r.speed=min(speed,r.speed+870*dt,Math.sqrt(50*50+2*870*left));
+            r.speed=min(speed,r.speed+(boarding(r)?22:870)*dt,Math.sqrt(28*28+2*870*left));
             const x=r.x+r.sign*min(left,r.speed*dt);
             if(ride!==r&&abs(bus.y-r.y)<28&&abs(bus.x-x)<60){r.wait=.25;continue;}
             // Let a pedestrian in the lane board or finish crossing.
@@ -263,10 +316,12 @@ const GizaTransit = (() => {
     function leave(){
         const p=Game.player;
         if(mounted())park();
-        ride=null;Game.target=null;
+        const from=ride && {x:p.x,y:p.y};
+        ride=stepIn=null;Game.target=null;
         for(const [dx,dy] of [[0,16],[0,-16],[21,0],[-21,0]]){
             if(path(p.x+dx,p.y+dy)){p.x+=dx;p.y+=dy;break;}
         }
+        if(from)stepOut={from,x:p.x,y:p.y,t:Game.time};
         p.dir=DIR.up;p.frame=0;Sfx.ok();
     }
     function drive(dt,I){
@@ -319,14 +374,14 @@ const GizaTransit = (() => {
         if(!path(x,r.y)){Toast.show('Board from the roadside.');return true;}
         const sign=e.stop?(x===r.a?1:-1):r.sign;
         const end=sign>0?r.b:r.a,dest=r.names[sign>0?1:0],distance=abs(end-x);
-        const seen=sflag('rides_cart')||0, seconds=Math.ceil(distance/r.v+.35);
+        const seen=sflag('rides_cart')||0, seconds=Math.ceil(distance/r.v+.8);
         const time=Math.round(distance/96)+'s on foot. About '+seconds+'s by truck.';
         Dlg.open('Supply driver',stories[3+seen%3]+'\n\n“Going to '+dest+'. Climb in?”\n'+time,i=>{
             if(i!==0||!path(x,r.y))return;
             const board=()=>{
                 Object.assign(r,{x,sign,distance,remaining:distance,destination:end,speed:0,wait:0,layover:null});
                 point(r.e,x,r.y);r.e.light.x=24*sign;
-                sflag('rides_cart',seen+1);ride=r;Detector.on=false;
+                sflag('rides_cart',seen+1);boardStep(r);Detector.on=false;
                 Object.assign(Game.player,{x,y:r.y,dir:sign>0?DIR.right:DIR.left,anim:0,frame:0});
                 Game.target=null;Sfx.ok();
             };
@@ -350,6 +405,15 @@ const GizaTransit = (() => {
     function player(g,e,cx,cy){
         if(!e.me)return false;
         if(ride)return true;
+        if(dismounting()){
+            const {from,x,y,t}=stepOut,k=smooth((Game.time-t)/.29);
+            const dx=round(from.x+(x-from.x)*k-cx),dy=round(from.y+(y-from.y)*k-cy);
+            const dir=k>.85?DIR.up:y<from.y?DIR.up:x>from.x?DIR.right:x<from.x?DIR.left:DIR.down;
+            const img=GizaArt.preview(Game.player.sheet,dir,'walk',k*10);
+            pa(g).ell(dx,dy,7,2,'#140d2077');
+            g.drawImage(img,dx-22,dy-36-round(4*(1-k)));
+            return true;
+        }
         if(!mounted())return false;
         g.save();g.translate(round(e.x-cx),round(e.y-cy));
         horse(g,e.person.dir,true,false);
@@ -440,6 +504,7 @@ const GizaTransit = (() => {
     function vehicle(g,r){
         g.save();paintVehicle(g,r);g.restore();
         GizaMotor.street(g,r);
+        doorStep(g,r);
     }
     function draw(g,m,cx,cy){
         if(m===camp)for(const r of routes)GizaMotor.caption(g,r,cx,cy);
@@ -453,7 +518,7 @@ const GizaTransit = (() => {
             a.ell(x,-5,6,6,ink);a.ell(x,-5,3,3,'#7f7b79');a.ell(x,-5,2,2,'#424152');
             a.px(x+round(cos(r.x/5)*2),-5+round(sin(r.x/5)*2),cream);
         }
-        g.translate(0,r.wait>0?0:round(sin(r.x*.2)*.55));
+        g.translate(0,r.wait>0||reduce||Game.set.motion===1||r.speed<120?0:round(sin(r.x*.057)*.56));
         a.r(-28,-13,57,5,ink);a.r(-29,-18,58,7,paint);a.r(-29,-12,58,2,trim);a.hl(-29,-18,58,gold);
         a.poly([[5,-18],[5,-28],[18,-28],[24,-19],[29,-18],[29,-12],[5,-12]],paint);
         a.poly([[8,-26],[17,-26],[21,-20],[8,-20]],ink);
@@ -475,7 +540,7 @@ const GizaTransit = (() => {
             a.r(-29,-17,34,5,'#885232');a.hl(-29,-17,34,'#efae68');
             for(let x=-28;x<5;x+=9)a.r(x,-18,2,6,ink);
         }
-        if(ride===r){
+        if(ride===r&&(!boarding(r)||reduce||Game.set.motion===1)){
             if(bus){
                 // The passenger is visible through a sliding window.
                 a.r(-15,-27,20,10,ink);
@@ -486,7 +551,7 @@ const GizaTransit = (() => {
             a.r(-13,-16,17,4,paint);a.hl(-13,-16,17,gold);
         }
         a.hl(-29,-12,57,cream);a.r(-29,-16,3,3,'#fc5034');a.r(26,-17,4,3,'#fff7ae');a.r(24,-10,7,2,'#99918b');
-        if(!r.wait){for(let i=0;i<5;i++)a.r(-28-i*2,-4-round(sin(i+r.x/9)*2),2,2,'#ffcd7f66');}
+        if(!r.wait&&r.speed>30&&!reduce&&Game.set.motion!==1){for(let i=0;i<5;i++)a.r(-28-i*2,-4-round(sin(i+r.x/9)*2),2,2,'#ffcd7f66');}
     }
     function taxiArt(g,t){
         const a=pa(g);
@@ -507,5 +572,5 @@ const GizaTransit = (() => {
             if(t>.45)for(let k=0;k<6;k++)a.r(j*(13+k)-1,-33-k*2+round(sin(k+t*7)*2),3,2,'#ffcd7c55');
         }
     }
-    return {prepare,enter,step,draw,drive,progress,inspect,taxi,player,mounted,speed,riding:()=>!!ride,network:{nodes,links,stations,cart}};
+    return {prepare,passengerPoint,dismounting,enter,step,draw,drive,progress,inspect,taxi,player,mounted,speed,riding:()=>!!ride,network:{nodes,links,stations,cart}};
 })();

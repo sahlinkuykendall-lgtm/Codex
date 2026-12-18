@@ -47,6 +47,39 @@ function exerciseCamera() {
         check(previous === 1, 'close-up did not release');
     }
     Game.keys = {}; Game.set.motion = 0;
+    // On the same clear lane, acceleration must cover the same distance
+    // at different display rates. Release cannot keep drifting or turning.
+    const rates=[20,30,60,120];
+    for(const run of [false,true]){
+        const speed=run?168:96,ramp=run ? .13 : .09;
+        for(const hz of rates){
+            p.x=1250;p.y=1360;
+            GizaMovement.clear();
+            Game.keys={right:true,run};
+            for(let n=0;n<hz/2;n++){
+                const x=p.x;
+                Game.movePlayer(1/hz);
+                const rate=(p.x-x)*hz;
+                check(rate>=speed*.59 && rate<=speed+.0001,'bad acceleration '+hz);
+                if(!n)check(rate<speed,'no takeoff');
+            }
+            const rest=p.x;
+            check(Math.abs(p.x-1250-speed*(.5-.4*ramp/3))<.001,'travel varies with frame rate '+hz);
+            Game.keys={};Game.movePlayer(1/hz);
+            check(p.x===rest&&p.y===1360,'stop drift '+hz);
+            Game.keys={left:true};Game.movePlayer(1/hz);
+            check(p.x<rest,'input delayed '+hz);
+        }
+    }
+    Game.keys={};
+    // No early camera lead when pressing against an obstacle.
+    p.x=1250;p.y=1360;
+    Game.enter(Game.maps.ch1);
+    const barrier=Game.map;
+    World.addSolid(barrier,1256,1340,2,40);
+    for(let i=0;i<6;i++){tick({right:true,run:true});anchor();}
+    check(p.x===1250 && p.y===1360,'moved through solid');
+    Game.keys={};
     return count;
 }
 (async () => {

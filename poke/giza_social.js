@@ -130,7 +130,7 @@ const GizaSocial = (() => {
     }
     scene('night_relief',{speaker:'Adel',text:'The last basket comes up with a single stone inside. Someone has drawn two eyes on it.\n\n“Foreman,” Adel says. “He likes to supervise the last one himself.” He shows you the clean dressing. “If you get hurt out here, you come to me.”',choices:[leave('Hand the foreman back.')]});
     scene('night_dressing',{speaker:'Younes',text:'Younes puts the duplicate on the seat beside Adel. “Forty men started. Forty men get paid.” The medic waves you over. “If you get into trouble, tell Adel. He knows where I am.”',choices:[leave('Leave them to it.')]});
-    scene('night_medic',{speaker:'Adel',text:'“Six loads,” Adel says into his radio. A voice answers, “I remember.”\n\nIt takes the medic five minutes to get you back on your feet. Adel keeps watch over your bag.',choices:[choice('Thank them both. (5 min)',null,()=>{
+    scene('night_medic',{speaker:'Adel',text:'“That doctor who helped with the last six loads,” Adel says into his radio. A voice answers, “I remember.”\n\nIt takes the medic five minutes to get you back on your feet. Adel keeps watch over your bag.',choices:[choice('Thank them both. (5 min)',null,()=>{
         if(!aid(flags())) return;
         sflag('night_returned',true); clockAdvance(5); healInjury('the crew medic came to the fire');
     })]});
@@ -194,13 +194,13 @@ const GizaSocial = (() => {
                 '“It was Miriam who taught me that. The egg at the end. You think I’d have listened to her about cooking?”');
     },choices:[leave('Help her clear the dishes.')]});
     scene('night_extra',{speaker:'Dalia',text:'“All that way with an empty stomach?” She calls Younes before you can change your mind. “The doctor’s got a delivery for you.”',choices:[leave('Put the lid on tight.')]});
-    scene('night_pack',{speaker:'Dalia',text:'“Adel said you’d be walking. Take two. There’s always somebody walking farther.”',choices:[
+    scene('night_pack',{speaker:'Dalia',text:'“Here. Take two. There’s always somebody walking farther.”',choices:[
         choice('Put two dates in your bag.',null,()=>{if(!sflag('night_pack')&&trusted(flags())){sflag('night_pack',true);pocket('Dates',2);}}),
     ]});
     scene('night_school',{speaker:'Dalia',text:'“Hassan tells everybody Miriam took the chairs. She borrowed five. He took the sixth.”\n\nShe opens a folded napkin. The first menu he ever wrote, in a hand that gets smaller as it gets closer to the edge.',choices:[
         choice('Read the last word out loud. “Onions.”',null,()=>{if(!sflag('night_school')){sflag('night_school',true);skillXP('arabic',12);storyNote('Six chairs','Hassan wrote the school’s first menu. Dalia keeps it in a folded napkin.');}}),
     ]});
-    scene('night_rumour',{speaker:'Dalia',text:'“They want to know if you’re working for the people who came asking questions. That’s what they’re asking me. What do I say?”',
+    scene('night_rumour',{speaker:'Dalia',text:'“The men at the stove want to know if you work for those people who came asking questions. What do I tell them?”',
         choices:[
             choice('“Tell them I’m looking for Miriam.”',null,()=>sflag('night_answer','miriam')),
             choice('“Please leave me out of it.”',null,()=>sflag('night_answer','quiet')),

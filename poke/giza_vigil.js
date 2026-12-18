@@ -92,10 +92,10 @@ const GizaVigil=(()=>{
             f.vigil_note=f.vigil_divert=true;
             f.vigil_lantern=true;
             GizaSoundscape.cue('alarm');
-            storyNote('The broken lantern','A yellow inventory sheet blew out. DIRECTOR PRESENT. 23:45. The date is today. The two signatures are missing. Someone has lashed the lantern upright with wire.');
+            storyNote('The broken lantern','A yellow inventory sheet blew out. DIRECTOR PRESENT. 23:45. The date is Wednesday. The two signatures are missing. Someone has lashed the lantern upright with wire.');
         }else if(route==='window'||route==='inside'){
             f.vigil_window=f.vigil_note=true;
-            storyNote('At the seam','A yellow slip headed DIRECTOR PRESENT at 23:45. The woman wanted both the director and witness lines left blank. J opens my casebook.');
+            storyNote(inside?'Behind the rug':'At the seam','A yellow slip headed DIRECTOR PRESENT at 23:45. The woman wanted both the director and witness lines left blank. J opens my casebook.');
             filmStart(route);
         }
         c1aLenaLeave(false);
@@ -228,19 +228,19 @@ const GizaVigil=(()=>{
         }});
     scene('vigil_look',{speaker:'System',text:'The man holds the paper to the light. You can just make out a time in the corner.',
         choices:[{text:'Stay low.',onSelect:()=>choose(Game.map===camp?'window':'inside')}]});
-    scene('vigil_warn',{speaker:'Uncle Farouk',text:()=> (Game.talkId==='c1a_farouk'?'He turns the register towards you.':'Farouk answers in a whisper. You can hear the radio coming to life.')+
+    scene('vigil_warn',{speaker:'Uncle Farouk',text:()=> (Game.talkId==='c1a_farouk'?'He turns the register towards you.':'Farouk answers in a whisper. His radio crackles.')+
         ' “They came through at eight past. Three people, one car. I’ll write it in ink.”\n\nThe gate bell rings twice. The search party packs up. Before they drive off, Farouk sends you a picture of the entry.',
         choices:[{text:'Keep his photograph.',onSelect:()=>choose('guard')}]});
     scene('vigil_follow',{speaker:'System',text:'The man with the envelope steps outside. Across the road, to the east, a Land Cruiser blinks its lights. He checks over his shoulder.',
         choices:[{text:'Follow on foot. Give him some space.',onSelect:()=>choose('tail')},{text:'Let him go.',onSelect:()=>{sflag('vigil_declined',true);c1aLenaLeave(true);}}]});
-    scene('vigil_noise',{speaker:'System',text:'The lamp drops into the sand and goes out. Both men run to stamp out the wick. You ease the yellow sheet from under the flap.\n\nDIRECTOR PRESENT. 23:45. Neither box is signed. You slip it back and leave before they return.',
+    scene('vigil_noise',{speaker:'System',text:'The lamp hits the sand. Oil flares along the rope. As the men stamp it out, a yellow sheet slides off the desk and catches under the flap.\n\nDIRECTOR PRESENT. 23:45. Neither box is signed. You slip it back before anyone looks up.',
         choices:[{text:'Remember the time.',onSelect:()=>choose('divert')}]});
-    scene('vigil_car',{speaker:'System',text:'“Which director?” The man in the passenger seat pushes the yellow form back out through the window.\n\n“Put the new director down.”\n\nHe sets the sheet against the glass. The pen squeaks twice. You recognise the length of your own name.',
+    scene('vigil_car',{speaker:'System',text:'“Which director?” The man in the passenger seat pushes the yellow form back out through the window.\n\n“Put the new director down.”\n\nThe man outside flattens the form against the glass. The pen squeaks twice. He folds the sheet before you can read the name.',
         choices:[{text:'Make a note before the car leaves.',onSelect:()=>complete(true)}]});
     scene('vigil_near',{speaker:'System',text:'His shoes go quiet. He turns, looks at your face for a long second and buttons the envelope inside his coat. You let the car go.',
         choices:[{text:'Get clear of the road.',onSelect:()=>complete(false)}]});
-    scene('vigil_scrap',{speaker:'System',text:'A corner of yellow paper caught in a broken stitch. The carbon on the back comes off on your thumb. “23:45. DIRECTOR PRESENT.” The date is tonight’s. Was anybody here at a quarter to twelve?',
-        choices:[{text:'Keep the scrap.',onSelect:()=>{sflag('vigil_note',true);sflag('vigil_paper',true);sync();storyNote('A torn corner','A yellow inventory slip caught in the tent seam places a director here at 23:45. No name survives.');}},{text:'Leave it.'}]});
+    scene('vigil_scrap',{speaker:'System',text:'A corner of yellow paper caught in a broken stitch. The carbon on the back comes off on your thumb. “23:45. DIRECTOR PRESENT.” The date is Wednesday. Who was here at a quarter to twelve?',
+        choices:[{text:'Keep the scrap.',onSelect:()=>{sflag('vigil_note',true);sflag('vigil_paper',true);sync();storyNote('A torn corner','The scrap in the tent seam says a director was here at 23:45. No name survives.');}},{text:'Leave it.'}]});
     scene('vigil_order',{speaker:'Lena Brandt',text:'“I wonder who gave you that.” She takes back her card and folds her yellow copy into quarters. “You’ll need somebody who actually saw us here.”',
         choices:[{text:'“Farouk keeps a record.”',nextScene:'vigil_warn',onSelect:()=>{sflag('met_lena',true);sflag('vasse_named',true);}},
             {text:'Stay and demand an entry in the register.',nextScene:'c1a_lena_witnesses',when:()=>c1aHelped()||GizaRounds.trust?.()},
@@ -383,5 +383,5 @@ const GizaVigil=(()=>{
     scene('vigil_summary',{speaker:'System',
         text:'“Leave both lines blank.” The woman folds the yellow copy into the envelope. By the time the engine turns over, the light inside the tent is out.\n\n23:45. DIRECTOR PRESENT. Neither the director nor the witness signed.',
         choices:[{text:'Write it down. Check the casebook later.',onSelect:()=>GizaNight.hint('J   Casebook   ·   Left for Theories',4)}]});
-    return {prepare,enter,advance,step,draw,finish,choose,tailing,tracks,extend,departure,playing,update,film};
+    return {prepare,enter,advance,step,draw,finish,choose,tailing,tracks,extend,departure,playing,paused:()=>!!reel?.paused,update,film};
 })();

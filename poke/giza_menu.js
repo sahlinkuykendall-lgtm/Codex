@@ -22,7 +22,7 @@ const GizaMenu = (() => {
         music:'Change the volume of the music in camp, indoors and on the title screen.',
         names:'Show the name of a nearby person or object you face.',
         notices:'Show a short message when someone remembers your choice.',
-        objective:'Show the next main goal at Giza. Compact hides distant action hints. M still marks your destination.',
+        objective:'Full folds into a bearing as you walk. Press T for details. M still marks your destination.',
         motion:'Reduce camera movement and discovery animations at Giza.',
         controls:'View movement, interaction and exploration keys.'
     };
@@ -173,10 +173,73 @@ const GizaMenu = (() => {
         rect(A,x-1,y-1,size+2,size+2,gold);
         for(const u of [x-1,x+size]) for(const v of [y-1,y+size]) diamond(A,u,v,2,gleam);
     }
+    // A single spread for the Giza pause screen. The main lead gets
+    // its own page from the notebook. The clock and money remain visible.
+    function fieldPage(A,x,y,w,h,goal,info,nd) {
+        const tall=h>=198, p=Game.player, size=tall?54:43, top=size+12;
+        const xx=x+size+17, tw=w-size-21;
+        A.vgrad(x,y,w,top,'#203553','#233049');
+        const right=x+w-1, ground=y+top-2;
+        const day=Game.hour>=6 && Game.hour<18;
+        const sun=right-19,sky=y+13;
+        // Night sky, stars and the steep edge of the plateau on the ID.
+        for(let i=0;i<19;i++) {
+            const u=right-2-round(hash2(i,9)*w*.27);
+            A.px(u,y+3+round(hash2(i,11)*top*.51),'#678498');
+        }
+        A.ell(sun,sky,6,6,day?'#bb8455':'#cbb18c');
+        if(!day)A.ell(sun-3,sky-2,5,5,'#213451');
+        for(const [dist,r] of [[42,14],[18,21]]) {
+            const u=right-dist;
+            A.poly([[u-r,ground],[u,ground-r],[right,ground]],'#121e33')
+                .poly([[u-r,ground],[u,ground-r],[u+1,ground]],'#475973');
+            for(let i=1;i<r;i+=4)A.hl(u-i,ground-r+i,i,'#5c6880');
+        }
+        A.hl(x,y,w,line).hl(x,ground+1,w,line);
+        portrait(A,x+6,y+6,size);
+        write(A,bgOf(p.bg).title(p.name||'—'),xx,y+5,cream,'left',tw-22);
+        write(A,Game.placeName().replace(/^THE /,''),xx,y+19,muted,'left',tw-1);
+        write(A,money().toLocaleString('en')+' EGP',xx,y+33,gleam,'left',tw-20);
+        if(tall)write(A,sflag('injured')?'Injured':'Archaeologist',xx,y+47,sflag('injured')?red:aqua,'left',tw-42);
+        const bottom=y+h;
+        y+=top+4;
+        const half=floor((w-12)/2);
+        for(const [i,v,c,k] of [[0,nd.water,'#63c7f5','Water'],[1,nd.food,'#efa34e','Food']]) {
+            const u=x+i*(half+12);
+            write(A,k,u,y,paper);
+            write(A,round(v)+'%',u+half,y,v<=20?red:c,'right');
+            bar(A,u,y+14,half,v,v<=20?red:c);
+        }
+        y+=22;
+        if(tall){
+            write(A,'Finds '+Game.findCount(),x,y,muted);
+            write(A,'Places '+Object.keys(Game.seen).length+'/'+Game.maps.ch1.places.length,x+w,y,muted,'right');
+            y+=17;
+        }
+        const title=wrap(goal.title,w-20), detail=wrap(goal.detail,w-20);
+        const lines=title.length+detail.length;
+        const room=bottom-y, extra=info?(room>=85?35:19):0;
+        const showDetail=room-extra>=28+13*lines;
+        const height=min(room-extra,28+13*(showDetail?lines:title.length));
+        bevel(A,x,y,w,height,'#d39647','#f0daa4');
+        A.hl(x+3,y+2,w-6,'#ffedc0').hl(x+8,y+19,w-16,'#c79359');
+        diamond(A,x+11,y+11,4,brown);diamond(A,x+11,y+11,2,gold);
+        write(A,'Main goal',x+21,y+5,brown);
+        write(A,goal.bearing,x+w-9,y+5,teal,'right',w-92);
+        paragraph(A,goal.title,x+10,y+22,w-20,max(1,floor((height-22)/13)),pen);
+        if(showDetail)paragraph(A,goal.detail,x+10,y+22+title.length*13,w-20,detail.length,brown);
+        y+=height+4;
+        if(!info||bottom-y<14)return;
+        icon(A,'star',x,y);
+        write(A,'Discoveries',x+19,y+1,gleam);
+        write(A,info.found+' / '+info.total,x+w,y+1,gold,'right');
+        if(bottom-y>=28)paragraph(A,info.hint||'All discoveries logged.',x,y+16,w,floor((bottom-y-15)/13),aqua);
+    }
     function stats(A,x,y,w,h) {
         const p=Game.player, bg=bgOf(p.bg), injuries=sflag('injured');
         const nd=needs(), info=area().giza && typeof GizaSecrets!=='undefined' && GizaSecrets.progress();
         const goal=area().giza && GizaObjective.current();
+        if(goal && w>=164 && h>=163)return fieldPage(A,x,y,w,h,goal,info,nd);
         const short=h<152, big=h>=172 && w>=207 && (!goal||h>=204);
         const size=min(short?38:big?64:45,max(38,round(w*.29)));
         const b=size+17, tx=x+b, tw=w-b-3;
@@ -257,7 +320,10 @@ const GizaMenu = (() => {
             else if(i>first && i!==m.sel+1 && step>=21) A.hl(x+5,u,w-10,'#2a3854');
             icon(A,k,x+10,Y-7);
             write(A,labels[k],x+31,Y-6,on?cream:paper,'left',w-52);
-            if(k in counts) write(A,String(counts[k]),x+w-9,Y-6,on?gleam:muted,'right');
+            if(area().giza && (k==='MAP'||k==='CASEBOOK') && w>=114) {
+                bevel(A,x+w-24,Y-7,17,14,on?'#63bbae':line,on?'#103d4b':slate);
+                write(A,k==='MAP'?'M':'J',x+w-15,Y-6,on?cream:aqua,'center');
+            } else if(k in counts) write(A,String(counts[k]),x+w-9,Y-6,on?gleam:muted,'right');
             else if(on) diamond(A,x+w-11,Y,2,gleam);
         }
     }
@@ -370,7 +436,7 @@ const GizaMenu = (() => {
             if(i===m.control) cursor(A,x,pos,rw,step-1);
             else if(i%2===0) A.r(x+1,pos,rw-2,step-1,'#1b2745');
             const [command,action]=controls[i], tiny=rw<224;
-            const label=tiny?['Arrows','Shift','V','F','Space','Esc','X','M','T','P','C','Q','Door','J'][i]:command;
+            const label=tiny?['Arrows','Shift','V','F','Space','Esc','X','M','T','P','C','Q','Door','J','K'][i]:command;
             write(A,label,x+10,ty,gleam);
             write(A,action,x+rw-8,ty,paper,'right',rw-24-Txt.width(label));
         }

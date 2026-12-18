@@ -19,7 +19,7 @@ const GizaWeather = (() => {
         const R=rng('giza sound '+name);
         const length={wind:2.7,cloth:.8,motor:1.85,fire:1.4,dog:1.24,crickets:1.23,
             bird:.98,water:1.35,owl:1.6,drip:.8,rail:.32,gravel:.22,wood:.21,stone:.19,sand:.23,
-            path:.17,hoof:.23,engine:1.6};
+            path:.17,hoof:.23,engine:2};
         const buffer=ac.createBuffer(1,round(SR*length[name]),SR);
         const out=buffer.getChannelData(0);
         // Each layer has its own pitch ramp, attack and natural decay.
@@ -64,9 +64,16 @@ const GizaWeather = (() => {
             }
             rustle(.091,.112,961,548,.47,.009,4);
         }else if(name==='engine'){
-            layer(0,1.6,95,132,.58,.31,.6,'throat',18);
-            layer(.08,1.42,186,261,.14,.15,.9,'throat',24);
-            rustle(.11,1.43,487,267,.43,.16,.86,14);
+            // Two seamless seconds. The crank and harmonics complete whole
+            // cycles. Air noise is low-passed and spliced across the seam.
+            let air=0;
+            for(let i=0;i<out.length;i++){
+                const t=i/SR,phase=tau*69*t+.21*sin(tau*1.5*t)+.11*sin(tau*3*t);
+                const rpm=.83+.13*cos(tau*17*t)+.04*cos(tau*37.5*t);
+                air+=.22*(R()*2-1-air);
+                out[i]=rpm*(.44*sin(phase)+.18*sin(2*phase+.24)+.097*sin(3*phase)
+                    +.064*sin(5*phase)+.51*air*min(1,t*17,(2-t)*17));
+            }
         }else if(name==='fire'){
             rustle(0,1.4,420,271,.44,.17,1.2,7);
             for(let i=0;i<17;i++)rustle(.14+R()*1.1,.04,3250,740,R()*.62,.001,6);
@@ -116,11 +123,46 @@ const GizaWeather = (() => {
         clips.set(name,buffer);
         return buffer;
     }
+    const motors=new Map();
+    function releaseMotor(r,v){
+        motors.delete(r);
+        GizaSoundscape.fade(v.source,v.gain,Game.fade ? .19 : .09);
+    }
     function hush(machineOnly=false) {
+        if(!machineOnly)for(const [r,v] of motors)releaseMotor(r,v);
         for(const v of voices) if(!machineOnly || v.name==='motor'){
-            v.source.stop(); v.source.disconnect(); v.gain.disconnect();
-            if(v.pan)v.pan.disconnect();
             voices.delete(v);
+            GizaSoundscape.fade(v.source,v.gain,Game.fade ? .17 : .044);
+        }
+    }
+    // The sound stays attached to the vehicle at each turn and dies away
+    // at the stop. A listener inside hears a quieter engine from the cab.
+    function engines(ac,p){
+        for(const r of routes){
+            let v=motors.get(r);
+            const dx=r.x-p.x,dy=r.y-p.y,d=hypot(dx,dy),moving=r.speed>1&&r.wait<=0;
+            if(!moving||d>=326||r.e.gone){if(v)releaseMotor(r,v);continue;}
+            const cart=r.id==='cart',passenger=d<3&&GizaTransit.riding();
+            const speed=unit(r.speed/(cart?332:380));
+            const approaching=-((r.vertical?dy*r.vertical:dx*r.sign)/max(1,d));
+            const rev=.76+speed*.73+.036*approaching+.024*sin(elapsed*2.3);
+            const pitch=rev*(cart?.91:1.08);
+            const near=ramp(1-d/325);
+            const amp=Game.set.volume*near*(passenger?.022:.038)*(.7+.3*speed)*(1-.44*storm());
+            if(!v){
+                const source=ac.createBufferSource(),gain=ac.createGain(),pan=ac.createStereoPanner?.();
+                source.loop=true;source.buffer=synth(ac,'engine');
+                source.playbackRate.value=pitch;gain.gain.value=0;source.connect(gain);
+                if(pan){gain.connect(pan);pan.connect(ac.destination);}else gain.connect(ac.destination);
+                source.onended=()=>{source.disconnect();gain.disconnect();pan?.disconnect();};
+                v={source,gain,pan,next:0};motors.set(r,v);source.start();
+            }
+            const t=ac.currentTime;
+            if(t<v.next)continue;
+            v.next=t+.031;
+            v.source.playbackRate.setTargetAtTime(pitch,t,.085);
+            v.gain.gain.setTargetAtTime(amp,t,.058);
+            if(v.pan)v.pan.pan.setTargetAtTime(.93*dx/hypot(dx,88),t,.042);
         }
     }
     function ready(){
@@ -172,13 +214,16 @@ const GizaWeather = (() => {
     }
     function sound(dt,playing){
         if(!playing||!active()||!ready()){
-            if(voices.size)hush();
+            if(voices.size||motors.size)hush();
             return;
         }
         const m=Game.map,off=!!sflag('night_blackout'),p=Game.player;
         if(off && !lastMachine)hush(true);
         lastMachine=off;
-        for(const v of voices) v.gain.gain.value=v.level*Game.set.volume;
+        for(const v of voices)if(v.volume!==Game.set.volume){
+            v.volume=Game.set.volume;
+            v.gain.gain.setTargetAtTime(v.level*v.volume,v.source.context.currentTime,.023);
+        }
         const inDark=storyHour(),late=inDark<4, dawn=inDark>=4&&inDark<10;
         if((ambient-=dt)<=0){
             ambient=5+rand()*8;
@@ -191,7 +236,15 @@ const GizaWeather = (() => {
                 play(name,name==='crickets'?.013:name==='dog'?.015:.018,side,.88+.2*rand());
             }
         }
-        if(!m.outdoor)return;
+        if(!m.outdoor){
+            if(!m.dark&&(breeze-=dt)<=0){
+                const wind=outside();
+                if(wind>.08)play('wind',.022*wind,source*-.24,.61+.13*rand());
+                breeze=wind>.08?2.2+.38*rand():.3;
+            }
+            return;
+        }
+        engines(Sfx.ac,p);
         if((locality-=dt)<=0){
             let pick,amp=0,side=0;
             const consider=(name,x,y,range,volume)=>{
@@ -200,7 +253,6 @@ const GizaWeather = (() => {
                 if(v>amp){pick=name;amp=v;side=dx/(TILE*4);}
             };
             if(!off)consider('motor',65+GizaRoad.tiles,27.5,9,.05);
-            for(const r of routes)if(!r.wait)consider('engine',r.x/TILE,r.y/TILE,7,.032);
             consider('fire',16.5,30.5,8,.045);
             consider('water',8.5,16.5,8,.028);
             consider('cloth',25,22,7,.026);

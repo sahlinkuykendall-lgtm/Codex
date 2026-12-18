@@ -166,7 +166,7 @@ const GizaIntrusion=(()=>{
         if(method==='kept')pocket(order);
         if(f('access')!=='permit'&&(method==='kept'||!hasItem('Conservation wax')))set('seal',true);
         sflag('vasse_named',true);
-        storyNote('A witness to what?',(method==='photo'?'My photo of':'I kept')+' the instructions in Raouf’s press. “Leave witness blank until after inventory.”'+
+        storyNote('A witness to what?',(method==='photo'?'I photographed':'I kept')+' the instructions in Raouf’s press. “Leave witness blank until after inventory.”'+
             (f('seal')?' A torn seal and my fingerprints on the brass.':f('access')==='permit'?' Raouf countersigned my request.':' A dab of Hana’s wax closed the seal.'));
         skillXP('investigation',6);
     }
@@ -193,7 +193,7 @@ const GizaIntrusion=(()=>{
         f('copy')?'“I’m keeping the yellow pages in order. Every one of them.”':
         f('permit')?'“The blue tag on the right. You can check the yellow carbon here.”':
         f('caught')?'“Back again? If you have a reason to see that file, tell me.”':
-        '“Every field inventory has two signatures. The person in charge, then the person who watched.” He checks the press. “They sent me the instructions in a sealed envelope.”',
+        '“Two signatures on every inventory. The director and a witness. I count them before I put the file away.” He checks the press. “They sent me the instructions in a sealed envelope.”',
         get choices(){
             const c=[];
             if(live()&&f('copy')==='kept'&&!sflag('vigil_returned')&&hasItem(order))
@@ -214,7 +214,7 @@ const GizaIntrusion=(()=>{
     scene('trespass_key_tip',{speaker:clerk,text:'“Dr Lindqvist. He keeps losing things, so I tied that big blue tag to his key. If you need permission, ask the men on the payroll to vouch for you.”',choices:[leave]});
     scene('trespass_locker',{speaker:'System',text:'A row of empty hooks above an old pair of shoes. The upper vents face the records press.',
         choices:[{text:'Step inside. Listen through the vents.',when:live,onSelect:()=>hide('locker')},leave]});
-    scene('trespass_desk',{speaker:'System',text:'The visitors’ chairs hide a recess beneath the desk. From there you could watch the clerk without interrupting him.',
+    scene('trespass_desk',{speaker:'System',text:'Two chairs screen the space under the desk. Through the chair legs you can see the clerk’s shoes.',
         choices:[{text:'Get under the desk.',when:live,onSelect:()=>hide('desk')},leave]});
     scene('trespass_press',{speaker:'System',text:()=>f('withdrawn')?'A red transfer docket covers the lock. The sealed packet has gone to dispatch.':
         sflag('vigil_returned')?'The sheet is back under the spare chain. Raouf’s initials are on the tape.':
@@ -236,7 +236,7 @@ const GizaIntrusion=(()=>{
             return c.concat(leave);
         }});
     scene('trespass_cover',{speaker:'System',text:'There’s space under the desk and a vent in the coat locker. Either gives a view of his rounds. One pebble against that fan would make a racket.',choices:[leave]});
-    scene('trespass_read',{speaker:'System',text:'On Vasse stationery, under “Director’s tent”. The top sheet is gone, but the carbon still reads “Leave witness blank until after inventory.”\n\nThere’s no name. Someone expected to fill it in later.',
+    scene('trespass_read',{speaker:'System',text:'On Vasse stationery, under “Director’s tent”. The top sheet is missing. On the carbon you can still read “Leave witness blank until after inventory.”\n\nThere’s no name. Someone expected to fill it in later.',
         get choices(){
             const c=[{text:f('access')==='permit'?'Photograph it in Raouf’s presence.':hasItem('Conservation wax')?'Photograph it. Close the seal with Hana’s wax.':'Take a photograph. Leave the torn seal.',onSelect:()=>archive('photo')}];
             if(f('access')!=='permit')c.unshift({text:'Take the carbon. The missing page will show.',onSelect:()=>archive('kept')});

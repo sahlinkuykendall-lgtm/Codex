@@ -138,11 +138,15 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                 Game.keys={left:dir<0,right:dir>0,run};
                 while((b-me.x)*dir>1e-5 && frame-start<50*hz){
                     const x=me.x;tick();
-                    check(Math.abs((me.x-x)*dir-speed*dt)<1e-5&&me.y===lane&&free(),'Foot route blocked or slowed at '+me.x+','+me.y);
+                    // Include the short startup acceleration. After the first
+                    // 130 ms, every step must be at full walking/running speed.
+                    const step=(me.x-x)*dir,full=speed*dt;
+                    const ratio=(frame-start-1)*dt>=.13?1:.6;
+                    check(step>=ratio*full-1e-5&&step<=full+1e-5&&me.y===lane&&free(),'Foot route blocked or slowed at '+me.x+','+me.y);
                     check(!GizaWeather.storm(),'Benchmark interrupted by a storm');
                 }
                 Game.keys={};
-                const secs=(frame-start)*dt, expected=(east-west)/speed;
+                const secs=(frame-start)*dt, expected=(east-west)/speed+.4*(run ? .13 : .09)/3;
                 check(Math.abs(secs-expected)<=dt+.001,'Unexpected crossing time '+secs+'s');
                 return secs;
             }

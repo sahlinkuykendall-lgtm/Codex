@@ -181,8 +181,8 @@ STORY_SCRIPTS.c1a_lena = STORY_SCRIPTS.c1a_lenaman1 = STORY_SCRIPTS.c1a_lenaman2
 scene('c1a_lena_seen', {
     speaker: 'System',
     text: () => (Search.ents().some(e => Math.hypot(Game.player.x - e.x, Game.player.y - e.y) < 1.4 * TILE)
-        ? `You walk right up to them. A torch comes round into your face, and stays there.`
-        : `A torch beam swings across the sand, stops, and comes back to you.\n\n"Da," one of the men says quietly. There.`) +
+        ? `You take one step too many. A torch swings up into your face.`
+        : `A beam sweeps past your boots, stops and doubles back.\n\n"There," one of the men whispers.`) +
         `\n\nAll three torches are on you now.`,
     choices: [
         { text: 'Squint into the light.', nextScene: 'c1a_lena_confront' },
@@ -195,7 +195,7 @@ scene('c1a_lena_witnesses', {
         (sflag('payroll') === 'paid' ? `"You paid us out of your own pocket, Doctor."` :
          sflag('payroll') === 'confronted' ? `"You made Lindqvist find our wages, Doctor."` :
          `"You stood up for the man on relief, Doctor. He came and found me."`) +
-        ` He puts a thick book in your hands. "Tonight we do the accounts."\n\nThe Ministry search register. He slips a sheet of carbon under the page.\n\n"Madam, you can sign for what you came for and what you took. Or we can all wait here for the inspector."`,
+        ` He puts a thick book in your hands. "Hold that open for me."\n\nThe Ministry search register. He slips a sheet of carbon under the page.\n\n"Madam, write down what you came for and what you took. Sign here. Or we can wait for the inspector."`,
     choices: [{ text: 'Hold the page steady.', nextScene: 'c1a_lena_signature' }],
 });
 scene('c1a_lena_signature', {
@@ -215,7 +215,7 @@ scene('c1a_lena_carbon', {
 });
 function c1aSearchLog(holder) {
     c1aMetHana();
-    storyNotice('Signing that register will have consequences.');
+    storyNotice('The crew saw Brandt sign the register.');
     sflag('lena_witnesses', true); sflag('lena_log', holder);
     sflag('met_lena', true); sflag('vasse_named', true);
     rel('workmen', 5, true);

@@ -12,6 +12,19 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.72 — 2026-12-17 — (branch `chatgbt-version`) Last shift
+
+Final polish for the Giza dig camp. The existing quests, map, departure choices and save format carry over.
+
+- Walking and running ease into a stride, stop on release and turn along walls. Sneaking still covers 62 pixels per second in clear conditions. Feet, tracks and footfalls share their spacing. The courier takes full steps, and people turn to their conversation partners.
+- The walking camera stays at the player's resolved position. Door fades cover the map change. The camera leaves room for replies before they appear, follows a boarding passenger across the step and eases around corners on the public roads.
+- Lamps on vehicles throw light and shadows across the road. Wind moves tent flaps, smoke and palm shadows and wears away tyre prints and footsteps. Passing engines pan with the vehicle. Music settles under voices and during quiet moments.
+- The objective folds to one line after seven seconds in free travel. Press T for directions. Prompts, stealth and dialogue take precedence over routine notices. The pause book shows the current task with the character.
+- Revised conversations about pay, the porter, the search and the unsigned slip to match the evidence the player actually has. The last look back at camp and a personal object in the Cairo sequence reflect the final decision and the people who stood by you. The chapter summary remains scrollable.
+- Updated the movement checks for the short acceleration curve, instant stops, opposing inputs, contact with a wall and display rates from 20 to 120 Hz. Existing departures and saves retain their keys.
+
+---
+
 ## POKE-STYLE P0.71 — 2026-12-17 — (branch `chatgbt-version`) The yellow copy
 
 - Giza, Archaeologist opening. Lena’s search now ties the relief book, Miriam’s desk and the site office together. Someone marked the director present at 23:45. Farouk saw the visitors arrive at 00:08.

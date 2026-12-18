@@ -8,6 +8,9 @@ const GizaBreeze = (() => {
     let leaves, shade, foreground, reveal;
     const phase = (x, y, t) => t - x / 380 + y / 930;
     const gust = q => Math.max(0, sin(.77 * q + 2.7) * .76 + cos(1.49 * q - .8) * .29);
+    // A squall has a direction, and each wall shields some of the cloth.
+    // Sample at the exposed edge of the roof, above the sheltered doorstep.
+    const windAt = (x,y) => Game.set.motion===1?0:GizaWeather.at(x,y)*GizaWeather.direction();
 
     // Animated palm crowns. Build a sheet shared by all the trees on the
     // plateau, plus a matching shadow sheet. Each curved rib bends at its
@@ -105,8 +108,10 @@ const GizaBreeze = (() => {
     }
 
     function frame(p, t) {
-        const q = phase(p.e.x, p.e.y, t) + p.delay;
-        return p.offset + (floor(8 * q + sin(.77*q) + 2 * sin(.51*q)) & (count - 1));
+        const q = phase(p.e.x, p.e.y, t) + p.delay, wind=windAt(p.e.x,p.e.y-p.height);
+        // Draw the exact same gust pose into the shadow and the tree.
+        const bend=wind*(4+1.7*sin(q*4.2));
+        return p.offset + (floor(8 * q + sin(.77*q) + 2 * sin(.51*q)+bend) & (count - 1));
     }
     function crown(g, canvas, k, x, y) {
         g.drawImage(canvas, k % 16 * CW, floor(k / 16) * CH, CW, CH, x - 48, y - 30, CW, CH);
@@ -203,8 +208,9 @@ const GizaBreeze = (() => {
         }
     }
 
-    function festoon(a, x, y, w, q) {
-        const sag = u => 2 + round(52 * u * (1-u));
+    function festoon(a, x, y, w, q, wind) {
+        const load=Math.abs(wind), lift=load*(9+3*sin(3.6*q));
+        const sag = u => 2 + round((52-lift) * u * (1-u));
         for (let i=1; i<=w; i++) {
             const v = y+sag(i/w);
             a.vl(x+i, v, 2, ink).px(x+i, v, '#ad6940');
@@ -213,17 +219,17 @@ const GizaBreeze = (() => {
         for (let i=1; i<12; i++) {
             const u = x + round(i*w/12), v = y+sag(i/12);
             if (i%2) {
-                const d = q - i * .048, col = cloth[(i>>1)%3];
-                const flutter = sin(d*4.3);
-                const tip = u + round(2 + flutter*3 + 5*gust(d));
-                const end = v + round(13 - gust(d)*3 + cos(d*4));
+                const d = q - i * .048 * (wind<-.2?-1:1), col = cloth[(i>>1)%3];
+                const flutter = sin(d*4.3)+load*.5*sin(d*8.2);
+                const tip = u + round((2+5*gust(d))*(1-load)+flutter*3+wind*12);
+                const end = v + round(13 - gust(d)*3 + cos(d*4)-5*load);
                 a.poly([[u-5,v+1],[u+5,v+1],[tip,end]], ink)
                     .poly([[u-4,v+1],[u+4,v+1],[tip,end-2]], col)
                     .line(u-4,v+2,tip,end-2,flutter > .1 ? gold : '#87384a')
                     .hl(u-3,v+2,6,ivory).px(u,v+5,ivory);
             } else {
                 const n = i===6?3:2, h = i===6?10:6;
-                const sx = u+round(sin(q*3.5-i*.4)*1.1);
+                const sx = u+round(sin(q*3.5-i*.4)*1.1+wind*3);
                 a.line(u,v,sx,v+4,ink).r(sx-n-1,v+3,n*2+3,h+2,ink)
                  .r(sx-n,v+4,n*2+1,h,'#ff8e22').r(sx-n+1,v+4,n*2-1,h-1,'#ffdc64')
                  .vl(sx,v+4,h-2,'#fffce0').hl(sx-n,v+3,2*n+1,gold);
@@ -251,17 +257,18 @@ const GizaBreeze = (() => {
             for (let i=0; i<3; i++) {
                 const xx = l + i*s;
                 const f = sin(3.6*d + .7*i);
-                const tx = xx + round(1 + 2*f + gust(q)*2), ty = hem + 6 + round(1-f);
+                const tx = xx + round(1 + 2*f + gust(q)*2 + 6*wind), ty = hem + 6 + round(1-f-2*Math.abs(wind));
                 a.line(xx,hem,tx,ty,'#7f2d39').px(tx,ty,gold);
             }
         }
-        if (!mess) curtains(a,x,y,q);
+        if (!mess) curtains(a,x,y,q,wind);
     }
 
-    function curtains(a, x, y, q) {
+    function curtains(a, x, y, q, wind) {
         for (const s of [-1,1]) {
             const f = x + 14*s;
-            const z = round(2.8 * sin(3*q-s*.4) + 4 * gust(q));
+            const drag = wind*(6+2*sin(5*q+s*.25));
+            const z = round(2.8 * sin(3*q-s*.4) + 4 * gust(q)*(1-Math.abs(wind))+drag);
             const b = y - 3 - Math.abs(z >> 1);
             a.poly([[f-2,y-13],[f+2,y-13],[f+6+z,b],[f-5+z,b]], '#853049')
              .poly([[f,y-13],[f+1,y-13],[f+4+z,b-1],[f-3+z,b-1]], '#e5583d')
@@ -536,7 +543,7 @@ const GizaBreeze = (() => {
     }
     function drawProp(g,e,cx,cy,t,p) {
         const a = pa(g), x = round(e.x-cx), y = round(e.y-cy);
-        const wind=Game.set.motion===1?0:GizaWeather.at(e.x,e.y)*GizaWeather.direction();
+        const wind=windAt(e.x+e.w*.5,e.y);
         const q = phase(e.x,e.y,t)+wind*1.2, sp = e.spr;
         if (p.kind==='tree') {
             g.drawImage(p.trunk, x-48, y-95);
@@ -548,7 +555,7 @@ const GizaBreeze = (() => {
                 a.line(x+3,y-17,dx,dy,'#b42031').line(x+3,y-18,dx,dy-1,'#ed4c37').px(dx,dy,gold);
             }
         } else if (p.kind==='festoon') {
-            festoon(a,x,y+sp.oy,sp.c.width-2,q);
+            festoon(a,x,y+sp.oy,sp.c.width-2,q,wind);
         } else {
             const c = sp.frames ? sp.frames[floor(t * sp.fps) % sp.frames.length] : sp.c;
             g.drawImage(p.cloth || c,x+sp.ox,y+sp.oy);
@@ -563,7 +570,7 @@ const GizaBreeze = (() => {
                 roof(a,x+e.w/2,y+e.d-1,q,e.w,e.id==='c1m_mess',wind);
             } else if (p.kind==='bell') {
                 flag(a,x+e.w/2+1,y-5,q,false);
-                curtains(a,x+e.w/2,y+92,q);
+                curtains(a,x+e.w/2,y+92,q,wind);
             } else if (p.kind==='ministry') {
                 flag(a,x+10,y-71,q,true);
             } else if (p.kind==='shrine') {
@@ -572,18 +579,18 @@ const GizaBreeze = (() => {
         }
     }
 
-    function column(a, x, y, h, t, q) {
+    function column(a, x, y, h, t, q, wind) {
         // Braid small rolls of smoke. Their centres travel with the wind,
         // widening and cooling as they leave the coals. Tea throws fine steam.
-        const fire = h > 40, drag = fire ? 32 : 8;
+        const fire = h > 40, drag = fire ? 32 : 8, force=Math.abs(wind);
         const n = fire ? 22 : 8;
         for (let i=0; i<n; i++) {
             const r = (t * (fire ? .41 : .78) + i / n) % 1;
             const swing = sin(r*8 + q*2.1) * 5 + sin(r*18-q*2.7)*2;
-            const dx = r * r * drag * (.65 + gust(q-r)) + swing * (r+.18);
-            const u = x + round(dx), v = y - round(h * r);
+            const dx = r*r*drag*(.65+gust(q-r))*(1-force)+wind*h*r*1.45+swing*(r+.18);
+            const u = x + round(dx), v = y - round(h * r*(1-.68*force*r));
             const rx = fire ? 2 + floor(r*9) : 1 + floor(r*2);
-            a.g.globalAlpha = (.5 - .5 * cos(2*PI*r)) * (fire ? .093 : .35);
+            a.g.globalAlpha = (.5 - .5 * cos(2*PI*r)) * (fire ? .11 : .35)*(1-force*r*.68);
             a.ell(u,v,rx,round(rx*.65),fire && r>.35 ? '#b2a5ac' : '#fff3d6');
             if (fire) {
                 a.g.globalAlpha *= .85;
@@ -600,8 +607,10 @@ const GizaBreeze = (() => {
             for (let j = floor((cy-115)/100); j<=(cy+h+20)/100; j++) {
                 const seed = hash2(i+43,j+9);
                 const x = round(i*320 + u + seed*225), y = round(j*100 + hash2(j,i)*80 + sin(t+seed)*8);
-                const q = phase(x,y,t), power = gust(q);
-                if (power<.18 || x<cx-105 || x>cx+w+58 || y<cy-30 || y>cy+h+30) continue;
+                if (x<cx-105 || x>cx+w+58 || y<cy-30 || y>cy+h+30) continue;
+                // The storm front carries its own field of directional grains.
+                const q=phase(x,y,t), power=gust(q)*Math.max(0,1-GizaWeather.at(x,y)*2);
+                if (power<.18) continue;
                 const type = m.camp.get(floor(x/TILE),floor(y/TILE));
                 if (type!==T.SAND && type!==T.PATH && type!==T.GRAVEL && type!==T.YARD) continue;
                 for (let k=0; k<6; k++) {
@@ -626,15 +635,15 @@ const GizaBreeze = (() => {
         g.save();
         sand(a,m,cx,cy,w,h,t);
         for (const [x,y,n] of site.smoke) {
-            if (x+80<cx || x-32>cx+w || y+10<cy || y-n>cy+h) continue;
-            column(a,x-cx,y-cy,n,t,phase(x,y,t));
+            if (x+106<cx || x-106>cx+w || y+10<cy || y-n>cy+h) continue;
+            column(a,x-cx,y-cy,n,t,phase(x,y,t),windAt(x,y));
         }
         if (Game.hour>=18 || Game.hour<6) for (const [x,y] of site.lamps) {
             if (x+25<cx || x-25>cx+w || y+18<cy || y-18>cy+h) continue;
             const q = t * 2.8 + x - y, span = Math.abs(sin(3.9*q))>.59 ? 1 : 0;
             const u = round(x-cx + sin(q)*14 + sin(q*2.4)*4);
             const v = round(y-cy - 6 + cos(q*1.85)*9 + sin(q*4)*2);
-            g.globalAlpha = .9;
+            g.globalAlpha = .9*Math.max(0,1-2*GizaWeather.at(x,y));
             a.px(u-span,v,ivory).px(u+span,v,ivory).px(u,v+1,'#c88b54');
         }
         g.restore();

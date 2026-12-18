@@ -95,35 +95,60 @@ const GizaArt = (() => {
     // Keep presentation-only state out of saves and action targeting. Sample
     // the distance actually covered after collision resolution, including a
     // slide along one axis, so a blocked character doesn't jog on the spot.
-    const motion = new WeakMap();
+    const motion = new WeakMap(), steps = new WeakMap();
+    const systemReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = () => systemReduced || Game.set.motion === 1;
     const actorWidth = 44, actorHeight = 40, sole = 36;
     let walk, inspecting, partner;
     function stride(dx, dy, dt) {
         const d = Math.hypot(dx, dy);
         partner = null; inspecting = null;
         if (!(d > 0) || !dt || d > 20) {
-            if (walk) walk.moving = false;
+            if (walk && walk.moving) {
+                walk.moving = false;
+                walk.stop = Game.time;
+            }
             return;
         }
         const run = d / dt > 122;
-        const cycle = (walk && walk.moving && walk.map === Game.map ? walk.cycle : 0) + d / (run ? 59 : 45);
+        // The sound and sand tracks plant a foot after 9 px and every
+        // 26 px thereafter. Both feet pass through neutral on a speed change.
+        const cycle = (walk && walk.moving && walk.map === Game.map ? walk.cycle : 4/52) + d/52;
         walk = { map: Game.map, moving: true, run, cycle: cycle % 1, t: Game.time,
             sx: Math.sign(dx), sy: Math.sign(dy), facing: Game.player.dir };
     }
     function examine(e) {
         walk = null;
-        partner = e.person ? e : null;
+        partner = e.person ? { who:e, map:Game.map, start:Game.time } : null;
         inspecting = !e.person && !e.noLook ? { map: Game.map, t: Game.time, low: !!(e.pickup || e.spr && e.spr.flat) } : null;
     }
     function makeActor(e) {
-        let look = e.me ? e.person.sheet.look || lookFromChoices(Game.player.choices, Game.player.gender)
-            : e.label === 'Rais Abdallah' ? LOOKS.rais : LOOKS[CAST[e.id]];
+        // Relief crews exchange uniforms at a handover. The sheet travels
+        // with its owner, even when another guard has taken the post.
+        let look = e.person.sheet.look || (e.me ? lookFromChoices(Game.player.choices, Game.player.gender)
+            : e.label === 'Rais Abdallah' ? LOOKS.rais : LOOKS[CAST[e.id]]);
         if (!look && e.id === 'c1a_watcher') look = WATCHER_LOOK;
         if (!look && e.label === 'Workman') {
             const index = Game.map.people.filter(q => q.label === 'Workman').indexOf(e);
             look = LOOKS['worker' + (index + 1)];
         }
         return { look: look || {}, timeOffset: e.me ? 1.3 : hash2(round(e.x), round(e.y)) * 9.2, frames: new Map() };
+    }
+
+    // The courier, clerks and patrols use different scheduling clocks.
+    // Follow the ground they cover, once per position even when both a
+    // projected shadow and the body are painted during the same frame.
+    function pace(e, carry) {
+        let sample = steps.get(e);
+        const d = sample && Math.hypot(e.x - sample.x, e.y - sample.y);
+        if (!sample || d > 22 || sample.map !== Game.map) {
+            sample = {x:e.x, y:e.y, phase:0, map:Game.map};
+            steps.set(e, sample);
+        } else if (d) {
+            sample.phase = (sample.phase + d / (carry ? 24 : 30)) % 1;
+            sample.x=e.x; sample.y=e.y;
+        }
+        return sample.phase;
     }
 
     function actorFrame(e) {
@@ -134,11 +159,14 @@ const GizaArt = (() => {
             const pose = GizaActions.frame(e, actor.look, costume);
             if (pose) return pose;
         }
-        const time = t + actor.timeOffset;
+        const time = t + actor.timeOffset, still = reduced();
+        const other = Dlg.active && (partner?.map === Game.map ? partner.who : Game.arrivalRais);
+        const paired = other && !other.gone && (e.me || e === other) &&
+            Math.hypot(other.x - Game.player.x, other.y - Game.player.y) < 86;
         const dig = e.me && Detector.dig;
         const lamp = !!(e.light && (e.label === 'Rais Abdallah' || e.id === 'c1p_oldwoman'));
         let sx = [0,-1,1,0][p.dir], sy = [1,0,0,-1][p.dir];
-        let action = 'idle', fr = 0;
+        let action = 'idle', fr = 0, settle = 0;
         const local = walk && walk.map === Game.map && walk.facing === p.dir;
         if (dig) {
             sx = Math.sign(dig.s.x - e.x) || sx || 1;
@@ -150,30 +178,56 @@ const GizaArt = (() => {
             const age = t - inspecting.t;
             action = inspecting.low ? 'kneel' : 'look';
             fr = age < 0.18 ? 0 : age < 0.34 ? 1 : 2 + (sin(time * 3.6) > 0.7 ? 1 : 0);
-        } else if (e.me && local && !Dlg.active && !Game.fade) {
-            sx = walk.sx; sy = walk.sy;
-            if (walk.moving && t - walk.t < 0.09) {
-                action = walk.run ? 'run' : 'walk';
-                fr = floor(walk.cycle * 12);
+        } else if (paired || !e.me && Dlg.active && Dlg.speaker && e.label === Dlg.speaker &&
+            Math.hypot(e.x - Game.player.x, e.y - Game.player.y) < 86) {
+            // Only the painted pose turns. The actual facing still selects
+            // the same target as soon as the conversation closes.
+            if (paired && (still || !e.me || t - (partner?.start || 0) > .06)) {
+                const dx = other.x - Game.player.x, dy = other.y - Game.player.y;
+                const side = e.me ? 1 : -1;
+                if (Math.abs(dx) + Math.abs(dy) > 1) {
+                    sx = Math.abs(dx) > Math.abs(dy)*.44 ? side * Math.sign(dx) : 0;
+                    sy = Math.abs(dy) > Math.abs(dx)*.44 ? side * Math.sign(dy) : 0;
+                }
             }
-        } else if (!e.me && p.action && !(Dlg.active && (e === partner || e.label === Dlg.speaker))) {
-            action = p.action;
+            const speaking = !!Dlg.speaker && (e.me ? Dlg.speaker === Game.player.name : Dlg.speaker !== Game.player.name);
+            const live = Dlg.shown < Dlg.len();
+            if (!still && speaking && live) {
+                action = 'talk';
+                const beat = floor(Dlg.t * 7) % 14;
+                fr = beat < 6 ? beat+1 : 0;
+            } else if (!still && !speaking && Dlg.t > .42 && Dlg.t < .64) {
+                action = 'listen';
+            }
+        } else if (e.me && !Dlg.active && !Game.fade) {
+            const quiet = GizaNight.quiet();
+            if (quiet) action = 'low';
+            if (local) {
+                // The trailing foot comes to rest over three short poses.
+                // Neither the collision centre nor the lens drifts on release.
+                if (!walk.moving && !still && t-walk.stop < .108)
+                    settle = 1 + floor((t-walk.stop)/.036);
+                if (walk.moving && t - walk.t < .09 || settle) {
+                    sx = walk.sx; sy = walk.sy;
+                    action = quiet ? 'sneak' : walk.run ? 'run' : 'walk';
+                    fr = still ? floor(walk.cycle*6)*2 : floor(walk.cycle*24)/2;
+                }
+            }
+        } else if (!e.me) {
+            action = p.action || (e.walkTo || !Dlg.active && (e.wander?.v || p.stepping) ? 'walk' : 'idle');
             fr = p.pose || 0;
-        } else if (!e.me && (e.walkTo || (!Dlg.active && (e.wander?.v || e.lenaEvent && p.stepping)))) {
-            action = 'walk';
-            fr = floor((p.anim || 0) * 3) % 12;
-        } else if (!e.me && Dlg.active && Dlg.speaker &&
-            (e === partner || e === Game.arrivalRais || e.label === Dlg.speaker) &&
-            Math.hypot(e.x - Game.player.x, e.y - Game.player.y) < 100) {
-            action = 'talk';
-            if (Dlg.shown < Dlg.len()) fr = 1 + (floor(time * 6) % 6);
+            if (action === 'walk' || action === 'carry' && fr) {
+                const cycle = pace(e, action === 'carry');
+                fr = still ? floor(cycle*6)*2 : floor(cycle*24)/2;
+                if (action === 'carry' && !fr) fr = 12;
+            } else if (still && action === 'talk') fr = 0;
         }
-        const blink = !['run','walk'].includes(action) && time % 4.2 < 0.13;
-        const breath = action === 'idle' || action === 'talk' ? (sin(time * 2.15) > 0.45 ? 1 : 0) : 0;
-        const key = [sx, sy, action, fr, +blink, +lamp, breath].join('/');
+        const blink = !still && !['run','walk','sneak'].includes(action) && time % 4.2 < .13;
+        const breath = !still && (action === 'idle' || action === 'talk') && sin(time*1.96)>.52 ? 1 : 0;
+        const key = [sx, sy, action, fr, +blink, +lamp, breath, settle].join('/');
         let frame = actor.frames.get(key);
         if (!frame) {
-            frame = dressPose(e, actor.look, sx, sy, action, fr, blink, lamp, breath);
+            frame = dressPose(e, actor.look, sx, sy, action, fr, blink, lamp, breath, settle);
             if (actor.frames.size >= 220) actor.frames.delete(actor.frames.keys().next().value);
             actor.frames.set(key, frame);
         }
@@ -191,7 +245,7 @@ const GizaArt = (() => {
         const sx = [0,-1,1,0][dir], sy = [1,0,0,-1][dir];
         const breath = action === 'idle' && frame >= 6 ? 1 : 0;
         const fr = action === 'idle' ? 0 : Math.floor(frame) % 12;
-        const key = [sx, sy, action, fr, +blink, 0, breath].join('/');
+        const key = [sx, sy, action, fr, +blink, 0, breath, 0].join('/');
         if (!actor.frames.has(key)) actor.frames.set(key,
             dressPose({person:{sheet}}, actor.look, sx, sy, action, fr, blink, false, breath));
         return actor.frames.get(key);
@@ -199,10 +253,12 @@ const GizaArt = (() => {
 
     // Each pose is drawn in its own local coordinates. The feet touch y=30.
     // The torso turns independently of the head for a three-quarter pose.
-    function dressPose(e, L, sx, sy, action, fr, blink, lamp, breath) {
+    function dressPose(e, L, sx, sy, action, fr, blink, lamp, breath, settle=0) {
         const [c, g] = mk(actorWidth, actorHeight), a = pa(g);
         g.translate(actorWidth / 2 - 16, sole - 30);
-        const carry = action === 'carry', run = action === 'run', moving = run || action === 'walk' || carry && fr > 0;
+        const stealth = action === 'sneak' || action === 'low';
+        const carry = action === 'carry', run = action === 'run';
+        const moving = run || action === 'walk' || action === 'sneak' || carry && fr > 0;
         const side = !sy, diagonal = sx && sy;
         const talk = action === 'talk' && fr > 0, dig = action === 'dig';
         const inspect = action === 'look' || action === 'kneel';
@@ -213,13 +269,15 @@ const GizaArt = (() => {
         const robe = ['robe','kaftan','kalasiris'].includes(top);
         const skirt = ['kilt','pleat','skirt','wrap'].includes(L.botKind);
         const w = (side ? 4 : 5) + (L.wide ? 1 : L.slim && !side ? -1 : 0);
-        const phase = fr * Math.PI / 6, swing = moving ? sin(phase) : 0;
+        const weight = 1 - settle * .25;
+        const phase = fr * Math.PI / 6, swing = moving ? sin(phase)*weight : 0;
         const lift = moving ? Math.abs(swing) : 0;
         const scoop = dig && fr >= 0 ? [4,3,2,0,-2,-3,-1,2][fr] : 0;
         const crouch = dig ? (fr < 0 ? 3 : 5) : action === 'kneel' ? Math.min(fr * 3, 5) : 0;
         const height = L.tall && !crouch ? 2 : 0;
-        const bob = crouch + (dig && scoop > 2 ? 1 : 0) - round(lift * (run ? 2 : 1)) - breath - height;
-        const slide = sx * (run ? 2 : dig || inspect ? 2 : moving ? 1 : 0);
+        const bob = crouch + (stealth ? 3 : dig && scoop > 2 ? 1 : 0)
+            - round(lift * (run ? 2 : stealth ? .46 : 1)) - breath - height;
+        const slide = sx * (stealth ? 3 : dig || inspect ? 2 : moving ? round((run ? 2 : 1)*weight) : 0);
         const chest = 16 + slide, shoulder = 17 + bob + kid;
         const hip = 24 + Math.min(bob, 3) + kid, near = sx > 0 ? -1 : 1;
         const src = costume(e.person.sheet.frames[dir][0], L, dir, blink);
@@ -231,14 +289,21 @@ const GizaArt = (() => {
         }
         function leg(s) {
             const front = s === near, reach = s * swing;
-            const flex = moving ? Math.max(0, cos(phase) * s) : 0;
+            const flex = moving ? Math.max(0, cos(phase) * s)*weight : 0;
             const hipX = 16 + (side ? 0 : s * (diagonal ? 1 : 2));
             const span = (run ? 6 : 4) * (diagonal ? 0.82 : 1);
             let footX = 16 + round((side ? 0 : diagonal ? 1.6 : 2.5) * s + sx * reach * span);
             let footY = 29 + round(sy * reach * 1.6 - flex * (run ? 3 : 2) - (run ? lift : 0));
             let kneeX = round((hipX + footX) / 2 + sx * flex * (run ? 4 : 2));
             let kneeY = round((hip + footY) / 2) - round(flex * (run ? 2 : 1));
-            if (crouch) {
+            if (stealth) {
+                // Lower the pelvis by bending the knees, and let the rear
+                // toe clear the sand without raising the shoulders.
+                footX = 16 + round(s*(side ? 1 : 3) + sx*reach*5);
+                footY = 29 + round(sy*reach - flex*1.5);
+                kneeX = 16 + round(sx*(3+flex*2+reach*2)+(side ? 0 : s*4));
+                kneeY = 27 - round(flex*2);
+            } else if (crouch) {
                 footX = 16 + sx * (front ? -5 : 6); footY = 29;
                 kneeX = 16 + sx * (front ? 0 : 5);
                 kneeY = front ? 29 : 25;
@@ -280,12 +345,22 @@ const GizaArt = (() => {
             let hx = x - round(sx*s*swing*back), hy = shoulder + 6 - round(lift * (run ? 3 : 1));
             if (run) { ex -= sx*2; hx += sx*2; hy -= round(swing*s*-1.5); }
             if (!sx && moving) { ex += s; hx += s; hy += round(s*swing*(run ? 2 : 1)); }
+            if (stealth) {
+                const reach = -s*swing;
+                ex = chest + (sx ? sx*round(-1+reach*3) : s*(w+2));
+                ey = shoulder + 3 - round(reach);
+                hx = chest + (sx ? sx*round(3+reach*5) : s*(w+3));
+                hy = shoulder + 4 - round(reach*3) - (outside ? 1 : 0);
+            }
             if (lamp && s === 1) { ex=22; ey=21+bob; hx=25; hy=17+bob; }
             if (carry && !(lamp && s === 1)) {
                 ex = chest + (sx || s) * 3; ey = shoulder + 4;
                 hx = 16 + (sx ? sx * 6 : s * 5); hy = 20;
             }
-            if (up) { ex += 2*s; ey -= 1; hx = ex + s*up; hy = ey+3-2*up; }
+            if (up) {
+                const gesture = side && !lamp ? sx : s;
+                ex += gesture*2; ey -= 1; hx = ex + gesture*(up+1); hy = ey+3-2*up;
+            }
             if (raised) {
                 ex = chest + sx*3; ey = shoulder+4;
                 hx = chest + sx*(5+fr); hy = shoulder+5-Math.min(7, fr*3);
@@ -354,12 +429,12 @@ const GizaArt = (() => {
         }
         // A suspended bag trails the torso by a quarter beat.
         if (L.acc === 'satchel') {
-            const x = chest + (sx > 0 ? -7 : 1) - round(sx * lift), y = 20 + bob + round(swing);
+            const x = chest + (sx > 0 ? -7 : 1) - round(sx * lift), y = 20 + bob + round(swing) - (stealth ? 3 : 0);
             a.r(x,y,7,6,ink).r(x+1,y+1,5,4,'#994524').r(x+1,y+1,5,2,'#db7b39');
             a.hl(x+1,y+1,4,'#f9b665').r(x+3,y+2,1,2,cream);
         }
         if (L.acc === 'journal') {
-            const x = chest + (sx < 0 ? 2 : -7), y = 20 + bob + round(swing);
+            const x = chest + (sx < 0 ? 2 : -7), y = 20 + bob + round(swing) - (stealth ? 3 : 0);
             a.r(x,y,6,7,ink).r(x+1,y+1,4,5,'#a42c3f').hl(x+1,y+1,4,cream);
             a.vl(x+4,y+2,4,'#f6bb65').px(x+2,y+4,brass);
         }
@@ -367,8 +442,8 @@ const GizaArt = (() => {
             const x = chest + sx*4;
             a.r(x-1,ty+3,3,4,ink).vl(x,ty+1,2,ink).hl(x-1,ty+4,2,'#98eee4');
         }
-        const nod = (talk && fr === 3 ? 1 : 0) + (dig && scoop > 0 ? 1 : 0);
-        const x = chest + sx*(run || dig || diagonal ? 1 : 0), y = bob + nod;
+        const nod = (talk && fr === 3 || action === 'listen' ? 1 : 0) + (dig && scoop > 0 ? 1 : 0);
+        const x = chest + sx*((run && settle < 2) || stealth || dig || diagonal ? 1 : 0), y = bob + nod;
         g.drawImage(src,0,0,32,17+kid,x-16,y,32,17+kid);
         if (sy < 0 && ['long','waves','braids','pony','bob','cleo','locs'].includes(L.hairStyle) &&
             !(L.eyeCol && ['turban','hijab','keffiyeh','nemes'].includes(L.head))) {
@@ -407,13 +482,7 @@ const GizaArt = (() => {
     }
     function person(g, e, cx, cy) {
         const frame = actorFrame(e), x = round(e.x - cx) - actorWidth/2, y = round(e.y - cy) - sole;
-        if (e.me && GizaNight.quiet() && !GizaActions.crawling()) {
-            // Bend at the knees and lean into the step. Keep the feet and camera anchored.
-            const dx = e.person.dir === DIR.left ? -2 : e.person.dir === DIR.right ? 2 : 0;
-            g.drawImage(frame, 0, 0, actorWidth, 22, x+dx, y+4, actorWidth, 22);
-            g.drawImage(frame, 0, 22, actorWidth, 9, x+Math.sign(dx), y+26, actorWidth, 5);
-            g.drawImage(frame, 0, 31, actorWidth, 9, x, y+31, actorWidth, 9);
-        } else g.drawImage(frame, x, y);
+        g.drawImage(frame, x, y);
     }
 
     // Cast the actual silhouette onto the ground, so trunks, foliage and
@@ -435,7 +504,7 @@ const GizaArt = (() => {
         const length = m.outdoor ? 0.42 + lowSun * 0.57 : 0.17;
         for (const e of vis) {
             // The mounted rider and the shuttle cast their own ground contact.
-            if (e.me && (GizaTransit.riding() || GizaTransit.mounted())) continue;
+            if (e.me && (GizaTransit.riding() || GizaTransit.mounted() || GizaTransit.dismounting())) continue;
             const sp = e.spr;
             if (!e.person && (!sp || e.custom || sp.flat || sp.noShadow || sp.thin)) continue;
             const c = e.person ? actorFrame(e) : sp.c;
@@ -540,6 +609,7 @@ const GizaArt = (() => {
             tg.fillStyle = 'rgb(' + ambient.join(',') + ')'; tg.fillRect(0, 0, w, h);
             tg.globalCompositeOperation = 'lighter';
             if (amount > 0) {
+                if (m.outdoor) GizaAtmosphere.headlights?.(tg, m, cx, cy, amount, pool);
                 if (!m.outdoor) GizaInteriors.fill(tg,m,cx,cy,L,pool,outage);
                 // Reflected moonlight at the spring catches the papyrus and
                 // the sides of the limestone bank without tinting the whole map.

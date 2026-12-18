@@ -212,8 +212,8 @@ const GizaRounds=(()=>{
             .poly([[x-3,y+17],[x+3,y+17],[x,y+21]],col);
         Txt.draw(g,v.line,l+7,y+3,{col:cream});
     }
-    const timeLine='The relief crew’s envelope places the director at Miriam’s tent at 23:45. The box was ticked in advance. No witness has signed.';
-    const directions=' Heba meets the relief guard at the west end of the mess from 00:25 to 01:18.';
+    const timeLine='Miriam’s tent, 23:45. The box for DIRECTOR PRESENT is already ticked. The witness line is empty.';
+    const directions=' Heba and Fikri plan to meet at the west table in the mess at 00:25.';
     function read(){
         if(f().rounds_stamp)return;
         sflag('rounds_stamp',true);
@@ -226,7 +226,7 @@ const GizaRounds=(()=>{
         const safe=how==='shield';
         rel('workmen',safe?3:-3,true);
         storyNote('The yellow envelope',timeLine+(safe?' I kept Fikri’s name out of my notes.'+directions:
-            ' I put his name on the shift board. They’ve pulled him off the meal run after midnight.'));
+            ' I put his name on the shift board. He’ll walk the kitchen patrol alone after midnight.'));
     }
     function chit(){
         if(f().rounds_copy)return;
@@ -269,7 +269,7 @@ const GizaRounds=(()=>{
         if(a.ch1_complete)return 'Their watch is over.';
         if(closed())return i?'“My name’s been up on that board for everyone to read. My son brings the bread here, Doctor.”':
             '“The supervisor has him on patrol alone after midnight. You put him on that board. Find someone with a record of their own if you want to take him off.”';
-        if(a.rounds_repair)return i?'“I made my boy read your correction. He even did your voice.”':'“He read your correction twice. The second time out loud, so the whole shift could hear.”';
+        if(a.rounds_repair)return i?'“When my boy comes with the bread, I’ll have him read that out loud.”':'“The correction’s right over his name. His boy will see it when he brings the bread.”';
         if(a.rounds_result)return a.rounds_result==='seal'?'“Same time on both papers. You can tell that much without a name.”':
             '“Wait till they find that line through their beautiful little box.”';
         if(i&&job==='meal'&&a.rounds_copy)return '“Don’t let the soup soak through that chit. The blue comes off.”';
@@ -277,14 +277,14 @@ const GizaRounds=(()=>{
             '“It’s the same lentils, only cheaper if you wait until quarter to twelve. Watch her stamp the chit.”';
         if(meeting()&&job==='meet'){
             const line=a.slip_filed==='public'?'“Hana’s objection is up on the board. We can put something beside it.”':
-                a.slip_filed==='quiet'?'“Hana kept the first piece safe. Here’s another.”':
-                a.vigil_note?'“You saw the yellow slip? Look at the minute they chose.”':'“Dalia stamps every bowl.”';
+                a.slip_filed==='quiet'?'“You’ve got something in writing? Keep it safe. Here’s another.”':
+                a.lena_log?'“They made an entry in the search register? Compare the times.”':a.vigil_note?'“You saw the yellow slip? Look at the minute they chose.”':'“Dalia stamps every bowl.”';
             if(!canKeep())return 'Heba shows you the folded edge of a blue carbon. “He was here at supper at 23:45. I’ll correct that box in the relief book if you say so. The chit stays with us.”';
             if(a.rounds_copy)return 'Heba holds out a pen. “You already have the meal chit. Will you fold his name under or shall I strike that box out of the relief book?”';
             return line+'\n\nHeba unfolds a blue carbon in her lap. “Fikri was standing right here at 23:45 with a spoon in his hand. Shall I put a line through that box, or will you take this?”';
         }
         if(job==='linen')return i?'“She said I could take the east bunk if I brought my own sheets.”':'“Fold it lengthwise first. It’ll fit under the pillow.” She counts the bundles under her breath.';
-        if(late())return '“The envelope went back with the runner. They’ll tuck it in a file and that’ll be that.”';
+        if(late())return '“The runner took the envelope. They’ll file it away before breakfast.”';
         if(job==='walk')return i?'“Let me get off my feet, then we’ll talk.”':'“Catch me on my next round. Our book’s on the little lamp stand by the shift board.”';
         if(job==='watch'&&early())return '“I take this side as far as the stove. The relief book’s on the little stand west of here. I’ll be back there by ten.”';
         if(!early())return '“If you need us, west end of the mess, twenty-five past midnight. Come before the late sitting.”';
@@ -320,7 +320,7 @@ const GizaRounds=(()=>{
         return (!f().ch1_complete&&!late()&&!closed()&&!f().rounds_result?[envelope]:[]).concat({text:'Close the book.'});
     }});
     scene('rounds_time',{speaker:'System',text:()=>f().rounds_stamp?timeLine:
-        '“Miriam Hale’s tent. 23:45. Director present.” The box is ticked. A key stamped on the flap matches the one on Fikri’s belt. His witness line is blank.',
+        '“Miriam Hale’s tent. 23:45. Director present.” The box is ticked. Next to the empty witness line is a key number. The relief watchman’s name beside it is Fikri.',
         get choices(){
             const options=[{text:'Copy the wording into the journal.',onSelect:read}];
             if(early()&&atStand()&&!f().rounds_promise&&staff.some(([id])=>id===Game.talkId))
@@ -330,7 +330,7 @@ const GizaRounds=(()=>{
     const replies={
         safe:['Heba','“I’ll save you a place. West end of the mess, twenty-five past midnight. Before the late sitting.”'],
         post:['Fikri','“If I’d signed it, would I still be asking her for the pencil?” He watches the supervisor put him down for a solitary patrol.'],
-        fix:['Heba','“I’ll pin your correction over his name. They’ll still make him walk the long way round.”'],
+        fix:['Heba','“I’ll pin your correction over his name. They still want him on patrol till twenty past.”'],
         bowl:['Fikri','“My soup’s got the same stamp as the witness envelope. 23:45. If they ask where I was, tell them I burnt my tongue.”'],
         line:['Heba','She draws one green stroke through the tick. “They’ll have to explain why it was there in the first place.”'],
         fold:['Heba','“There. The time’s on your half.” She tucks the other half inside her watch strap.']

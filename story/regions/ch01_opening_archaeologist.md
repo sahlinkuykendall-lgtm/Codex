@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.71.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.72.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -49,6 +49,10 @@ The taxi ride begins in Cairo. Miriam does not answer the phone. At the gate the
 The duty board east of the fire follows the story clock. Roll call begins at 20:30. Supper, first watch and handover follow at 21:15, 22:00 and 23:45. The second watch starts at 00:15, the late sitting at 01:30, packing at 02:00 and first light at 04:00. After wages are settled the player can post the porter at the canteen or send him to light the road to Trench A. The lamps survive a blackout. A change of posting at the board moves the crew again.
 
 Storms move across the plateau during free play. An exposed crossing slows travel but also shortens a guard’s view. Buildings and sheltered areas offer a break from the wind.
+
+### The last look at camp
+
+On a public departure the player may see an ally, a witness or a watchman turning away. Who appears depends on the completed inventory and the decisions already saved. The quarry exit stays private. A final close-up on the road recalls which of the two choices the player made on that route. Skipping the film leaves the same handoff, rewards and ability to stay in the camp.
 
 ### The yellow copy
 

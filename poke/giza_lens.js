@@ -58,6 +58,16 @@ const GizaLens = (() => {
     // lens for discoveries, then return to the walking view as control resumes.
     function frame(m, cx, cy, w, h) {
         const p = Game.player, t = Game.time;
+        const onRoad = m.outdoor && !reduced() && GizaTransit.riding();
+        // The seat and the player's feet coincide in the simulation. During
+        // boarding the photographed passenger still has to cross the step.
+        if (onRoad) {
+            const at=GizaTransit.passengerPoint();
+            if (at) {
+                cx+=round(at.x)-round(p.x);
+                cy+=round(at.y)-round(p.y);
+            }
+        }
         const cut = !shot || w !== shot.w || h !== shot.h ||
             Math.hypot(shot.px - p.x, shot.py - p.y) > 64;
         if (cut) shot = { w, h, px:p.x, py:p.y, baseX:cx, baseY:cy, z:1, x:cx+w/2, y:cy+h/2, t };
@@ -73,6 +83,25 @@ const GizaLens = (() => {
         if (!Dlg.active && inspected && t - inspected.t > 0.12 && !Mini.cur && !Picture.open) inspected = null;
         const safe = !Menu.open && !WorldMap.open && !Phone.open && !EndCard.open && !Picture.open && !Mini.cur;
         const track = safe && Dlg.active, digging = safe && Detector.dig && m.outdoor;
+        // A paused game must not discard the previous shot or finish a move
+        // behind the menu. Repeated draws at the same time are idempotent.
+        if (!safe && !cut && !reduced()) {
+            if(s.release)s.release.t+=dt;
+            s.t=t;
+            return s;
+        }
+        if(onRoad){
+            if(!s.seated){s.seated=true;s.roadX=cx;s.roadY=cy;}
+            // The damped camera follows only distance already driven. This
+            // rounds off right-angle turns without aiming ahead of the van.
+            const k=1-exp(-dt*18);
+            s.roadX=cx+clip(-23,(s.roadX-cx)*(1-k),23);
+            s.roadY=cy+clip(-18,(s.roadY-cy)*(1-k),18);
+            cx=round(s.roadX);cy=round(s.roadY);
+        }else if(s.seated){
+            s.seated=false;
+            if(!reduced()&&!cut)s.release={t:s.t,z:s.z-1,dx:s.x-cx-w/2,dy:s.y-cy-h/2};
+        }
         // Free movement is anchored to the player's resolved position. Only
         // the framing of a stationary conversation or dig gets eased.
         const closeup = (track || digging) && !reduced();
@@ -86,7 +115,12 @@ const GizaLens = (() => {
             const weight = e && e.person ? 0.54 : focus ? 0.65 : 0.38;
             const centerX = p.x + clip(-70, tx - p.x, 70) * weight;
             const centerY = p.y - 14 + clip(-60, ty - (p.y - 14), 60) * weight;
-            z = digging ? 1.43 : Dlg.speaker || Game.arrivalRais ? 1.72 : focus || effect ? 1.53 : 1.16;
+            // Keep a conversation on a single lens when narration alternates
+            // with speech. Pull in further only for an important find.
+            z = digging ? 1.36 : effect ? 1.5 : e?.person || Game.arrivalRais ? 1.47 :
+                focus ? 1.33 : Dlg.speaker || Dlg.choices?.length>2 ? 1.34 : 1.14;
+            if (track && !effect && s.speaking && e && e===s.subject) z = s.dialogueZoom;
+            s.speaking=track;s.subject=e;s.dialogueZoom=z;
             if (Game.set.zoom === 2 || h < 225) z = 1 + (z - 1) * .59;
             x = centerX + (w / 2 - fx) / z;
             y = centerY + (h / 2 - fy) / z;
@@ -95,18 +129,22 @@ const GizaLens = (() => {
         const bound = (n, limit, size) => limit < size ? limit / 2 : clip(size / 2, n, limit - size / 2);
         if (closeup) {
             s.release = null;
-            const easing = cut ? 1 : 1 - exp(-dt * (track ? 6.8 : 9.5));
+            // Ease into a conversation from rest, avoiding the initial jump
+            // when an NPC speaks on the first frame in a room.
+            s.hold=(s.hold||0)+dt;
+            const easing=1-exp(-dt*(track?9:11)*smooth(s.hold/.16));
             s.z += (z - s.z) * easing;
             if (abs(s.z - z) < .003) s.z = z;
             s.x += (x - s.x) * easing;
             s.y += (y - s.y) * easing;
         } else {
+            s.speaking=false;s.hold=0;
             // Fade out only the shot's offset. Walking during the transition
             // still moves the frame by exactly the distance travelled.
             if (s.z !== 1 && !s.release && safe && !reduced())
                 s.release = {t:s.t, z:s.z-1, dx:s.x-s.baseX-w/2, dy:s.y-s.baseY-h/2};
             const r = s.release;
-            const weight = r && safe && !reduced() ? 1 - smooth((t-r.t)/.30) : 0;
+            const weight = r && safe && !reduced() ? 1 - smooth((t-r.t)/.32) : 0;
             s.z = weight ? 1 + r.z*weight : 1;
             s.x = weight ? x + r.dx*weight : x;
             s.y = weight ? y + r.dy*weight : y;
@@ -118,7 +156,7 @@ const GizaLens = (() => {
         let left = bound(s.x, m.pw, sw) - sw / 2, top = bound(s.y, m.ph, sh) - sh / 2;
         if (flash != null && closeup) {
             const age = t - flash, k = 1 - smooth(age / .36);
-            left += sin(age * 89) * 2.8 * k; top += sin(age * 66) * 2 * k;
+            top += sin(age * 27) * 1.5 * k;
         }
         const ox = round(bound(left + sw / 2, m.pw, w) - w / 2);
         const oy = round(bound(top + sh / 2, m.ph, h) - h / 2);
@@ -128,6 +166,9 @@ const GizaLens = (() => {
         if (s.z !== 1 && (!surface || surface[0].width !== w || surface[0].height !== h)) surface = mk(w, h);
         return s;
     }
+    // Fully cover the room swap even if it occurs between display frames.
+    // The endpoints are flat, so an exit never flashes the next map.
+    function dissolve(f){return smooth(f*1.12);}
 
     function stage(g) { return shot.z === 1 ? g : surface[1]; }
     function project(x, y) {
@@ -232,5 +273,5 @@ const GizaLens = (() => {
             }
         }
     }
-    return { enter, examine, frame, stage, project, finish, travelling, ladder, frond };
+    return { enter, examine, frame, stage, project, finish, travelling, ladder, frond, dissolve };
 })();

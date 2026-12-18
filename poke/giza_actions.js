@@ -18,6 +18,8 @@ const GizaActions = (() => {
         const id=e.id||'';
         const kind=id==='rest_brazier'?'warm':id==='tent_cot'?'rest':
             id==='tent_photos'?'photo':
+            id==='vigil_seam'?'shade':id==='trespass_desk'?'duck':
+            /^trespass_(press|locker|hook)$/.test(id)?'reach':
             /desk|tent_journal|ledger|manifest|notes|clipboard|depth_book|corkboard|docket/.test(id)?'paper':
             e.pickup==='Painted sherd'?'sherd':e.pickup||e.spr?.flat?'low':'glass';
         focus={kind,t:Game.time,sign:side(e),x:Game.player.x,y:Game.player.y};
@@ -51,6 +53,12 @@ const GizaActions = (() => {
             // Phase is a function of travel, so stopping mid-stroke or
             // releasing sneak while under the roof plants the limbs in place.
             age=(p.dir===DIR.left||p.dir===DIR.right?p.x:p.y)/27;
+        } else if(Game.map.key==='INT_FOREMAN'&&GizaIntrusion.busy()&&!GizaIntrusion.hidden()) {
+            // Space applies pressure. Letting go relaxes the hand, exactly
+            // as the press logic stops counting exposure and pin progress.
+            kind=Game.keys.act?'turn':'ready';
+            sign=focus?.sign||side({x:413});
+            age=t;
         } else if(Detector.dig && Game.map.outdoor) {
             kind='dig';age=Detector.dig.t;sign=side(Detector.dig.s);
         } else if (working&&working.t===t) {
@@ -59,6 +67,8 @@ const GizaActions = (() => {
             kind='dig';age=t-excavation;sign=focus?.sign||1;
         } else if (Dlg.active&&focus&&p.x===focus.x&&p.y===focus.y) {
             ({kind,sign}=focus);age=t-focus.t;
+            if (Story.cur==='trespass_read') kind='paper';
+            else if (Story.cur==='trespass_stopped') return null;
         } else {
             if(!Dlg.active&&!Game.fade&&!Picture.open)focus=null;
             return null;
@@ -121,7 +131,8 @@ const GizaActions = (() => {
     function pose(src,L,kind,s,t) {
         const [c,g]=mk(44,40),a=pa(g);
         const seated=kind==='warm'||kind==='rest', page=kind==='paper'||kind==='photo';
-        const dig=kind==='dig', kneel=dig||kind==='low'||kind==='sherd';
+        const dig=kind==='dig', kneel=dig||kind==='low'||kind==='sherd'||kind==='duck';
+        const feeling=kind==='reach'||kind==='turn'||kind==='ready', shading=kind==='shade';
         const push=kind==='push', turn=kind==='winch', cycle=(push||turn);
         const cloth=L.robe||L.top||CLOTH.khaki, legs=L.legs||CLOTH.brown;
         const skin=L.skinCol||SKINS[2], shoe=L.shoeKind==='barefoot'?skin[1]:L.shoe||'#69422e';
@@ -129,10 +140,11 @@ const GizaActions = (() => {
         const hem=skirt||['pleat','skirt','kilt','wrap'].includes(L.botKind);
         const bare=['shorts','kilt','pleat','wrap','rolled'].includes(L.botKind);
         const w=L.wide?5:L.slim?3:4;
-        const bend=cycle?1:ease(t/(dig ? .19 : .39));
+        const fixed=kind==='turn'||kind==='ready';
+        const bend=cycle||fixed?1:ease(t/(dig ? .19 : .39));
         const arc=2*PI*(dig?t*4:cycle?t:t*.5);
         const beat=sin(arc),lift=cos(arc);
-        const reach=ease((t-.15)/.33),raise=ease((t-.52)/.38);
+        const reach=fixed?1:ease((t-.15)/.33),raise=ease((t-.52)/.38);
         const scoop=dig?(.5+.5*lift)*bend:0;
         const breathe=t>=1&&beat>.6?1:0;
         const level=round((kneel?5:seated?3:0)*bend);
@@ -198,6 +210,16 @@ const GizaActions = (() => {
             const warm=kind==='warm' ? .5+.5*beat : 0;
             hx=hipX+s*(9+round(3*warm));hy=chestY+4-round(5*warm);
             farX=hx+s*2;farY=hy-2;
+        } else if(feeling){
+            const twist=kind==='turn'?round(1.5*sin(t*PI*3)):0;
+            hx=chestX+s*round(3+(kind==='ready'?3:8)*reach);
+            hy=chestY+6-round((kind==='ready'?2:fixed?10:7)*reach)+twist;
+            farX=chestX+s*round(4+reach*5);
+            farY=chestY+5-round(reach*3);
+        } else if(shading){
+            // Cupped hands against the window, raised just past the brim.
+            hx=skullX+s*round(2+reach*7);hy=chestY+5-round(11*reach);
+            farX=hx+s*2; farY=hy+3;
         } else if(push){
             hx=32;hy=26;farX=31;farY=21;
         } else if(turn){
@@ -212,6 +234,11 @@ const GizaActions = (() => {
             hx=chestX+s*round(3+7*reach-(page?5:pick?3:2)*raise);
             hy=mixAt(chestY+6,level,reach)-round((page?3:pick?11:8)*raise)+(t>1?round(beat):0);
             if(page){farX=hx+s*7;farY=hy-1;}
+            else if(kind==='glass'||kind==='low') {
+                // Bring the rim level with the eye, not the top of the hat.
+                hy=mixAt(mixAt(chestY+6,level,reach),skullY+15,raise);
+                hx=chestX+s*round(3+reach*7+raise);
+            }
         }
         arm(true,farX,farY);
         if(L.acc==='scarf'||L.acc==='wrap') {
@@ -274,6 +301,15 @@ const GizaActions = (() => {
              .hl(u-2,v-2,2,'#fff').px(u-2,v-1,'#aff8ee').px(u+2,v+1,'#aae0e2');
         }
         arm(false,hx,hy);
+        if((feeling||shading)&&reach>.65){
+            const fingers=shading?3:2;
+            a.vl(hx+s,hy-fingers,fingers+1,ink).vl(hx,hy-fingers,fingers,skin[0]);
+            if(kind==='turn'){
+                // Keep the tip steady while the wrist rocks under the lip.
+                a.line(hx+s,hy,hx+s*4,14,ink).line(hx,hy-1,hx+s*3,14,'#b5ccd2')
+                 .hl(hx+s*3,14,2,cream);
+            }
+        }
         return c;
     }
     return {enter,examine,frame,work,winch,excavate,crawling};

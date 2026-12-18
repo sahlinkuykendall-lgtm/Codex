@@ -32,13 +32,13 @@ const GizaCasebook = (() => {
         add(f.hana_card,'pressure','Three letters','Hana','Hana',
             'Hana read MAG in the dents. The find store. She signed the matching slip for backfill from Trench B.');
         add(f.rais_miriam,'shaft','Night descent','Abdallah','Rais Abdallah',
-            'The Rais says Miriam went down alone at night. When she came up there was plaster on her hands.');
+            'Abdallah says Miriam went down alone at night. When she came up there was plaster on her hands.');
         add(f.boots_explained,'list','One name','Lindqvist','Dr. Lindqvist',
             'Peter sent a list to Geneva with one name on it. He says someone else carried the ladder.');
         add(f.porter_spoke,'knocks','Three knocks','Off record','scarf',
-            'A basket came up from the shaft. Miriam took a green scarf out of it and folded it tight. I’ll leave the witness unnamed.');
+            'Miriam took a green scarf out of the basket and folded it tight. The porter gave me his account in confidence.');
         add(f.farouk_car,'car','Two cars','Farouk','Uncle Farouk',
-            'Miriam got in of her own accord. A different plate on the car that came back to search the tent at midnight.');
+            'Farouk saw Miriam get into a Land Cruiser. He can’t tell me why. The one that comes at midnight has a different plate.');
         add(f.ledger_seen,'ledger','Wages on hold','Site office','ledger',
             'The day before she left, the last Vasse deposit went to the fuel supplier. Forty signatures beside an empty column.');
         add(f.lindqvist_papers||hasItem('Half-burned papers'),'burn','Burned email','Burn bin','letter',
@@ -128,7 +128,7 @@ const GizaCasebook = (() => {
             f.vigil_paper?'A scrap from the tent seam. “23:45. DIRECTOR PRESENT.” The date is tonight’s. No name survives.':
             f.vigil_tail?'A yellow inventory form changed hands at the car. I heard the pen squeak twice.':
             'The yellow slip places the director at the tent at 23:45. Both signature lines were empty.');
-        add(f.vigil_window,'window','Two open lines','At the window','lamp',
+        add(f.vigil_window,'window','Two open lines',f.vigil_route==='inside'?'Behind the rug':'At the window','lamp',
             'I heard the order at the tent. Leave both spaces open, director and witness. Who gets the pen afterwards?');
         add(f.vigil_tail,'runner','At the car','Runner','truck',
             '“Put the new director down.” That’s me. I never gave anybody permission to sign my name.');
@@ -139,7 +139,7 @@ const GizaCasebook = (() => {
         add(f.slip_no_return,'register','No return','Farouk','Uncle Farouk',
             'Farouk checked his gate book. There’s no return entry for Dr Hale. A job title on a form cannot put her back in camp.');
         add(f.slip_witness,'counterfoil','A torn corner','Farouk','meal',
-            'Farouk tears a corner from the yellow copy in front of a witness. The corners from tonight’s book are all still there.');
+            'Farouk clips the corner off his own register page when a guard takes a yellow copy. All tonight’s pages are intact.');
         add(f.slip_filed,'object','My objection','Hana','signature',
             f.slip_filed==='quiet'?'Hana kept my handwritten objection in her notes. The witness line stays out of it.':
             'My objection is on the noticeboard. Every shift can see that a tick beside my title cannot stand for my consent.');
@@ -199,7 +199,7 @@ const GizaCasebook = (() => {
         ['strip','petition','Who was asked?','Four people chose to put their names on paper. The men behind the class were taking numbers from everyone.'],
         ['ink','ledger','Hours in the margin','The ledger has a blank column. The missing hours survived because someone reused a carbon for school.'],
         ['ink','petition','In their own hand','The carbon records hours. The petition has four of the same numbers beside signatures the pupils can recognise.'],
-        ['petition','roll','A line to check','I can check four of the thumbprints against volunteers’ own signatures. The others never gave me permission.'],
+        ['petition','roll','A line to check','Four badge numbers on the petition match the pay sheet. I can ask those four to check their entries in person.'],
         ['book','sheet','An old arrangement','Four names and five fares, twice. Did Miriam use the old list as instructions for moving the book?'],
         ['book','scarf','The empty hands','Hana saw a scarf go into the store. Now I know why Miriam came out without it.'],
         ['carbon','ticket','One name, two records','The shuttle booking and the late receipt both name Miriam. Either could be in someone else’s pocket.'],
@@ -222,16 +222,16 @@ const GizaCasebook = (() => {
         ['glass','today','The extra glass','Another driver sold a seat for a box. What did the empty glass reserve a place for four nights ago?'],
         ['report','blank','Which director?','My appointment took effect immediately. A form that asks for the director now asks for me.'],
         ['blank','present','A mark added','Miriam’s unused form has a space where the office copy has a tick. It was possible to leave that box empty.'],
-        ['blank','yellow','The office of director','Miriam’s form sets aside a box for the director. A job title like that can follow one person straight into the next person’s hands.'],
+        ['blank','yellow','The office of director','The form still says DIRECTOR. Four days ago that meant Miriam. Tonight it means me.'],
         ['report','yellow','Change of hands','The Ministry put me in charge on arrival. If they use my title on a search form, I should check whose name goes beside it.'],
         ['report','runner','An acting director','They asked for the new director. The letter in my pocket tells me exactly who that is.'],
-        ['report','signed','One word removed','Lena crossed out my authority to approve a search. I still have the Ministry letter giving me that authority.'],
+        ['report','signed','A line struck out','The Ministry named me acting director. Lena had to strike out the claim that I’d given her permission.'],
         ['stamp','supper','Two places at once','The relief watchman was eating at 23:45. Where was the person who filled in the time?'],
-        ['stamp','guard','Before the car','The arrival Farouk recorded came after the time on the envelope. The order of those two events matters.'],
+        ['stamp','guard','Before the car','The envelope says 23:45. Farouk logged the car at 00:08. Who filled in the form 23 minutes before the visitors arrived?'],
         ['stamp','present','Ready for a name','The envelope has a time and the reprint has a tick. A name added later could make both look official.'],
         ['window','instruction','Orders in duplicate','The same empty witness line, once in writing and once out loud. The office knew the arrangement.'],
         ['rule','instruction','Whose rules?','The Ministry wants a line drawn through an empty box. Vasse wants a space left open.'],
-        ['receipt','counterfoil','An intact corner','The guard keeps a torn corner when the witness takes a copy. His book still has every corner.'],
+        ['receipt','counterfoil','An intact corner','A guard taking home a witness copy would leave a clipped page in Farouk’s book. All the pages are intact.'],
         ['runner','signed','Someone objected','They meant to put my name down. A crossed-out line in the register would make that difficult.'],
         ['trace','yellow','An easy copy','The old booking taught me how easily someone could borrow a signature. There are two spaces on this slip.'],
         ['register','car','A one-way journey','Farouk saw Miriam leave. The gate book has no entry for her coming back. I need more than her job title.'],
@@ -287,8 +287,8 @@ const GizaCasebook = (() => {
     });
     scene('slip_counterfoil',{
         speaker:'Uncle Farouk',
-        text:'“If one of my guards signs, I tear off the corner. They take the yellow sheet and I keep the triangle.” He fans out tonight’s book. Every corner is square.\n\n“Fifteen years of little yellow triangles. My wife thinks I collect them.”',
-        choices:[{text:'Sketch an intact corner.',onSelect:()=>checkGate('slip_witness','Farouk’s triangles','The guard has no torn corner for tonight. Nobody on his watch has acknowledged a copy.')}]
+        text:'“A guard signs. He takes his yellow copy. I tear a corner off the matching page in my book.” Farouk fans out tonight’s pages. Every corner is square.\n\n“Fifteen years of little yellow triangles. My wife thinks I collect them.”',
+        choices:[{text:'Sketch an intact corner.',onSelect:()=>checkGate('slip_witness','Farouk’s triangles','Every page in Farouk’s book has its corner. Nobody on his watch has signed for a copy.')}]
     });
     scene('slip_check',{
         speaker:'Hana',
@@ -309,11 +309,11 @@ const GizaCasebook = (() => {
             const lead=f.vigil_tail?'“They actually said ‘new director’? Then they meant you.”':
                 f.lena_log?'“Lena crossed out the consent line. What about the other copies?”':
                 f.rounds_copy?'“I can see when he ate. All I need here is the time.”':
-                f.slip_witness?'“Farouk still has all the corners? Then who’s going to take the yellow copy?”':
+                f.slip_witness?'“Every corner intact? Then who gets the yellow copy?”':
                 f.slip_no_return?'“There’s only one director on the grounds. You.”':
                 f.vigil_window||f.trespass_copy?'“Someone wanted a space left open. That gives them time to choose.”':
                 '“A title will do for a form. You need a person to give permission.”';
-            return lead+'\n\nShe pushes the clean side of a sherd label towards you. You write, “No one may sign for me. My presence gives no consent.”\n\n“I can keep this with my field notes. Or we can put it where both shifts will see it.”';
+            return lead+'\n\nShe pushes the clean side of a sherd label towards you. You write, “No one may sign for me. I have given no one permission to search this tent.”\n\n“I can keep this with my field notes. Or we can put it where both shifts will see it.”';
         },
         choices:[
             {text:'Let Hana keep the signed objection in her notes.',onSelect:()=>object('quiet')},
@@ -332,7 +332,7 @@ const GizaCasebook = (() => {
     });
     function departure(lines){
         const f=Story.s.flags;
-        if(f.slip_filed)lines.push(f.slip_filed==='public'?'Both shifts can read your objection. Nobody signs for you.':'Hana has your signed objection tucked in her field notes.');
+        if(f.slip_filed)lines.push(f.slip_filed==='public'?'Both shifts can see your signed objection on the board.':'Hana has your signed objection tucked in her field notes.');
         else if(f.slip_no_return)lines.push('You checked Farouk’s gate book. There was no entry for Miriam coming back.');
         else if(f.slip_witness)lines.push('Every corner of Farouk’s witness book was still intact.');
     }
@@ -675,11 +675,11 @@ const GizaCasebook = (() => {
                 f.farouk_car?'Farouk saw Miriam leave by car. Could she have come back to sign?':
                 'Dr Hale still has a tent here. Could she have come back to sign the inventory?',
             closed?'Farouk checked his book. Every corner is intact. The watch took no copy.':
-                f.rounds_copy?'My meal chit places Fikri at supper. Could another guard have signed?':
+                f.rounds_copy?'The meal chit places Fikri at supper. Could another guard have signed?':
                 'The night watch handles the gate book. Could a guard be the witness?',
             closed?(f.slip_filed==='quiet'?'Hana is keeping my signed objection in her field notes.':'My objection is up for both shifts to read.'):
                 f.vigil_tail?'“The new director.” I heard it at the car. Can they use my title to claim consent?':
-                'The Ministry made me acting director. Could an inventory in my title stand in for my consent?'
+                'I’m acting director now. Could a tick beside my title pass for my consent?'
         ][pos];
         const next=f.ch1_complete?'Filed at departure':f.slip_filed?
             f.rounds_promise==='post'&&!f.rounds_repair?'Take the correction to Heba.':

@@ -36,6 +36,11 @@ function areaLeft(skip) {
 }
 function leftHereText(skip) {
     const { main, side } = areaLeft(skip);
+    if (area().giza) {
+        if (!side) return '';
+        return '\n\n' + side + (side===1?' side quest remains.':' side quests remain.') +
+            ' Choose KEEP EXPLORING THE CAMP after the chapter to return.';
+    }
     if (!main && !side) return `\n\n(Before you go: you've done everything there is to do here.)`;
     const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
     const what = [main && n(main, 'main task', 'main tasks'), side && n(side, 'side quest', 'side quests')].filter(Boolean).join(' and ');
