@@ -270,7 +270,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.66', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.67', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
@@ -282,6 +282,7 @@ const Menu = {
     get MAIN() {
         const actions = ['MAP', 'TASKS', 'JOURNAL', 'BAG', 'SETTINGS', 'SAVE', 'TITLE SCREEN'];
         if (area().giza && typeof GizaSecrets !== 'undefined' && GizaSecrets.hasMap()) actions.splice(4, 0, 'FIELD MAPS');
+        if (area().giza) actions.splice(2, 0, 'CASEBOOK');
         actions.push('CLOSE');
         return actions;
     },
@@ -311,6 +312,7 @@ const Menu = {
         return rows;
     },
     update(dt, I) {
+        if (this.page === 'casebook') return GizaCasebook.update(dt, I);
         const move = (cur, n) => {
             if (n && (I.up || I.down)) {
                 Sfx.move(); this.leaf = 0;
@@ -343,6 +345,7 @@ const Menu = {
             if (k === 'CLOSE') this.open = false;
             else if (k === 'TITLE SCREEN') { this.open = false; Game.fadeTo(() => { Game.state = 'title'; Title.sel = 0; }); }
             else if (k === 'MAP') { this.open = false; WorldMap.show(0); }
+            else if (k === 'CASEBOOK') GizaCasebook.open();
             else if (k === 'FIELD MAPS') { this.open = false; GizaSecrets.atlas(); }
             else { this.page = k.toLowerCase(); this.sub = 0; this.leaf = 0; }
         } else if (this.page === 'settings') {

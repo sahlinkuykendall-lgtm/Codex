@@ -94,7 +94,7 @@ function campLayout() {
     // ---- trench A: open, walk down into it (planks across) ----
     rect(75, 16, 4, 12, T.DIG);
     // ---- bedrock showing through: the fossil pavement, the old quarry floor ----
-    rect(51, 39, 5, 3, T.STONE); rect(52, 38, 3, 1, T.STONE);
+    rect(51, 39, 5, 3, T.STONE);
     rect(24, 8, 4, 2, T.STONE);
     // ---- the wadi: a dry gravel bed down the south-east ----
     path([[89, 45], [82, 49], [79, 54], [81, 58], [78, 64]], 1, T.GRAVEL);
@@ -146,7 +146,7 @@ function campLayout() {
         ['c1f_datepalm', 12, 18, 1, 1], ['c1f_datepalm2', 28, 41, 1, 1],
     ];
     // the small finds scattered about (sherds, fossils, things half buried)
-    const scatter = { ow_sherd: [[28, 12], [48, 18], [84, 32], [11, 40], [35, 58], [55, 14], [21, 20], [82, 47]], c1p_fossil: [[52, 39], [54, 40], [53, 41], [55, 40], [51, 41]],
+    const scatter = { ow_sherd: [[28, 12], [48, 18], [84, 32], [11, 40], [35, 58], [55, 14], [21, 20], [82, 47]], c1p_fossil: [[52, 39], [54, 39], [53, 41], [55, 41], [51, 41]],
         ow_cache: [[31, 9], [47, 11], [10, 47], [26, 53], [61, 56], [84, 14], [16, 20], [53, 31], [6, 47], [44, 43], [85, 41], [36, 36], [25, 10], [57, 29], [9, 37], [29, 43]] };
     // trees: the palms of the oasis and along the roads
     const trees = [[3, 11], [12, 12], [3, 17], [7, 10], [9, 20], [4, 20], [15, 14], [2, 24],

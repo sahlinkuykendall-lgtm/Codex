@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.66.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.67.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -35,10 +35,22 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 | **Uncle Hamid** | The supply line (south) | The rail foreman |
 | **Gamal** | The dormitory | A night-shift worker |
 | **Lena Brandt** and two men | Miriam's tent, at midnight only | Vasse's security |
+| **Sawsan**, **Halim** and **Madiha** | Fossil Pavement, oasis and caravan yard respectively | Two of the three are working for the night school on any given night |
+| **Wagdy** | Tomb Road, west of the shrine, from 00:15 on some nights | Can carry mail to Cairo |
 
 ---
 
 ## THE NIGHT SHIFT
+
+The taxi ride begins in Cairo. Miriam does not answer the phone. At the gate the foreman has a pair of boots that put the official account of her departure in doubt. Skipping the ride preserves the same leads and clock. J opens the casebook. Compare Family leave and White plaster for an early deduction. Optional evidence can strengthen the investigation without becoming a requirement for leaving.
+
+The duty board east of the fire follows the story clock. Roll call begins at 20:30. Supper, first watch and handover follow at 21:15, 22:00 and 23:45. The second watch starts at 00:15, the late sitting at 01:30, packing at 02:00 and first light at 04:00. After wages are settled the player can post the porter at the canteen or send him to light the road to Trench A. The lamps survive a blackout. A change of posting at the board moves the crew again.
+
+Storms move across the plateau during free play. An exposed crossing slows travel but also shortens a guard’s view. Buildings and sheltered areas offer a break from the wind.
+
+### The night school
+
+Two volunteers are at work. The absent one is saved in `school_away`. Each meeting presents a choice between protecting pupils and keeping a copy. The outcomes live in `school_camera`, `school_ink` and `school_type`. Preserve those choices across the departure. After 00:15 Wagdy may be waiting on Tomb Road by chance. Earn two volunteers’ trust, or earn one and file two deductions, to arrange a meeting even on a night he would otherwise miss. The five casts at the fossil station offer another use for the mail. Keep the meetings and the courier off the main objective.
 
 Abdallah shields the lantern with his hand. The first moving light and a short note in the field journal teach the controls. Let a player notice the light, the watchman’s pause or a pair of voices without turning a possible action into an order.
 
@@ -117,7 +129,7 @@ A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell par
 | **The Sheikh's Tomb** | A whitewashed village saint's shrine. At night, the old woman with the lamp |
 | **The Watchtower** | An old antiquities-police tower. Climb it (Climbing XP) and every place goes on your map. With the field glasses, you see a car waiting by the Osiris Shaft |
 | **The Builders' Ramp** | A construction ramp with sledge ruts, and the history of the ramp debate (Hatnub, 2018) |
-| **The Fossil Pavement** | Chip the limestone around five nummulites, then brush each shell clean. No countdown. |
+| **The Fossil Pavement** | Find the teal shelter on the road east of the entrance. Chip the limestone and brush each of the five numbered nummulites clean. The tray fills as you work. Return to the tray for a rubbing and the journal entry “A sea under the sand”. |
 | **The Mess Tent** (V4.1.2) | An army marquee north of the director's camp: trestle table, benches, tea urn |
 | **Hana's Tent** (V4.1.2) | A round canvas tent with an awning |
 | **Miriam's Camp Kitchen** (V4.1.2) | Stove, gas bottle, cooler and mugs on a kilim beside her tent |

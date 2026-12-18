@@ -17,6 +17,7 @@ const GizaSocial = (() => {
         return f.night_social;
     }
     function prepare(m) {
+        GizaShifts.prepare(m);
         cast = {};
         for (const e of m.people) {
             if (e.id) cast[e.id]=e;
@@ -47,6 +48,7 @@ const GizaSocial = (() => {
         return e;
     }
     function enter(m) {
+        GizaShifts.sync(m);
         talking=null; silence=.55;
         voices={};
         if (!live()) return;
@@ -261,8 +263,17 @@ const GizaSocial = (() => {
             if(f.night_table==='gave' && say('leftovers',['y','Who sent the extra bowl?'],['h','The doctor. Eat up.'])) return;
             if(f.night_truce==='shared' && say('friends',['h','You gave me the bigger half.'],['y','Funny. I was going to say that.'])) return;
             if(f.night_adel && say('better',['h','How’s the hand, Adel?'],['a',f.night_adel==='relief'?'Better. Doctor did my shift.':'Good. They counted my shift.'])) return;
+            if(paid(f)&&!f.shift_post&&say('posting',['r','One man free tonight.'],['r','Chalk his job on the board.']))return;
             if(paid(f) && say('paid',['y',f.payroll==='paid'?'The doctor paid all forty?':'Peter signed for all forty?'],['h','Count it yourself. Twice.'])) return;
             if(f.payroll==='delayed' && say('late',['h','“A few more days.”'],['y','You tell my landlord.'])) return;
+            if(f.shift_post==='rest' && say('canteen',['y','He took the big pot east.'],['h','Leave a spoon for the doctor.'])) return;
+            if(f.shift_post==='lamps' && say('lamps',['a','Four green lamps at A.'],['y','I filled them to the brim.'])) return;
+            const [minute,,watch]=GizaShifts.current();
+            if(watch==='change'&&say('roster'+minute,['r','Read me the names, Hassan.'],['h','All forty, Rais. Count again.']))return;
+            if(watch==='supper'&&say('roster'+minute,['s','Who took the onion tin?'],['a','I thought that was my bowl.']))return;
+            if(watch==='night'&&say('roster'+minute,['y','The next watch is here.'],['h','Give them my stool.']))return;
+            if(watch==='pack'&&say('roster'+minute,['a','The rope goes in last.'],['h','First thing we’ll need.']))return;
+            if(watch==='dawn'&&say('roster'+minute,['s','A last glass, Rais?'],['r','Make it two. One for the road.']))return;
             if(!f.night_truce && say('bowl',['h','It’s for the pump man!'],['y','The porter hasn’t eaten!'],['h','Give me that bowl.'])) return;
             if(!f.night_adel && say('burns',['a','Ow! Take the other end.'],['h','You’ve opened that cut again.'])) return;
             if(Game.keys.sneak && f.night_file && say('file',['y','Somebody kept a copy.'],['h','Quiet. Let them keep it.'])) return;
@@ -288,11 +299,17 @@ const GizaSocial = (() => {
         } else if(nearby(voices.n,76)) {
             if(f.night_adel && say('thanks',['n','I heard about Adel. Thank you.'])) return;
             if(f.injured) say('hurt',['n','Doctor! You’re limping.']);
-        } else if(nearby(voices.u,78) && f.night_repair) say('power',['u','Heard you got the lights on.']);
+            else if(GizaShifts.current()[2]==='pack')say('pack_hana',['n','A little paper between the pieces.']);
+            else if(f.hana_q==='done')say('pot_hana',['n','See? The rim fits again.']);
+        } else if(nearby(voices.u,78)) {
+            if(f.hamid==='fixed'&&say('running',['u','Three skips and a clean run.']))return;
+            if(f.night_repair)say('power',['u','Heard you got the lights on.']);
+        }
         else if(nearby(voices.l,75) && f.night_file && f.night_spotted) say('copy',['l','You’ve been busy, Doctor.']);
     }
 
     function step(dt) {
+        GizaShifts.sync(Game.map);
         if(!live() || !sflag('met_rais') || Game.fade || Dlg.active) return;
         if(voices.c) {
             voices.c.person.dir=DIR.down;
@@ -390,5 +407,17 @@ const GizaSocial = (() => {
         lines.forEach((s,i)=>Txt.draw(g,s,x+(w>>1),y+3+i*12,{align:'center',col:pale}));
         g.restore();
     }
-    return {prepare,enter,step,draw};
+    function speaker(){
+        if(!talking) return null;
+        const [who,line]=talking.lines[talking.i];
+        return {actor:voices[who],line,age:talking.age};
+    }
+    function exchange(e){
+        if(!talking||!talking.lines.some(([k])=>voices[k]===e))return null;
+        const active=voices[talking.lines[talking.i][0]];
+        if(active!==e)return {speaker:false,other:active};
+        const reply=talking.lines.find(([k])=>voices[k]!==e);
+        return {speaker:true,other:reply?voices[reply[0]]:Game.player};
+    }
+    return {prepare,enter,step,draw,speaker,exchange};
 })();

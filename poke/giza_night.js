@@ -4,7 +4,11 @@ const GizaNight = (() => {
     const systems=[GizaTransit,GizaWild,GizaWeather,GizaObjects,GizaDepths,GizaSocial,GizaMarket];
     let camp, lights, elapsed, message, stone, near, exposed, hidden;
     const quiet=()=>!!Game.keys.sneak&&!GizaTransit.mounted()&&!GizaTransit.riding()&&!Dlg.active&&!Detector.dig;
-    const speed=run=>quiet()?min(62,moveSpeed(0)):GizaTransit.speed(moveSpeed(run));
+    function speed(run){
+        const sneaking=quiet();
+        const base=sneaking?min(62,moveSpeed(0)):GizaTransit.speed(moveSpeed(run));
+        return GizaWeather.travel(base,GizaTransit.mounted(),sneaking);
+    }
     const offline=m=>!!(sflag('night_blackout')||sflag('night_test')>0) && (m.outdoor||['INT_FOREMAN','INT_TRAILER','INT_MESS','INT_DIGSHED','INT_MINPOST','INT_FREIGHT'].includes(m.key));
     function hint(text,seconds=4) {
         message={text,remaining:seconds};
@@ -232,7 +236,9 @@ const GizaNight = (() => {
 
         l.face=lure?atan2(stone.y-l.y,stone.x-l.x):l.angle+l.arc*sin(t*l.rate);
         if(l.guard)l.guard.person.dir=Watch.dirOf(l.face);
-        l.range=l.r*(1-.36*GizaWeather.storm());
+        // Dust at a guard's location shortens both the visible beam and
+        // the exact sight test. Interior cameras stay clear.
+        l.range=l.r*(1-.49*GizaWeather.at(l.x,l.y));
     }
     const alert=()=>sflag('night_alert')>0;
     function blocked() {return !!(alert()||exposed);}
@@ -373,7 +379,9 @@ const GizaNight = (() => {
         }
     }
     function hud(g) {
-        if(Dlg.active||Game.arrivalRais||Game.fade||Mini.cur||Picture.open||Detector.on||Game.map.depths||GizaTransit.riding()||GizaTransit.mounted())return;
+        if(Dlg.active||Game.arrivalRais||Game.fade||Mini.cur||Picture.open||Detector.on||Game.map.depths)return;
+        GizaWeather.hud(g);
+        if(GizaTransit.riding()||GizaTransit.mounted())return;
         const a=pa(g),p=Game.player,level=+sflag('night_sus')||0;
         const search=nearLena(),live=!!(quiet()||level||alert()||exposed||near);
         const site=near?.name||'Private files';
@@ -580,5 +588,5 @@ const GizaNight = (() => {
         }},leave];}});
     ITEM_INFO['Brass bearings']={desc:'Throw with F. Ready again in six seconds.'};
 
-    return {prepare,enter,step,draw,hud,hint,offline,quiet,speed,lure,multiplier};
+    return {prepare,enter,step,draw,hud,hint,tip,offline,quiet,speed,lure,multiplier};
 })();

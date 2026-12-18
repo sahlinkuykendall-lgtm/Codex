@@ -129,7 +129,8 @@ const GizaTransit = (() => {
         if(!path(x,y)){Toast.show('Board from the roadside.');return;}
         const options=stations.map((name,i)=>itinerary(x,y,i)).filter(o=>o.distance>48&&o.plan.length);
         const n=sflag('rides_shuttle')||0;
-        const choices=options.map(o=>stations[o.destination]+'  ·  '+Math.ceil(o.distance/380+o.plan.length*.2)+'s');
+        const cruise=380*(1-.065*GizaWeather.at(x,y));
+        const choices=options.map(o=>stations[o.destination]+'  ·  '+Math.ceil(o.distance/cruise+o.plan.length*.2)+'s');
         Dlg.open('Crew shuttle',stories[n%stories.length]+'\n\n“Any stop, Doctor. Crew ride free.”',i=>{
             const trip=options[i];if(!trip||!path(x,y))return;
             const board=()=>{
@@ -156,7 +157,7 @@ const GizaTransit = (() => {
         }
         orient(r);
         const [u,v]=r.plan[0], left=hypot(u-r.x,v-r.y), passenger=ride===r;
-        const cruise=passenger?380:148;
+        const cruise=(passenger?380:148)*(1-.065*GizaWeather.at(r.x,r.y));
         r.speed=min(cruise,r.speed+dt*1250,Math.sqrt(80*80+2*1250*left));
         const d=min(left,dt*r.speed);
         const x=d===left?u:r.x+Math.sign(u-r.x)*d, y=d===left?v:r.y+Math.sign(v-r.y)*d;
@@ -205,7 +206,7 @@ const GizaTransit = (() => {
         for(const r of routes){
             if(r.wait>0){r.wait=max(0,r.wait-dt);continue;}
             if(r===bus){roll(r,dt,p);continue;}
-            const x=min(r.b,max(r.a,r.x+r.sign*r.v*dt));
+            const x=min(r.b,max(r.a,r.x+r.sign*r.v*dt*(1-.12*GizaWeather.at(r.x,r.y))));
             if(ride!==r&&abs(bus.y-r.y)<28&&abs(bus.x-x)<60){r.wait=.25;continue;}
             // Let a pedestrian in the lane board or finish crossing.
             if(ride!==r && abs(p.y-r.y)<11 && abs(p.x-x)<32 && (p.x-r.x)*r.sign>0){

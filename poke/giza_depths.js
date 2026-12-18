@@ -90,7 +90,7 @@ const GizaDepths = (() => {
         },
         draw(s,g,A,w,h){
             if(s.down)GizaDescent.draw(g,w,h,s.p,true);
-            else climbArt(s,g,A,w,h);
+            else GizaDescent.scaffold(g,w,h,s.p);
             A.r(0,h-20,w,20,'#121127').r(0,h-20,round(w*s.p),2,gold);
         }
     };
@@ -165,6 +165,7 @@ const GizaDepths = (() => {
                 e.x=min(192,e.x+dt*37);m.cartBox.x=e.x;
                 p.x=e.x-6;p.dir=DIR.right;
                 sflag('depths_cart',e.x);
+                GizaActions.work('push',e,e.x/23);
                 if(Math.floor(last/9)!==Math.floor(e.x/9))Sfx.tone(95,.055,'triangle',.055);
                 if(docked()){Sfx.get();updateTask();storyNotice('Brake free. Hold Space at the brass wheel.');}
                 return true;
@@ -172,6 +173,7 @@ const GizaDepths = (() => {
             if(docked()&&!winched()&&k.act&&Game.findTarget()===m.drum) {
                 const prev=sflag('depths_rope')||0, next=min(1,prev+dt*.61);
                 sflag('depths_rope',next);
+                GizaActions.work('winch',m.drum,next*1.5);
                 if(Math.floor(prev*12)!==Math.floor(next*12))Sfx.tone(184,.06,'triangle',.06);
                 if(winched()){
                     Sfx.get();updateTask();skillXP('climbing',20);
@@ -417,41 +419,6 @@ const GizaDepths = (() => {
     ROOMS[CUT]={name:'THE COLLAPSED CUT',tw:12,th:9,style:'rock',build:cut};
     ROOMS[COURT]={name:'COURT OF HANDS',tw:12,th:8,style:'rock',build:court};
 
-    function climbArt(s,g,A,w,h){
-        const mid=w>>1, foot=round(h-28-s.p*(h-84));
-        A.r(0,0,w,h,'#181d3a').r(0,h*.2,w,h*.3,'#303760').r(0,h*.5,w,h*.5,'#934f56');
-        A.ell(mid+95,42,22,22,ivory).ell(mid+88,37,19,19,'#181d3a');
-        for(let j=0;j<70;j++)A.px(hash2(j,4)*w,hash2(j,9)*h*.44,moon);
-        for(const x of [mid-108,mid+119]) {
-            A.poly([[x-98,h*.57],[x,h*.57-88],[x+98,h*.57]],'#25203b');
-            A.poly([[x,h*.57-88],[x+30,h*.57],[x+98,h*.57]],'#61405a');
-        }
-        for(let j=0;j<w;j+=5){
-            const sky=h*.55-hash2(j,18)*15;
-            A.r(j,sky,5,h,'#241e34');
-            for(let i=0;i<5;i++) if(hash2(j,i)>.44)A.hl(j+1,sky+2+i*3,2,hash2(j,i+22)>.5?gold:moon);
-        }
-        for(let y=round(h*.64);y<h;y+=21)for(let x=0;x<w;x+=53)stone(A,x,y,53,21,(x+y)%4);
-        for(const side of [-1,1]){
-            const x=mid+side*67;
-            A.r(x-5,0,10,h,ink).r(x-3,1,6,h,wood).vl(x-2,0,h,gold);
-            for(let y=h-16;y>0;y-=61){
-                A.line(x,y,mid,y-60,ink).line(x+1,y,mid+1,y-60,wood);
-                A.r(mid-87,y,175,6,dark).hl(mid-87,y,175,gold);
-                A.r(x-8,y-3,16,8,ink).hl(x-7,y-2,14,moon).px(x,y,ivory);
-            }
-            A.r(mid+side*12-2,7,5,h,dark).vl(mid+side*12,9,h,ivory);
-        }
-        for(let y=14;y<h;y+=10)A.r(mid-10,y,21,4,wood).hl(mid-10,y,21,gold);
-        const grip=round(sin(s.p*PI*16)*5);
-        for(const dir of [-1,1]){
-            const handY=foot-19+grip*dir;
-            A.line(mid+dir*4,foot-12,mid+dir*10,handY,wood).r(mid+dir*10-1,handY,3,3,ivory);
-        }
-        g.drawImage(Game.player.sheet.frames[DIR.up][grip>0?1:2],mid-16,foot-30);
-        A.vl(mid-50,0,41,ink);lamp(A,mid-50,49);
-    }
-
     function overlay(A,x,y,text) {
         const w=Txt.width(text)+13;
         A.r(x-(w>>1),y,w,16,'#17142be8').hl(x-(w>>1),y,w,gold);
@@ -463,6 +430,7 @@ const GizaDepths = (() => {
         g.save();g.translate(-cx,-cy);const A=pa(g);
         if(m.key===RIG){
             const q=sflag('depths_rope')||0;
+            GizaActions.winch(A,p);
             wheel(A,268,79,14,q*PI*3);
             const end=round(52+q*68);
             A.r(295,47,4,end-45,wood).vl(296,47,end-45,gold);
@@ -487,20 +455,9 @@ const GizaDepths = (() => {
                     A.px(192+(x-192)*v+(u-.5)*(14+v*56),19+v*87,'#fff6d28a');
                 }
             }
-            // A cutaway through the collapsed roof. The player's hat and
-            // shoulders remain visible with the arms alternating below them.
-            if(p.y>136&&p.y<192&&p.x>166&&p.x<218){
-                const x=round(p.x),y=round(p.y),s=Game.keys.sneak?round(sin(t*12)*3):0;
-                A.r(x-14,y-34,28,34,'#271e30');
-                for(let i=0;i<7;i++) A.hl(x-13,y-33+i*5,26,'#372438');
-                for(const d of [-1,1]){
-                    const v=y-8+s*d;
-                    A.r(x+d*8-2,v,4,5,wood).hl(x+d*8-2,v,4,ivory).r(x+d*3-2,y-7,4,6,dark);
-                }
-                g.drawImage(p.sheet.frames[p.dir][0],5,1,22,20,x-11,y-20,22,18);
-            }
-            if(quiet&&p.y>178)overlay(A,192,148,'Hold V and move north to crawl');
-            else if(quiet&&p.y>123)overlay(A,192,192,'Hold V and move through');
+            // Leave the centre clear for hands and boots inside the opening.
+            if(quiet&&!GizaActions.crawling()&&p.y>178)overlay(A,192,148,'Hold V and move north to crawl');
+            else if(quiet&&p.y>123)overlay(A,192,201,'Hold V and move through');
         }
         if(m.key===COURT){
             for(const x of [12,233])for(let j=0;j<32;j++){

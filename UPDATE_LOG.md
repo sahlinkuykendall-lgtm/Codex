@@ -12,6 +12,17 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.67 — 2026-12-17 — (branch `chatgbt-version`) The night school
+
+- Chapter 1-A opens on the road from Cairo. The player appears in the taxi and at the gate. P pauses the sequence, Enter or Space advances a shot and Esc skips it.
+- The duty board by the workers’ fire tracks eight periods from roll call to first light. The crew walks to work, eats in two sittings, hands over tools and packs up. Once the wage dispute is settled, assign a porter to light the road to Trench A or staff the canteen. Return to the board to change that decision.
+- Sandstorms cross the plateau. Shelter, wind, guard sight and travel speed change locally as the front passes. The reduced motion setting keeps weather effects readable with less movement.
+- Open the casebook with J or from the pause menu. Browse with the arrows and pin two clues with Space. There are 39 evidence records and 54 possible deductions across runs. Each discovery awards credit once.
+- The player now climbs, works in the trench, crawls, rests, reads and handles equipment in costume. Directional sounds and the original score “The Fifth Fare” respond to movement, weather and the investigation. Crew murmurs accompany the captions.
+- A different pair of night school volunteers can appear on each new game. Trust, copies and an optional late courier affect what survives the night.
+- Rebuilt the Fossil Pavement with limestone shelves, five numbered shells, a survey lamp and a specimen tray. Return to the tray with all five for a rubbing. Existing excavations fill the matching spaces on load.
+- Added `tools/poke_checks/poke_fieldwork.js`. Checked the opening in a browser, the fossil and crew interactions, saved progress, camera movement and all eight Giza departure variants. Later chapters remain outside this build.
+
 ## POKE-STYLE P0.66 — 2026-12-17 — (branch `chatgbt-version`) The Giza plateau
 
 - Expanded Chapter 1-A from 78 × 58 to 94 × 70 tiles. The main road connects the entrance, Miriam’s camp and the dig gate. The rail halt serves the western caravan yard, Farouk watches the south junction and a public path leads up to the tower. New ground, trail, building, vehicle and interior art ties the districts together.

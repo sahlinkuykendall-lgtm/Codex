@@ -115,19 +115,25 @@ const Music = {
     ctx() { const ac = Sfx.ac; return ac && ac.state === 'running' ? ac : null; },
     target() {
         const G = Game;
+        if (this.field?.arrival()) return 'giza';
         if (EndCard.open || G.state !== 'play' || !G.map) return 'title';
         if (Mini.cur) return 'camp';
         if (this.radioNear() > 0) return this.radio.tune;
+        if (this.field?.active()) return 'giza';
         if (G.map.dark) return 'shaft';
         if (!G.map.outdoor) return 'room';
         return G.light().dark > 0.5 ? 'night' : 'camp';
     },
     tick() {
-        const ac = this.ctx(); if (!ac) return;
+        const ac = this.ctx();
+        // Positional effects keep their own volume even when music is off.
+        this.field?.frame(ac);
+        if (!ac) return;
         if (!this.gain) { this.gain = ac.createGain(); this.gain.gain.value = 0.0001; this.gain.connect(ac.destination); }
         if (!this.radioIn) { const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), boost = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 420; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 3; boost.gain.value = 1.8; hp.connect(lp); lp.connect(boost); boost.connect(this.gain); this.radioIn = hp; }
         let lv = [0, 0.45, 1, 1.7][Game.set.music != null ? Game.set.music : 2] * 0.9;
         const t = ac.currentTime;
+        if (this.cur === 'giza') lv *= this.field.level();
         if (this.cur && TUNES[this.cur].radio) lv *= this.radioNear() || 1;          // (the radio's louder the closer you are)
         const want = lv > 0 ? this.target() : null;
         if (want !== this.cur && !this.fadeTo) {                          // fade out what's playing, then start the new one
@@ -135,6 +141,7 @@ const Music = {
             this.fadeTo = t + 0.72; this.want = want;
         }
         if (this.fadeTo) {
+            if (this.cur === 'giza' || this.want === 'giza') this.want = want;
             if (t < this.fadeTo) return;
             this.fadeTo = 0; this.cur = this.want; this.step = 0; this.next = t + 0.05; this.level = -1;
             if (!this.cur) return;
@@ -144,6 +151,7 @@ const Music = {
         const T = TUNES[this.cur], dur = 60 / T.bpm / 2;
         if (this.next < t - 0.5) this.next = t + 0.05;                  // (after a stall: pick up from now, don't rush to catch up)
         while (this.next < t + 0.25) {
+            if (T.compose) T.compose(ac, this.step, this.next, dur);
             for (const ch of ['lead', 'bass', 'arp', 'drum']) {
                 const P = T[ch]; if (!P) continue;
                 const tok = P[this.step % P.length];

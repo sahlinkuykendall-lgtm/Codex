@@ -28,7 +28,7 @@ function storyOnEnter(room) {
 // ============================================================
 scene('scene1_start', {
     speaker: 'System',
-    text: `Wednesday, 8:30 p.m. The taxi from Cairo drops you at the camp gate. The driver waits until somebody raises a lantern before he turns the car around.\n\nBehind the tents, the pyramids still hold a little of the city light. Half a dozen men sit by a charcoal fire. A radio plays. Nobody is eating.\n\nAn old man in a white galabeya steps into the road. In one hand he holds the lantern. In the other, a pair of mud-caked boots.`,
+    text: 'Wednesday, 8:30 p.m. Half a dozen men sit around a charcoal fire. A radio plays. Nobody is eating.\n\nAt the gate, the foreman holds up a pair of muddy boots. White flakes drop onto the road.',
     choices: [{ text: 'Walk up to him.', nextScene: 'c1a_arr1' }],
 });
 scene('c1a_arr1', {
@@ -1004,6 +1004,7 @@ function c1aChapterEnd(kind,last) {
     if (f.night_lantern==='punch' && f.night_tagged) L.push('Yusuf’s punch fits the star on the dispatch tag.');
     if (f.night_frequency==='tape' && f.night_tape) L.push('You recognise the recording. Mounir has the original of Miriam’s call.');
     if (f.depths_record) L.push(f.depths_record==='crew'?'The crew have the names in the old shift register.':'The Ministry has the survey. You have a receipt.');
+    GizaChance.departure(L);
     L.push('Secrets of the plateau  '+(Story.s.secretsN||0)+' / '+SECRETS_1A.length);
     storyNote('The road to Cairo', L.join('\n\n'));
     // Exploring after the card is free play. Keep the departure record

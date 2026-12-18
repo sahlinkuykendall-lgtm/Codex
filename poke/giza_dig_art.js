@@ -565,34 +565,7 @@ const GizaDigArt = (() => {
             rubble(A,R,-10,28,53);
         });
     }
-    function fossil(A,x,y,r){
-        A.ell(x,y,r+1,r,ink).ell(x,y,r,r-1,'#c8874b').ell(x,y-1,r,r-1,bone);
-        for(let i=0;i<78;i++){
-            const t=i*.19,u=x+round(cos(t)*r*.011*i),v=y-1+round(sin(t)*r*.01*i);
-            A.px(u,v,wood);
-        }
-        A.hl(x-3,y-5,4,sun);
-    }
-    function pavement(e){
-        return paint(e,-14,-44,e.w+28,e.d+56,(A,R)=>{
-            // Jagged bedrock seams, partly buried in orange drift sand.
-            for(let j=-1;j<4;j++)for(let i=0;i<5;i++){
-                if(j<0&&(i===0||i===4))continue;
-                const x=i*33-3,y=j*26-5,w=30+floor(R()*7),h=23+floor(R()*6);
-                const shape=[[x+6,y],[x+w-6,y-4],[x+w,y+6],[x+w-3,y+h-3],
-                    [x+17,y+h+1],[x+2,y+h-4],[x-2,y+9]];
-                for(const [k,c] of [[4,'#905738'],[3,'#bd8651'],[1,'#ffe3a6'],[0,R()<.4?'#efc389':'#f6d199']])
-                    A.poly(shape.map(([u,v])=>[u,v+k]),c);
-                A.line(x+6,y,x+w-6,y-4,bone).line(x-2,y+9,x+6,y,bone)
-                    .line(x+17,y+h,x+21,y+h-6,'#bb8049').line(x+20,y+h-5,x+25,y+h-8,'#c9935a');
-                flecks(A,R,x+4,y+3,w-10,h-6,15,bone,'#cd9558');
-                if(R()<.4)A.ell(x+6,y+6,3,2,'#ce9558').ell(x+6,y+6,2,1,'#ffe5af').px(x+6,y+6,wood);
-            }
-            for(let j=0;j<4;j++)rubble(A,R,-3+floor(R()*130),floor(R()*100),25);
-        });
-    }
     function geology(e){
-        if(e.id==='c1p_pavement')return pavement(e);
         if(e.id==='c1p_ramp')return paint(e,-6,-31,e.w+14,70,(A,R)=>{
             for(let j=0;j<e.w;j++){
                 const y=round(j*22/e.w)-19;
@@ -608,7 +581,6 @@ const GizaDigArt = (() => {
                 if(i%3===1)rubble(A,R,x,y+30,19);
             }
         });
-        if(e.id.startsWith('c1p_fossil'))return paint(e,7,13,19,20,A=>fossil(A,16,24,7));
         return paint(e,-14,-12,e.w+28,53,(A,R)=>{
             if(e.id==='c1p_looterpit'){
                 for(const [r,c] of [[24,'#d38543'],[21,'#b05831'],[18,wood],[16,'#532e35'],[13,ink],[10,'#160f21']])
@@ -635,6 +607,7 @@ const GizaDigArt = (() => {
         });
     }
     function dress(m){
+        GizaBeds.dress(m);
         const trenchA=m.ents.find(e=>e.id==='trench');
         for(const e of m.ents){
             const id=e.id||'';
@@ -645,7 +618,7 @@ const GizaDigArt = (() => {
             else if(id==='ow_ruins'||id==='c1p_cemetery')site(m,e);
             else if(/^(c1p_falsedoor|d_claypot2?|ow_ruin_note|d_ruin[1234]|c1a_mason|fl_ruins)$/.test(id)){
                 e.spr=ruin(e);if(e.sortY==null)e.sortY=-1e9+e.y;
-            }else if(/^(perimeter|ow_lookout|d_bould[12]|c1p_looterpit|c1p_pavement|c1p_fossil[0-4]|c1p_ramp)$/.test(id)){
+            }else if(/^(perimeter|ow_lookout|d_bould[12]|c1p_looterpit|c1p_ramp)$/.test(id)){
                 e.spr=geology(e);if(e.sortY==null)e.sortY=-1e9+e.y;
             }
             else if(/^(fl_spoil|ow_spoil|d_spoil[23])$/.test(id))e.spr=spoil(e);

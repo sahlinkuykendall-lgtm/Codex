@@ -46,6 +46,10 @@ const Intro = {
     // your background's own scenes, one after another; then you arrive (or, for an opening not built yet, back to the choice)
     showOpening() {
         const B = BACKGROUNDS[this.bg], sc = B.scenes[this.oi];
+        if (B.id === 'archaeologist') {
+            this.phase = 'arrival'; this.t = 0; this.paused = false;
+            return;
+        }
         this.phase = 'opening'; this.t = 0;
         const text = sc.text.replace('{origin}', Game.player.egyptian ? 'Arabic is your own language, and you read it.' : 'Your Arabic is street Arabic, learned on the docks.');
         Dlg.open('', text, () => {
@@ -69,6 +73,7 @@ const Intro = {
         return false;
     },
     update(dt, I) {
+        if (this.phase === 'arrival') return GizaArrival.update(this, dt, I);
         this.t += dt;
         if (Dlg.active) { if (this.phase === 'story' && I.back && !Game.fade) { Dlg.active = false; Sfx.back(); Game.fadeTo(() => { this.phase = 'background'; this.t = 0; }); return; } Dlg.update(dt, I); return; }
         if (this.phase === 'background') {
@@ -111,6 +116,7 @@ const Intro = {
         }
     },
     draw(g) {
+        if (this.phase === 'arrival') return GizaArrival.draw(g, this);
         const W = Game.VW, H = Game.VH, A = pa(g);
         if (this.phase === 'story' || this.phase === 'background') {
             GizaTitle.intro(g, this);

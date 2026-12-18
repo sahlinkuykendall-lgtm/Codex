@@ -17,7 +17,7 @@ const GizaWeather = (() => {
     function synth(ac,name) {
         if(clips.has(name))return clips.get(name);
         const R=rng('giza sound '+name);
-        const length={wind:2.7,cloth:.8,motor:1.85,voices:1.65,fire:1.4,dog:1.24,crickets:1.23,
+        const length={wind:2.7,cloth:.8,motor:1.85,fire:1.4,dog:1.24,crickets:1.23,
             bird:.98,water:1.35,owl:1.6,drip:.8,rail:.32,gravel:.22,wood:.21,stone:.19,sand:.23,
             path:.17,hoof:.23,engine:1.6};
         const buffer=ac.createBuffer(1,round(SR*length[name]),SR);
@@ -67,13 +67,6 @@ const GizaWeather = (() => {
             layer(0,1.6,95,132,.58,.31,.6,'throat',18);
             layer(.08,1.42,186,261,.14,.15,.9,'throat',24);
             rustle(.11,1.43,487,267,.43,.16,.86,14);
-        }else if(name==='voices'){
-            // Two overlapping inflections, below intelligible speech.
-            for(const [at,pitch] of [[0,141],[.71,198]])for(let i=0;i<4;i++){
-                const f=pitch+R()*32;
-                layer(at+i*.187,.26,f,f*(i===3?.8:1.13),.33,.067,1.2,'throat');
-                rustle(at+i*.18,.17,720,515,.12,.06,2.7);
-            }
         }else if(name==='fire'){
             rustle(0,1.4,420,271,.44,.17,1.2,7);
             for(let i=0;i<17;i++)rustle(.14+R()*1.1,.04,3250,740,R()*.62,.001,6);
@@ -208,9 +201,9 @@ const GizaWeather = (() => {
             };
             if(!off)consider('motor',65,27.5,9,.05);
             for(const r of routes)if(!r.wait)consider('engine',r.x/TILE,r.y/TILE,7,.032);
-            consider(rand()<.47||late?'fire':'voices',16.5,30.5,8,.045);
+            consider('fire',16.5,30.5,8,.045);
             consider('water',8.5,16.5,8,.028);
-            consider(late?'cloth':'voices',25,22,7,.026);
+            consider('cloth',25,22,7,.026);
             consider('cloth',34,26,5,.032);
             if(Bosta.awake)consider('dog',Bosta.x/TILE,Bosta.y/TILE,5,.014);
             if(pick)play(pick,amp*(1-storm()*.55),side,.88+.19*rand());
@@ -218,7 +211,7 @@ const GizaWeather = (() => {
         }
         if((breeze-=dt)<=0){
             const wind=storm();
-            if(wind>.06)play('wind',.027+.066*wind,rand()*.8-.4,.79+rand()*.26);
+            if(wind>.06)play('wind',.027+.066*wind,source*(rand()*.48-.5),.79+rand()*.26);
             breeze=wind>.06?1.57+rand()*.52:.25;
         }
     }
@@ -264,7 +257,12 @@ const GizaWeather = (() => {
     }
     function prepare(m){
         hush();
-        camp=m;elapsed=0;
+        camp=m;elapsed=0;wave=null;
+        // Bake these once with the rest of the map so the first gust
+        // never interrupts movement to generate three noise textures.
+        if(!Game.set.motion)for(let i=0;i<3;i++)plume(i);
+        walls=m.doors.map(d=>d.b).filter(Boolean)
+            .concat(m.ents.filter(e=>['ow_shelter','d_gearstor','d_truck1','d_truck2','d_tarp'].includes(e.id)));
         routes=m.ents.filter(e=>e.route).map(e=>e.route);
         clue=World.addEnt(m,{x:round(40.75*TILE),y:round(41.8*TILE),w:0,d:0,
             id:'wind_receipt',script:'wind_receipt',label:'Pink fuel docket',spr:peg(),gone:true});
@@ -273,35 +271,103 @@ const GizaWeather = (() => {
         hush();
         px=Game.player.x;py=Game.player.y;gait=0;
         ambient=2+rand()*3;locality=.37;breeze=0;
+        elapsed=+sflag('night_wind_time')||0;
+        seed=sflag('night_weather_seed')??sflag('night_weather_seed',floor(Math.random()*65536));
+        forecast();
         if(m===camp&&clue){
-            elapsed=+sflag('night_wind_time')||0;
             clue.gone=!sflag('night_wind_exposed')||!!sflag('night_wind_evidence')||!!sflag('ch1_complete');
         }
     }
 
-    // The squall runs east with a slightly bowed front. Sample it at a
-    // world position both for visibility and for the patrol's hearing.
-    function strength(x,y){
-        const q=(elapsed-8.5-x/246-1.15*sin(y/153)+88)%88;
-        if(q>22||q<0)return 0;
-        // Walls and palms break the wind on the west bank of the oasis.
-        const cover=1-.58*ramp(1-hypot(x-266,y-505)/263);
-        return ramp(q/4.6)*ramp((22-q)/6)*cover*(.93+.07*cos(y*.021+q*.97));
+    // A front crosses the entire plateau, rather than following the camera.
+    // The saved seed fixes its direction, strength and timing on reload. Time
+    // also moves indoors, so waiting under canvas is a real way to sit it out.
+    let seed, wave, source=1, duration=24, peak=1, front=0, velocity=92, walls=[];
+    function forecast(){
+        const cycle=floor(elapsed/132);
+        if(wave!==cycle){
+            wave=cycle;
+            const draw=i=>hash2(seed+31*i,cycle+23);
+            source=cycle && draw(0)<.5 ? -1 : 1;
+            velocity=cycle ? 79+draw(1)*44 : 92;
+            duration=cycle ? 18+draw(2)*14 : 26;
+            peak=cycle ? .72+draw(3)*.28 : 1;
+        }
+        const start=cycle ? 28+hash2(seed,cycle)*24 : 45;
+        front=(elapsed-132*cycle-start)*velocity;
     }
-    function storm(){
-        return camp && Game.map===camp && active() ? strength(Game.player.x,Game.player.y) : 0;
+    function direction(){return source;}
+    function face(y){
+        return front+43*sin(y/157+wave)+19*sin(y/51-wave*.64);
+    }
+    function phase(x,y){
+        return (face(y)-(source>0?x:camp.pw-x))/velocity;
+    }
+    function field(x,y){
+        const q=phase(x,y);
+        if(q<=0||q>=duration)return 0;
+        const gust=.89+.075*sin(q*1.26+.012*y)+.035*cos(q*.67+y*.028);
+        return peak*ramp(q/3.6)*ramp((duration-q)/6.8)*gust;
+    }
+    // The still pocket at a building's downwind wall extends about two
+    // strides. The doorway awning works even if the wind comes around.
+    function lee(x,y){
+        let cover=.76*ramp(1-hypot(x-266,y-505)/286);
+        for(const b of walls){
+            const dx=x-b.x,dy=y-b.y,back=source>0?dx-b.w:-dx;
+            if(dy < -38 || dy>b.d+56 || dx < -112 || dx>b.w+112)continue;
+            const awning=.87*ramp((min(dx+26,b.w+26-dx))/30)*ramp(1-Math.abs(dy-b.d)/54);
+            const shade=.9*ramp(1-max(0,back)/110)*ramp(1-max(0,-dy,dy-b.d)/38)*ramp((back+18)/18);
+            cover=max(cover,awning,shade);
+        }
+        return cover;
+    }
+    function outside(){
+        if(!camp||!active())return 0;
+        const [x,y]=Game.outdoorPos();
+        return field(x,y);
+    }
+    function shelter(){
+        if(!camp||!active())return 0;
+        return Game.map!==camp?1:lee(Game.player.x,Game.player.y);
+    }
+    function at(x,y){
+        if(!camp||Game.map!==camp||!active())return 0;
+        const force=field(x,y);
+        return force>0?force*(1-lee(x,y)):0;
+    }
+    function storm(){return at(Game.player.x,Game.player.y);}
+    // No forced movement. Crosswind costs a little speed, facing the wind
+    // costs more. Walking the road, riding or hugging the walls is easier.
+    function travel(speed,mounted,quiet){
+        const dust=storm();
+        if(!dust)return speed;
+        const k=Game.keys;
+        const dx=(k.right?1:0)-(k.left?1:0),dy=(k.down?1:0)-(k.up?1:0);
+        const head=-source*dx/max(1,hypot(dx,dy));
+        const road=surface(camp,Game.player)==='path';
+        const drag=(.17+.105*head)*(mounted?.50:quiet?.58:1)*(road?.68:1);
+        return speed*(1-dust*drag);
     }
     function step(dt){
         if(!active())return;
         const p=Game.player;
         if(ready())footsteps(dt,p);
         else{px=p.x;py=p.y;gait=0;}
-        if(Game.map!==camp)return;
         elapsed+=min(.25,dt);
         sflag('night_wind_time',elapsed);
-        if(!sflag('night_wind_exposed')&&strength(clue.x,clue.y)>.61){
+        forecast();
+        // A little eddy at the sign uncovers the docket early, even if
+        // the player takes shelter through every major gust.
+        if(!sflag('night_wind_exposed')&&elapsed>=16){
             sflag('night_wind_exposed',true);
             clue.gone=!!sflag('night_wind_evidence');
+        }
+        if(Game.map!==camp)return;
+        const q=phase(p.x,p.y);
+        if(q>-7&&q<.6&&!sflag('hint_wind_warning')&&
+            !Game.arrivalRais&&!Search.near(48)&&!GizaTransit.riding()&&!GizaTransit.mounted()){
+            GizaNight.tip('wind_warning','Sand blowing in from the '+(source>0?'west':'east')+'. Walls break the wind. Guards see less in the dust.',5);
         }
         if(!clue.gone&&!sflag('night_wind_found')&&!sflag('night_wind_glimpse')&&
             hypot(p.x-clue.x,p.y-clue.y)<min(126,Game.VH*.43)){
@@ -309,68 +375,148 @@ const GizaWeather = (() => {
             Toast.show('Pink paper flutters by the Giza sign.');
         }
     }
-
-    // Hand-built pixel wisps. Reuse the same three alpha masks across all
-    // maps and screen sizes. Their irregular contours travel at different
-    // speeds. The light tint is applied after the lamp pass, below the HUD.
-    const drifts=[];
-    function drift(k){
-        if(drifts[k])return drifts[k];
-        const w=208,h=56,[c,g]=mk(w,h),R=rng('drift'+k);
-        const im=g.createImageData(w,h);
+    function hud(g){
+        if(!active()||Game.VH<192||Game.VW<299||Game.map.depths||Game.map.dark||
+            (Banner.text&&Banner.t<3.4)||Game.set.notices===0||Search.near(48))return;
+        const [x,y]=Game.outdoorPos(),q=phase(x,y);
+        if(q<=-7||q>duration+1)return;
+        const roof=Game.map!==camp||shelter()>.58;
+        const easing=q>duration-5;
+        const label=easing?'Clearing':q<0?'Wind rising':roof?'Sheltered':'Sandstorm';
+        const colour=roof||easing?'#6ee8d3':q>0?'#ffac6b':'#f9d994';
+        const a=pa(g),power=round(outside()*4),w=Txt.width(label)+51;
+        a.r(8,36,w-2,18,'#111f36').r(7,38,w,14,'#111f36')
+         .hl(9,36,w-4,'#60727a').hl(9,53,w-4,'#526376');
+        // The striped windsock points in the same direction as the sand.
+        const u=source>0?12:26,v=41+(Game.set.motion?0:round(sin(elapsed*5)));
+        a.vl(u,40,11,'#f3d591').hl(u-2,50,5,'#b47a56');
+        for(let i=0;i<12;i++){
+            const j=round((v-40)*i/12+(1-power/4)*i*i/27);
+            a.vl(u+(i+1)*source,40+j+(i>>3),6-(i>>2),floor(i/3)%2?'#ff815e':'#ffedbd');
+        }
+        Txt.draw(g,label,32,39,{col:colour});
+        for(let i=0;i<4;i++)a.r(w-13+i*4,48-i*2,3,3+2*i,i<power?colour:'#465373');
+    }
+    // Pixel-cloud silhouettes, with a sharp pale ridge on the advancing
+    // side and deep rust in the folds. These are generated once and shared.
+    const clouds=[];
+    function plume(k){
+        if(clouds[k])return clouds[k];
+        const w=228,h=96,[c,g]=mk(w,h),im=g.createImageData(w,h);
+        const colors=[[87,43,64],[127,65,66],[176,92,66],[202,119,69],
+            [225,148,86],[247,180,115],[255,218,146],[255,242,187]];
         for(let x=0;x<w;x++){
-            const u=x/w,fade=sin(u*PI)**1.5;
-            const y0=31+5*sin(u*7+k)-4*sin(u*17-k)+2*sin(u*31);
-            const spread=fade*(13+4*sin(u*18+k*2)+2*cos(u*22))+1;
+            const u=x/w, wave=sin(10*u+2*k);
+            const centre=49+6*wave+3*cos(23*u+k*2)-6*u;
+            const vertical=8+32*sin(u*PI)**.52;
             for(let y=0;y<h;y++){
-                const e=(y-y0)/spread;
-                const fall=max(0,1-e*e),i=(y*w+x)*4;
-                im.data[i]=255;im.data[i+1]=193+k*7;im.data[i+2]=126+k*11;
-                im.data[i+3]=round(fade*fall*(5+R())*.98)*22;
+                const j=y+k*157,dy=(y-centre)/vertical;
+                const l=vnoise(x,j,22,19),s=vnoise(x,j,8,27),f=vnoise(x,j,3,41);
+                const ridge=1-(u-.45)**2*3.04-dy*dy*.93+(l-.5)*.74+(s-.5)*.25+(f-.5)*.12;
+                if(ridge<=0)continue;
+                const opacity=ramp(u*3.1)*ramp(7*(1-u))*ramp(ridge*5);
+                const light=.42+.3*u-.16*dy+(l-.5)*.68+(s-.5)*.27+(f-.5)*.1;
+                const tone=unit(light*.9+max(0,.4-ridge)*1.74-.08);
+                const col=colors[min(7,floor(tone*8))],i=(y*w+x)*4;
+                im.data[i]=col[0];im.data[i+1]=col[1];im.data[i+2]=col[2];
+                im.data[i+3]=round(opacity*(170+66*light));
             }
         }
         g.putImageData(im,0,0);
-        return drifts[k]=c;
+        return clouds[k]=c;
+    }
+
+    let layer;
+    function squall(g,cx,cy,t,force,reduced){
+        const W=Game.VW,H=Game.VH,p=Game.player;
+        const base=source>0?cx:camp.pw-cx-W;
+        if(front+310<base||front-duration*velocity-350>base+W)return;
+        if(!layer||layer[0].width!==W||layer[0].height!==H)layer=mk(W,H);
+        const [c,b]=layer,a=pa(b),day=Game.light().dark<.52;
+        b.clearRect(0,0,W,H);b.save();
+        if(source<0){b.translate(W,0);b.scale(-1,1);}
+        b.globalAlpha=force*(reduced?.26:.49);
+        a.r(0,0,W,H,day?'#a85339':'#bc744d');
+        if(!reduced){
+            // A crumpled wall of sand advances in front of the diffuse veil.
+            for(let j=floor((cy-115)/56);j*56<=cy+H+115;j++){
+                const y=j*56, edge=face(y)-base;
+                if(edge < -96||edge>W+440)continue;
+                const h=round(147+26*sin(j+t*.7));
+                b.globalAlpha=.64*peak;
+                b.drawImage(plume(Math.abs(j)%3),round(edge)-302,y-cy-(h>>1),367,h);
+                b.globalAlpha=.36*peak;
+                b.drawImage(plume(Math.abs(j+1)%3),round(edge)-189,round(y-cy-51+18*sin(j+t)),241,97);
+            }
+            // Loose sheets of sand roll through behind it in separate layers.
+            for(let j=floor((cy-75)/53);j*53<=cy+H+75;j++){
+                const offset=floor(t*(50+hash2(j,33)*48)+hash2(j,27)*310);
+                for(let i=floor((base-offset-310)/254);i*254+offset<=base+W;i++){
+                    const x=i*254+offset,y=round(j*53+12*sin(t*.89+i+j*.4));
+                    const q=field(source>0?x+145:camp.pw-x-145,y);
+                    if(q<.025 || x+310<base)continue;
+                    b.globalAlpha=q*(.26+.34*hash2(i,j));
+                    b.drawImage(plume(Math.abs(i+j)%3),x-base,y-cy-48,310,101);
+                }
+            }
+        }
+        b.restore();
+        // Keep the character, the next few steps and nearby cover readable.
+        // The mask tracks world position even at a corner of the plateau.
+        const x=round(p.x-cx),y=round(p.y-cy-15),r=min(174,max(86,H*.48));
+        b.save();
+        const fade=b.createRadialGradient(x,y,14,x,y,r);
+        fade.addColorStop(0,'rgba(0,0,0,.94)');
+        fade.addColorStop(.46,'rgba(0,0,0,.60)');
+        fade.addColorStop(1,'rgba(0,0,0,0)');
+        b.globalCompositeOperation='destination-out';
+        b.fillStyle=fade;b.fillRect(0,0,W,H);b.restore();
+        g.globalAlpha=1-.60*shelter();
+        g.drawImage(c,0,0);
+    }
+    // The smallest flecks catch the light nearest to the viewer.
+    function grains(g,a,cx,cy,t){
+        const W=Game.VW,H=Game.VH,base=source>0?cx:camp.pw-cx-W;
+        if(front+350<base||front-duration*velocity-190>base+W)return;
+        g.save();
+        if(source<0){g.translate(W,0);g.scale(-1,1);}
+        const cover=1-.76*shelter();
+        for(let j=floor((cy-36)/28);j*28<=cy+H+30;j++){
+            const offset=floor(t*(159+hash2(j,8)*92));
+            for(let i=floor((base-offset-128)/117);i*117+offset<=base+W;i++){
+                const x=i*117+offset,y=j*28+round(6*sin(t*1.73+i));
+                const q=(face(y)-x-51)/velocity;
+                if(q< -3||q>=duration)continue;
+                const force=cover*peak*ramp((q+3)/4)*ramp((duration-q)/6.8);
+                g.globalAlpha=force*(.25+.32*hash2(i,j));
+                for(let n=0;n<6;n++){
+                    const u=x-base+floor(116*hash2(i+n,31+j)),v=y-cy+floor(28*hash2(j+n,i));
+                    const len=n===0?12:1+floor(4*hash2(n,j));
+                    a.hl(u,v,len,n%2?'#ffd290':'#fff0b9');
+                    if(!n){
+                        a.hl(u+len+4,v,2,'#fff6e0').hl(u-8,v+1,10,'#fdc27a');
+                        if(hash2(i,j)<.24){
+                            a.hl(u+9,v-1,16,'#ffd290').hl(u+22,v-2,19,'#ffdf98');
+                            a.hl(u+41,v-3,5,'#fff8d8').px(u+51,v-3,'#ffe8af');
+                        }
+                    }
+                }
+            }
+        }
+        g.restore();
     }
     function draw(g,m,cx,cy){
         if(m!==camp||!clue)return;
         if(!active()){clue.gone=true;return;}
-        const W=Game.VW,H=Game.VH,a=pa(g),p=Game.player;
-        const reduced=Game.set.motion===1,t=reduced?1.53:elapsed;
-        const paint=storm();
+        const a=pa(g),p=Game.player;
+        const reduced=Game.set.motion===1,t=elapsed;
         g.save();
-        if(paint>0){
-            g.globalAlpha=paint*(reduced?.13:.21);
-            a.r(0,0,W,H,'#da9b61');
-        }
-        // Soft eddies appear just before the body of the front arrives.
-        const front=elapsed%88;
-        if(front>5 && front<46){
-            for(let j=floor((cy-72)/43);j<(cy+H+60)/43;j++){
-                const shift=floor(t*(49+hash2(j,33)*55)+hash2(j,27)*310);
-                for(let i=floor((cx-shift-280)/268);i<=(cx+W-shift)/268;i++){
-                    const x=i*268+shift, y=round(j*43+9*sin(t*.9+i+j*.4));
-                    const power=strength(x+104,y);
-                    if(power<.04||x+277<cx)continue;
-                    g.globalAlpha=power*(reduced?.22:.46);
-                    g.drawImage(drift(Math.abs(i+j)%3),x-cx,y-cy-26,278,65);
-                }
-            }
-            if(!reduced)for(let j=floor((cy-30)/29);j<(cy+H+30)/29;j++){
-                const shift=floor(t*(144+hash2(j,8)*95));
-                for(let i=floor((cx-shift-146)/112);i<=(cx+W-shift)/112;i++){
-                    const x=i*112+shift,y=j*29+round(7*sin(t*1.73+i));
-                    const power=strength(x+40,y);
-                    if(power<.05)continue;
-                    g.globalAlpha=power*(.19+.2*hash2(i,j));
-                    for(let r=0;r<7;r++){
-                        const u=x-cx+floor(100*hash2(i+r,31+j)),v=y-cy+floor(29*hash2(j+r,i));
-                        const z=r===0?13:1+floor(5*hash2(r,j));
-                        a.hl(u,v,z,r%2?'#ffda9f':'#fff2c2');
-                        if(!r)a.hl(u+z+4,v,2,'#fff6e0').hl(u-8,v+1,10,'#ffe09b');
-                    }
-                }
-            }
+        squall(g,cx,cy,t,outside(),reduced);
+        if(!reduced)grains(g,a,cx,cy,t);
+        const puff=sin(PI*unit((t-14)/4));
+        if(!reduced&&puff>.01&&!sflag('night_wind_found')){
+            g.globalAlpha=.51*puff;
+            g.drawImage(plume(0),floor(clue.x-cx-180+(t-14)*65),round(clue.y-cy-24),117,39);
         }
         if(!clue.gone&&!sflag('night_wind_found')&&hypot(p.x-clue.x,p.y-clue.y)>18){
             const x=round(clue.x-cx+6),y=round(clue.y-cy-20);
@@ -379,5 +525,5 @@ const GizaWeather = (() => {
         }
         g.restore();
     }
-    return {prepare,enter,step,draw,sound,storm};
+    return {prepare,enter,step,draw,sound,storm,at,hud,outside,shelter,direction,travel};
 })();

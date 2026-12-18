@@ -11,7 +11,7 @@ const GizaMenu = (() => {
         ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Hold V', 'Sneak'], ['F', 'Toss a pebble ahead'], ['Space / Enter / Z', 'Look, talk, select'],
         ['Esc / Tab', 'Pause or go back'], ['X', 'Go back'], ['M', 'Map, then Egypt'],
         ['T', 'Show direction'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
-        ['Walk to a door', 'Enter or leave']
+        ['Walk to a door', 'Enter or leave'], ['J', 'Giza casebook']
     ];
     const help = {
         textSpeed:'Set how quickly dialogue appears. Press Space to reveal a whole page.',
@@ -95,6 +95,10 @@ const GizaMenu = (() => {
             p(2,2,10,11,gold);p(3,3,8,9,cream);p(5,1,4,3,brown);
             for(let i=0;i<=1;i++) A.line(x+4,y+7+i,x+6,y+9+i,teal).line(x+6,y+9+i,x+10,y+5+i,teal);
             break;
+        case 'CASEBOOK':
+            p(1,6,7,7,paper);p(6,1,7,7,gleam);
+            A.line(x+3,y+8,x+10,y+3,red).ell(x+3,y+8,2,2,'#c94e37').ell(x+10,y+3,2,2,'#c94e37');
+            p(2,7,1,1,cream);p(9,2,1,1,cream);break;
         case 'JOURNAL':
         case 'SAVE':
             p(2,1,10,12,amber);p(3,1,9,10,id==='SAVE'?'#249989':'#be5537');p(3,11,9,2,paper);
@@ -230,7 +234,7 @@ const GizaMenu = (() => {
             if (h>=34) paragraph(A,active?active.text:'No task selected.',x,y+21,w,floor((h-21)/13),muted);
         }
     }
-    const labels={'MAP':'Map','TASKS':'Tasks','JOURNAL':'Journal','BAG':'Bag','SAVE':'Save game',
+    const labels={'CASEBOOK':'Casebook','MAP':'Map','TASKS':'Tasks','JOURNAL':'Journal','BAG':'Bag','SAVE':'Save game',
         'SETTINGS':'Settings','CLOSE':'Resume','TITLE SCREEN':'Title screen','FIELD MAPS':'Field maps'};
     function main(A,m,x,y,w,h) {
         const menu=m.MAIN, narrow=compact();
@@ -242,6 +246,7 @@ const GizaMenu = (() => {
             x+=side+9; w-=side+9;
         }
         const counts={TASKS:Story.s.tasks.filter(t=>!t.done).length+(area().giza && GizaObjective.current()?1:0),JOURNAL:Game.journal.length,BAG:Game.bagList().length};
+        if(area().giza)counts.CASEBOOK='J';
         const step=min(30,max(16,floor(h/menu.length)));
         const {first,count}=windowed(menu.length,m.sel,h,step);
         if(count<menu.length){scrollbar(A,x+w-1,y,h,first,menu.length,count);w-=5;}
@@ -365,7 +370,7 @@ const GizaMenu = (() => {
             if(i===m.control) cursor(A,x,pos,rw,step-1);
             else if(i%2===0) A.r(x+1,pos,rw-2,step-1,'#1b2745');
             const [command,action]=controls[i], tiny=rw<224;
-            const label=tiny?['Arrows','Shift','V','F','Space','Esc','X','M','T','P','C','Q','Door'][i]:command;
+            const label=tiny?['Arrows','Shift','V','F','Space','Esc','X','M','T','P','C','Q','Door','J'][i]:command;
             write(A,label,x+10,ty,gleam);
             write(A,action,x+rw-8,ty,paper,'right',rw-24-Txt.width(label));
         }
@@ -532,6 +537,7 @@ const GizaMenu = (() => {
     }
     let small;
     function draw(g,m) {
+        if(m.page==='casebook')return GizaCasebook.draw(g);
         const w=Game.VW,h=Game.VH;
         g.save();
         g.imageSmoothingEnabled=false;

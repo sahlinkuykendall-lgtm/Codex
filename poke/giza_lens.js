@@ -10,12 +10,13 @@ const GizaLens = (() => {
     let shot, surface, inspected, climb, effect, flash, lastScene, shadows;
 
     function enter(old, m) {
+        GizaActions.enter();
         shot = inspected = climb = effect = lastScene = flash = null;
         const a = depth(old), b = depth(m);
         if (Game.fade && Game.fade.done && Game.state === 'play' && a !== b && !reduced() && !EndCard.open)
             climb = { t: Game.time, down: b > a };
     }
-    function examine(e) { climb = null; inspected = { e, t: Game.time }; }
+    function examine(e) { climb = null; inspected = { e, t: Game.time }; GizaActions.examine(e); }
     function travelling(I, keys) {
         if (!climb) return false;
         if (Dlg.active || reduced() || Game.time - climb.t > 1.32 || I.ok || I.back || I.menu || I.map || I.phone ||
@@ -63,6 +64,7 @@ const GizaLens = (() => {
         const s = shot, dt = min(.1, max(0, t - s.t)), scene = Dlg.active && Story.cur;
         if (scene !== lastScene) {
             lastScene = scene;
+            if(scene==='c1a_trenchA_find')GizaActions.excavate();
             if (['puzzle_glyph_fail','puzzle_glyph_solved','c1a_woke'].includes(scene)) flash = t;
             if (['c1a_sieve_key', 'c1a_trenchA_find','c1a_codex','puzzle_glyph_solved','c1a_shaft_l3','c1a_headlights','c1p_tower_top'].includes(scene))
                 effect = { key: scene, t };
@@ -215,8 +217,19 @@ const GizaLens = (() => {
         if (effect) {
             const elapsed = Game.time - effect.t;
             if (effect.key === 'c1a_headlights') headlights(g,s,elapsed);
-            else if (effect.key === 'c1p_tower_top') GizaSkyline.draw(g, s.w, s.h, Game.time);
-            else GizaFinds.draw(g, s.w, s.h, effect.key, elapsed, reduced());
+            else if (effect.key === 'c1p_tower_top') {
+                // The tower ladder dissolves into the uninterrupted panorama.
+                // The player can advance the line at any point.
+                if(!reduced() && elapsed<1.8)
+                    GizaDescent.scaffold(g,s.w,s.h,min(1,elapsed/1.58),1-smooth((elapsed-1.43)/.37));
+                else GizaSkyline.draw(g,s.w,s.h,Game.time);
+            }
+            else {
+                // Give the working stroke time to lift the page. No delay is
+                // inserted into the choices or the actual story clock.
+                const delay=effect.key==='c1a_trenchA_find'&&!reduced() ? .9 : 0;
+                if(elapsed>=delay)GizaFinds.draw(g,s.w,s.h,effect.key,elapsed-delay,reduced());
+            }
         }
     }
     return { enter, examine, frame, stage, project, finish, travelling, ladder };

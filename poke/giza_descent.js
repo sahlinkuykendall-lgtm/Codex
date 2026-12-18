@@ -5,7 +5,7 @@ const GizaDescent = (() => {
     const { sin, cos, round, PI } = Math;
     const W = 480, H = 300, CX = 193, CY = 147, pitch = 18;
     const dark = '#1c1927', brass = '#d99c57', glint = '#fff3aa';
-    let plates;
+    let plates, tower;
 
     // The carved relief is part of the stone, not a separate puzzle or seal.
     function relief(a) {
@@ -104,9 +104,9 @@ const GizaDescent = (() => {
     }
 
     function ladder() {
-        const [c,g]=mk(W,H+150), a=pa(g);
+        const [c,g]=mk(W,H+210), a=pa(g);
         // The first rung sits at CY when progress is zero.
-        for(let j=-9;j<18;j++) {
+        for(let j=-9;j<21;j++) {
             const y = CY+pitch*j;
             a.r(CX-32,y-1,65,8,'#281929').r(CX-30,y,61,5,'#6c3d2f')
                 .hl(CX-29,y,59,'#bb8048').hl(CX-25,y+1,43,'#945b37')
@@ -115,7 +115,7 @@ const GizaDescent = (() => {
         for(const x of [CX-32,CX+26]) {
             a.r(x-1,0,9,c.height,dark).r(x,0,7,c.height,'#714030').r(x+1,0,3,c.height,'#a36739')
                 .vl(x,0,c.height,'#d5994d').vl(x+5,0,c.height,'#39202a');
-            for(let j=-9;j<18;j++) {
+            for(let j=-9;j<21;j++) {
                 const y = CY+pitch*j;
                 a.r(x+1,y,4,4,'#402831').r(x+1,y,3,3,'#90775a').hl(x+1,y,3,'#f2d78b');
                 if(j%4===2) a.r(x-1,y-4,9,11,'#312431').r(x-1,y-4,9,2,'#90734b')
@@ -197,8 +197,11 @@ const GizaDescent = (() => {
 
     function climber(g,a,step,player) {
         const p = player.choices || (player.gender==='f'?CHOICES_F:CHOICES_M);
-        const actor=lookFromChoices(p,player.gender);
+        const actor=player.sheet?.look || lookFromChoices(p,player.gender);
         const shirt = actor.top, trousers = actor.legs, shoe = actor.shoe || actor.skinCol[1];
+        const cuff = ['tee','tank','football'].includes(actor.topKind) ? actor.skinCol : shirt;
+        const sleeve = actor.topKind==='tank' ? actor.skinCol : shirt;
+        const ankle = ['shorts','rolled','pleat','kilt','wrap'].includes(actor.botKind) ? actor.skinCol : trousers;
         const x = CX + round(2*cos(PI*step)), y = CY + round(2*sin(PI*step*2));
         for(const s of [-1,1]) {
             const phase = (step+(s>0?1:0))%2;
@@ -210,13 +213,17 @@ const GizaDescent = (() => {
             limb(a,x+s*6,y+7,kneeX,knee,5,dark,dark);
             limb(a,kneeX,knee,footX,foot-4,4,dark,dark);
             limb(a,x+s*6,y+7,kneeX,knee,4,trousers[1],trousers[0]);
-            limb(a,kneeX,knee,footX,foot-4,3,trousers[2],trousers[1]);
+            limb(a,kneeX,knee,footX,foot-4,3,ankle[2]||ankle[1],ankle[1]);
             a.r(footX-5,foot-6,11,8,dark).r(footX-4,foot-6,9,5,shoe)
                 .hl(footX-3,foot-1,8,'#86503b').hl(footX-1,foot-6,5,'#bb8856');
+            if(actor.shoeKind==='barefoot'||actor.shoeKind==='sandals')
+                a.r(footX-4,foot-6,9,5,actor.skinCol[1]).hl(footX-3,foot-1,8,shoe).hl(footX-4,foot-4,9,shoe);
+            if(actor.shoeKind==='sneakers')a.hl(footX-3,foot-1,8,'#ede4cd');
+            if(actor.shoeKind==='riding')a.r(footX-4,foot-10,9,6,shoe);
             limb(a,x+s*8,y-8,elbowX,elbow,5,dark,dark);
             limb(a,elbowX,elbow,wristX,palm,4,dark,dark);
-            limb(a,elbowX,elbow,wristX,palm,3,actor.skinCol[1],actor.skinCol[0]);
-            limb(a,x+s*8,y-8,elbowX,elbow,4,shirt[1],shirt[0]);
+            limb(a,elbowX,elbow,wristX,palm,3,cuff[1],cuff[0]);
+            limb(a,x+s*8,y-8,elbowX,elbow,4,sleeve[1],sleeve[0]);
             a.r(wristX-4,palm-4,9,7,dark).r(wristX-3,palm-3,7,6,actor.skinCol[1])
                 .hl(wristX-3,palm-3,6,actor.skinCol[0]).vl(wristX+2,palm-2,3,actor.skinCol[0]);
         }
@@ -225,6 +232,7 @@ const GizaDescent = (() => {
             .r(x-8,y-9,19,20+hem,shirt[1]).r(x+8,y-8,3,18,shirt[0]);
         for(let i=0;i<3;i++) a.line(x+3,y+2+i*4,x+9,y-1+i*4,shirt[2]);
         a.r(x-11,y+9,23,3,'#633828').hl(x-10,y+9,20,'#ab7744');
+        if(actor.stripes)for(let i=-9;i<10;i+=4)a.vl(x+i,y-8,17,actor.stripes).vl(x+i,y+12,10,actor.stripes);
         if(actor.acc==='backpack') {
             a.r(x-10,y-9,21,21,dark).r(x-9,y-7,19,17,'#736341').r(x-9,y-8,19,7,'#8f8755')
                 .hl(x-9,y-1,19,dark).r(x-2,y-3,5,6,dark).r(x-1,y-3,3,4,brass);
@@ -294,5 +302,79 @@ const GizaDescent = (() => {
         target.drawImage(canvas,round((w-width)/2),round((h-height)/2),width,height);
         target.restore();
     }
-    return {draw};
+    // The timberwork is one moving plane. Cache the braces and lashings once,
+    // then move that plane by the exact rung spacing used for hands and feet.
+    function trestle() {
+        const [frame,g]=mk(W,H+210), a=pa(g);
+        for(const d of [-1,1]){
+            const x=CX+d*85;
+            for(let y=84;y<frame.height+105;y+=108){
+                limb(a,x,y,CX+d*29,y+68,4,dark,dark);
+                limb(a,x,y,CX+d*29,y+68,2,'#563242','#9d5a47');
+                limb(a,x,y,CX+d*29,y-61,4,dark,dark);
+                limb(a,x,y,CX+d*29,y-61,2,'#624049','#b5775a');
+            }
+            a.r(x-7,0,15,frame.height,dark).r(x-5,0,11,frame.height,'#452939')
+             .r(x-5,0,6,frame.height,'#794646').vl(x-5,0,frame.height,'#d38c69')
+             .vl(x+5,0,frame.height,'#6e4240');
+            for(let i=1;i<36;i++)a.vl(x+i%8-4,i*14,4+i%7,'#593239');
+        }
+        // Upper deck. A brass lamp and two abandoned socks match the crew's
+        // scaffold at the edge of the trench.
+        for(let y=84;y<frame.height;y+=108){
+            a.r(CX-105,y-6,211,15,dark).r(CX-103,y-5,207,11,'#533045')
+             .r(CX-103,y-4,207,5,'#8e5348').hl(CX-104,y-5,209,brass);
+            if(y===84) a.r(CX-115,y-16,231,11,dark).r(CX-114,y-15,229,7,'#a66646')
+                .hl(CX-114,y-15,229,'#e5b576').hl(CX-110,y-11,174,'#85513d');
+            for(const d of [-1,1]){
+                const x=CX+85*d;
+                a.r(x-10,y-10,21,21,dark).r(x-8,y-8,17,17,'#3f3c52').hl(x-8,y-8,17,'#9e8190');
+                for(const i of [-5,4])for(const j of [-5,4])
+                    a.r(x+i-2,y+j-2,5,5,dark).r(x+i-1,y+j-1,3,3,'#9a5f41').hl(x+i-1,y+j-1,3,brass);
+            }
+        }
+        g.drawImage(ladder(),0,0);
+        for(const x of [CX-32,CX+26])for(let j=0;j<4;j++){
+            const y=103+j*6;
+            a.r(x-1,y,9,6,j%2?'#ebc98b':'#a33933').hl(x,y,5,j%2?'#fff4b6':'#ff7052');
+        }
+        const u=CX-59,v=119;
+        a.vl(u,84,28,dark).vl(u+1,84,26,brass).r(u-10,v-12,21,26,dark)
+         .r(u-8,v-10,17,21,'#ef9937').r(u-6,v-8,13,17,'#ffdc80').r(u-3,v-7,7,15,glint);
+        for(const j of [-9,-3,3,9])a.hl(u-8,v+j,17,'#894332');
+        const [socks,sg]=mk(32,24),b=pa(sg);
+        for(const i of [0,1]){
+            const x=2+i*13,y=1+i*2;
+            b.r(x-1,y-1,11,21,dark).r(x-1,y+13,16,7,dark).r(x,y,9,19,'#d3aea1')
+             .r(x,y+14,14,5,'#d3aea1').hl(x,y+2,9,'#9f484f').hl(x,y+5,9,'#9f484f')
+             .vl(x,y,14,'#ffebc6').hl(x+8,y+14,6,'#f8d199');
+        }
+        return {frame,socks,surface:mk(W,H)};
+    }
+
+    function scaffold(target,w,h,p,opacity) {
+        if(!tower)tower=trestle();
+        GizaSkyline.draw(target,w,h,Game.time);
+        const [c,g]=tower.surface, a=pa(g);
+        const step=9*(1-p), offset=round(34-68*p);
+        const top=offset-round(step*pitch);
+        g.clearRect(0,0,W,H);
+        g.drawImage(tower.frame,0,top);
+        if(opacity==null)g.drawImage(tower.socks,CX+41,top+83);
+        g.save();g.translate(0,offset);
+        const [x,y]=climber(g,a,step,Game.player);
+        g.restore();
+        // Transparent pools preserve the open view between the braces.
+        g.save();g.globalCompositeOperation='screen';
+        const glow=[[0,'#ffe984dc'],[.23,'#ff7e34a9'],[.7,'#fd4e191d'],[1,'#ff702300']];
+        light(g,x,y+offset,62,glow);
+        light(g,CX-59,top+119,86,glow);
+        g.restore();
+        // Leave the moon and western ridge visible beside the climb.
+        const scale=h/H, dx=round(w*(w<h ? .5 : .57)-CX*scale);
+        target.save();target.globalAlpha*=(opacity??1);target.imageSmoothingEnabled=false;
+        target.drawImage(c,dx,0,round(W*scale),h);
+        target.restore();
+    }
+    return {draw,scaffold};
 })();

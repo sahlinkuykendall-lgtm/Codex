@@ -6,7 +6,7 @@ const GizaArt = (() => {
     const ink = '#201c36', brass = '#d5853f', cream = '#fff3b8';
     const clamp = n => Math.min(1, Math.max(0, n));
     const { round, floor, sin, cos } = Math;
-    let veil, view, dissolve = 0, lastStep, prints = [], foot = 1;
+    let veil, view, lastStep, prints = [], foot = 1;
 
     // Bronze oil lamps with a glass chimney and an enamel shade. Use the
     // original pole's footprint so passing a lamp never alters a route.
@@ -24,7 +24,7 @@ const GizaArt = (() => {
     }
 
     function prepare(m) {
-        prints = []; lastStep = null; foot = 1; dissolve = 0;
+        prints = []; lastStep = null; foot = 1;
         walk = inspecting = partner = null;
         let lamp;
         for (const e of m.ents) {
@@ -40,26 +40,6 @@ const GizaArt = (() => {
         GizaFieldArt.dress(m);
         GizaCampArt.dress(m);
         GizaGround.prepare(m.camp);
-    }
-
-    // No extra click or timed cutscene. The skyline is the illustration for
-    // the taxi ride. Cut back to the gate as the text introduces the foreman.
-    function arrival(g, m) {
-        if (Game.arrivalRais && m.people.includes(Game.arrivalRais) &&
-            ((Story.cur === 'scene1_start' && Dlg.page < Dlg.pages.length - 1) || (!Dlg.active && Game.hintT < 0.75))) {
-            GizaSkyline.draw(g, Game.VW, Game.VH, Game.time);
-            dissolve = Game.time + 0.44;
-            return true;
-        }
-        return false;
-    }
-    function transition(g) {
-        if (dissolve <= Game.time) return;
-        g.save();
-        const t = clamp((dissolve - Game.time) / 0.44);
-        g.globalAlpha = t * t * (3 - 2 * t);
-        GizaSkyline.draw(g, Game.VW, Game.VH, Game.time);
-        g.restore();
     }
 
     // A hand-painted light edge and darker folds across each reusable frame.
@@ -151,6 +131,10 @@ const GizaArt = (() => {
         const p = e.person, t = Game.time;
         let actor = motion.get(p.sheet);
         if (!actor) { actor = makeActor(e); motion.set(p.sheet, actor); }
+        if (e.me) {
+            const pose = GizaActions.frame(e, actor.look, costume);
+            if (pose) return pose;
+        }
         const time = t + actor.timeOffset;
         const dig = e.me && Detector.dig;
         const lamp = !!(e.light && (e.label === 'Rais Abdallah' || e.id === 'c1p_oldwoman'));
@@ -424,7 +408,7 @@ const GizaArt = (() => {
     }
     function person(g, e, cx, cy) {
         const frame = actorFrame(e), x = round(e.x - cx) - actorWidth/2, y = round(e.y - cy) - sole;
-        if (e.me && GizaNight.quiet()) {
+        if (e.me && GizaNight.quiet() && !GizaActions.crawling()) {
             // Bend at the knees and lean into the step. Keep the feet and camera anchored.
             const dx = e.person.dir === DIR.left ? -2 : e.person.dir === DIR.right ? 2 : 0;
             g.drawImage(frame, 0, 0, actorWidth, 22, x+dx, y+4, actorWidth, 22);
@@ -653,5 +637,5 @@ const GizaArt = (() => {
         g.restore();
     }
 
-    return { prepare, arrival, transition, shadows, person, illuminate, stride, examine, preview };
+    return { prepare, shadows, person, illuminate, stride, examine, preview };
 })();

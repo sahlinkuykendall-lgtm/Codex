@@ -5,7 +5,7 @@
 // day, doors into the interiors, examining things, saving.
 //
 // Controls: WASD / arrows move · SHIFT run · SPACE / ENTER / Z talk, look
-//           ESC / Tab menu · ESC / X back · M map · V sneak · F throw a pebble
+//           ESC / Tab menu · ESC / X back · M map · J casebook · V sneak · F throw a pebble
 // ============================================================
 
 const Game = {
@@ -78,8 +78,8 @@ const Game = {
         if (A.giza) { GizaArt.prepare(this.maps.ch1); GizaBreeze.prepare(this.maps.ch1); GizaSecrets.prepare(this.maps.ch1); GizaCrew.prepare(this.maps.ch1); }
         this._mm = null; Music.radio = null;
         this.journal = []; this.bag = { 'Field journal': 1, 'Letter of appointment': 1 }; this.seen = {}; this.taken = {};
-        this.story = Story.fresh(this.player.bg); this.lenaCar = null;
-        if (A.giza) GizaNight.prepare(this.maps.ch1);
+        this.story = Story.fresh(this.player.bg); this.lenaCar = null; this.arrivalRais = null;
+        if (A.giza) { GizaNight.prepare(this.maps.ch1); GizaChance.prepare(this.maps.ch1); }
         Detector.spots = []; Detector.on = false; Detector.dig = null;
         Object.assign(Bosta, { x: 0, y: 0, crumbs: [], still: 0, awake: false, warned: false });
     },
@@ -114,6 +114,7 @@ const Game = {
         if (area().giza) {
             if (!map.outdoor) { GizaRooms.dress(map); Banner.show(map.name); }
             GizaNight.enter(map);
+            GizaChance.enter(map);
         } else if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
         else Banner.show(map.name);
     },
@@ -217,7 +218,9 @@ const Game = {
         needsTutorial();                                   // (once: what water and food do, poke/systems.js)
         area().frame(dt);                                  // the story's timed events, and the world matching the story
         const gz = area().giza;
-        if (gz && Dlg.active) return;
+        if (gz && (Dlg.active || this.arrivalRais)) return;
+        if (gz) GizaChance.step();
+        if (gz && I.casebook) { GizaCasebook.open(true); return; }
         if (I.menu) { Menu.toggle(); return; }
         if (I.map) { WorldMap.show(0); return; }
         if (gz && GizaTransit.drive(dt, I)) return;
@@ -405,7 +408,6 @@ const Game = {
         let cy = m.ph <= VH ? (m.ph - VH) / 2 : Math.max(0, Math.min(m.ph - VH, py - 12 - VH / 2));
         cx = Math.round(cx); cy = Math.round(cy);
         this.cam = [cx, cy];
-        if (giza && GizaArt.arrival(g, m)) { if (Dlg.active) GizaHud.draw(g); return; }
         if (giza) {
             GizaTransit.taxi(m);
             ({cx,cy} = GizaLens.frame(m, cx, cy, VW, VH));
@@ -481,6 +483,7 @@ const Game = {
             if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
             GizaArt.illuminate(g, m, vis, cx, cy, L);
             GizaNight.draw(g, m, cx, cy);
+            GizaChance.caption(g, cx, cy);
         }
         else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
             const tg = this.tintG, TA = pa(tg), L = LT;
@@ -538,7 +541,7 @@ const Game = {
                 this.tag(g, '▲ ' + d.label, x - cx, roof - cy);
             }
         }
-        if (giza) { GizaArt.transition(g); GizaHud.draw(g); GizaNight.hud(g); return; }
+        if (giza) { GizaHud.draw(g); GizaNight.hud(g); return; }
         Banner.draw(g);
         Hud.draw(g);                                       // water, food, and the compass to the tracked task
         if (this.hintT < 14 && !Dlg.active) Txt.draw(g, 'MOVE: WASD / arrows    RUN: Shift    LOOK / TALK: Space    MAP: M    MENU: Esc', VW >> 1, VH - 14, { col: '#ffffff', shadow: '#30302c', align: 'center' });
@@ -573,6 +576,7 @@ const Game = {
             if (k === 'Escape' || k === 'x' || k === 'Backspace') this.I.back = true;
             if (k === 'Escape' || k === 'Tab') { this.I.menu = true; e.preventDefault(); }
             if (k === 'm') this.I.map = true;
+            if (k === 'j') this.I.casebook = true;
             if (k === 'q') this.I.tool = true;
             if (k === 'p') this.I.phone = true;
             if (k === 'c') this.I.cam = true;

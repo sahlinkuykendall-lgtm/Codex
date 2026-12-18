@@ -123,10 +123,11 @@ const GizaLife = (() => {
         lamp: { skin: 3, head: 'turban', headCol: CLOTH.sand, top: CLOTH.faience, legs: CLOTH.black },
     };
     const heads = {};
-    function worker(name, frame, left) {
-        return sprite(name, frame, left, 49, 44, 18, A => {
-            const { top, legs, skin, task: job = name } = crew[name], [tan, shade] = SKINS[[2,4,6,8][skin]];
-            const carry = job === 'water' || job === 'crate', seated = job === 'tea';
+    function worker(name, frame, left, duty='') {
+        return sprite(name+duty, frame, left, 49, 44, 18, A => {
+            const job=duty||crew[name].task||name;
+            const { top, legs, skin } = crew[name], [tan, shade] = SKINS[[2,4,6,8][skin]];
+            const carry = job === 'water' || job === 'crate' || job==='empty', seated = job === 'tea' || job==='soup';
             const phase = TAU * frame / (carry ? 12 : 36), moving = carry && frame < 12;
             const turning = carry && frame >= 15 && frame <= 18;
             const q = moving ? sin(phase) : 0;
@@ -159,7 +160,13 @@ const GizaLife = (() => {
             }
             if (!turning) A.px(x+5,y-4,'#efac6c').hl(x+2,y-3,2,'#d98253');
             A.hl(x-4,y+2,3,top[0]).px(x-4,y+7,top[2]);
-            if (job==='crate' && turning) {
+            if (job==='empty') {
+                const dx=round(q*4);
+                for(const side of [-1,1]){
+                    const u=x-1+side*dx,v=y+8;
+                    A.line(x+side,y+1,u,v,top[2]).line(x+side+1,y+1,u+1,v,top[0]).r(u,v,3,3,tan);
+                }
+            } else if (job==='crate' && turning) {
                 A.r(x-6,y+1,13,9,'#be743e').hl(x-6,y+1,13,gold).hl(x-6,y+9,13,plum);
                 A.hl(x-6,y+5,13,plum).line(x-4,y+8,x+4,y+2,linen);
                 for (const side of [-1,1]) {
@@ -183,6 +190,13 @@ const GizaLife = (() => {
                     A.hl(dx-2,Y+5,5,'#172e53').hl(dx-3,Y+3,7,'#c09060');
                 }
                 A.r(x+2,y-2,3,3,tan);
+            } else if(job==='soup'){
+                const lift=round(8*max(0,min(1,(frame-7)/6,(24-frame)/6)));
+                A.r(x-1,y+1,4,6,top[0]).r(x+3,y+3,11,6,ink).hl(x+4,y+5,9,linen).hl(x+4,y+6,9,'#50b7bf')
+                 .hl(x+5,y+7,7,'#267388').hl(x+4,y+4,9,'#ed9441').px(x+7,y+4,'#629232')
+                 .line(x+1,y+6,x+6,y+4-lift,tan).line(x+1,y+5,x+6,y+3-lift,shade)
+                 .line(x+4,y+3-lift,x+8,y+2-lift,linen).hl(x+6,y+1-lift,3,gold);
+                if(frame%11<8)A.px(x+11,y+2-frame%11,linen);
             } else if (seated) {
                 const lift=round(max(0,min(1,(frame-9)/5,(24-frame)/6))*6);
                 A.r(x-2,y+2,4,5,top[0]).line(x+1,y+5,x+8,y+5-lift,tan).line(x+1,y+6,x+8,y+6-lift,shade);
@@ -228,6 +242,28 @@ const GizaLife = (() => {
         ['stores',1515,1662,1012,28,4.1],
         ['walk',2450,2630,1297,19,2.8],
     ];
+    // At a break, finish this trip first. A carrier unloading at the far
+    // end starts back empty-handed. Phase only advances during free play.
+    const rounds=new WeakMap();
+    function carrier(m,job,seconds,cycle,pause,offset){
+        let clocks=rounds.get(m);
+        if(!clocks){clocks={};rounds.set(m,clocks);}
+        const clock=clocks[job]||(clocks[job]={last:Game.time,elapsed:offset});
+        const dt=min(.1,Game.time-clock.last);
+        clock.last=Game.time;
+        const mid=GizaShifts.current()[2],food=mid==='supper';
+        const hold=food || mid==='change' || (job==='rail' && sflag('hamid')!=='fixed') ||
+            ((job==='crate'||job==='stores')&&sflag('payroll')==='delayed');
+        const home=cycle-pause*.55;
+        if(!Dlg.active&&!Game.fade&&dt>0){
+            if(hold&&clock.elapsed>=home)clock.elapsed=home;
+            else clock.elapsed=(clock.elapsed+dt)%cycle;
+        }
+        const seated=hold&&clock.elapsed>=home;
+        const full=clock.elapsed<seconds+pause*.4||clock.elapsed>=cycle-pause*.45;
+        const duty=seated?(food?'soup':'tea'):!full&&(crew[job].task||job)==='crate'?'empty':'';
+        return [clock.elapsed,duty,seated];
+    }
     function populate(vis, m, cx, cy, w, h, t) {
         if (!m.outdoor) return;
         const visible = (x,y) => x>cx-45 && x<cx+w+45 && y>cy-3 && y<cy+h+60;
@@ -238,10 +274,12 @@ const GizaLife = (() => {
             vis.push({x,y,sortY:adjacent ? p.y-1 : y, spr, life:true, camel:isCamel});
         };
         for (const [job,x0,x1,y,speed,delay] of lanes) {
-            if (x1<cx-45 || x0>cx+w+45 || y<cy-3 || y>cy+h+60) continue;
             const camelWalk = job==='walk';
             const duration=(x1-x0)/speed, pause=camelWalk ? 2.9 : 1.65;
-            const cycle=(t+delay)%(2*(duration+pause)), back=cycle>=duration+pause;
+            const total=2*(duration+pause);
+            const [cycle,duty,seated]=camelWalk?[(t+delay)%total]:carrier(m,job,duration,total,pause,delay);
+            if (x1<cx-45 || x0>cx+w+45 || y<cy-3 || y>cy+h+60) continue;
+            const back=cycle>=duration+pause;
             const elapsed=cycle-(back ? duration+pause : 0), d=min(elapsed,duration)*speed;
             const x=round(back ? x1-d : x0+d);
             if (!visible(x,y)) continue;
@@ -253,7 +291,7 @@ const GizaLife = (() => {
                 add(x,y,steed,true);
             } else {
                 const frame=elapsed<duration ? floor(d/14*12)%12 : 12+floor((elapsed-duration)*5);
-                add(x,y,worker(job,frame,left));
+                add(x,y,seated?worker(job,floor((t+delay)*6)%36,false,duty):worker(job,frame,left,duty));
             }
         }
         if (visible(1707,1439)) add(1707,1439,camel('gate',floor(t*6)%96,true),true);
@@ -264,8 +302,10 @@ const GizaLife = (() => {
         const pose = (job,x,y,left,rate,offset) => {
             if (visible(x,y)) add(x,y,worker(job,floor(t*rate+offset)%36,left));
         };
-        pose('tea',638,990,true,5,0);
-        pose('kitchen',309,915,false,6,13);
+        const serving=GizaShifts.current()[2]==='supper' || (sflag('hamid_fee')==='crew'&&!sflag('crew_meal'));
+        if(visible(710,1020))add(710,1020,worker('tea',floor(t*5)%36,true,serving?'soup':''));
+        if(visible(309,915))add(309,915,worker('kitchen',floor(t*6+13)%36,false,serving?'soup':''));
+        if(visible(555,943))GizaShifts.fire(vis,555,943,t,serving);
 
         // The Rais promises two men and a lamp only once payroll is settled.
         if (cx+w>2368 && cy+h>650 && cx<2558 && cy<750 && c1aHelped() && !sflag('trenchA')) {

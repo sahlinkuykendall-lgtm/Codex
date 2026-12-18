@@ -24,11 +24,81 @@ const GizaRoutines = (() => {
         crew3:          [[0,0,1,'break',3.2], [22,10,-1,'load',5.4]],
     };
 
+    // Keys are activity names from the board. Positions are offsets from
+    // the same map anchors used by the journal and objective compass.
+    // A job that needs the regular watch can reuse its usual short round.
+    const messages=[[0,0,-1,'slips',6.2],[-53,-70,-1,'slips',.8],[-99,-117,-1,'radio',5.4],[-53,-70,1,'slips',.5]];
+    const envelopes=[[0,0,-1,'envelope',5.4],[60,-5,1,'envelope',1.1],[85,-36,1,'sign',5.1],[60,-5,-1,'envelope',1.2]];
+    const supper=[[0,0,1,'pour',4.6],[31,-24,1,'meal',2.4],[39,-4,1,'tray',4.8]];
+    const handover=[[0,0,1,'book',3.7],[47,-43,1,'radio',4.1],[72,-11,1,'book',6.7]];
+    const freight=[[0,0,-1,'pin',4.2],[-46,-14,-1,'rail',3.8],[-90,-35,-1,'pin',6.2]];
+    const lists={
+        tariq_talk:{
+            change:handover,pack:handover,
+            supper:[[0,0,-1,'glass',6.2],[15,7,-1,'meal',8.2]],
+            night:[[0,0,-1,'book',5.5],[32,-17,1,'radio',5.4]],
+            dawn:[[7,-20,-1,'book',6.5],[47,-43,1,'check',6.2]]},
+        c1a_saber:{
+            supper,change:[[0,0,1,'pour',6],[24,15,1,'serve',4],[-27,-7,-1,'book',4.3]],
+            night:[[-47,-3,-1,'glass',4.2],[0,0,1,'pour',6.2],[19,23,1,'serve',4.1]],
+            dawn:[[-31,-13,-1,'water',3.4],[0,0,1,'pour',6.7],[20,18,1,'tray',3.8]]},
+        c1a_hana:{
+            supper:[[0,0,-1,'glass',5.1],[-30,-40,-1,'clean',8.3]],
+            change:[[-26,-38,1,'book',6.5],[22,-38,-1,'radio',5.5]],
+            night:[[18,-39,-1,'clean',8.7],[-30,-39,-1,'catalogue',6.8]],
+            pack:[[-48,-39,1,'clean',5.8],[14,-38,-1,'book',4.6],[0,0,-1,'sack',4.3]],
+            dawn:[[-39,-36,-1,'book',6.7],[10,-37,-1,'clean',5.9]]},
+        c1a_lindqvist:{
+            supper:[[0,0,-1,'glass',6.1],[34,-16,1,'check',4.3]],
+            change:[[20,-35,1,'radio',5.1],[57,-18,1,'book',7.1]],
+            night:[[34,-16,1,'radio',5.1],[61,18,1,'check',4.8]],
+            pack:[[0,0,1,'book',4.9],[34,12,1,'sack',3.7]],
+            dawn:[[5,-21,-1,'invoice',4.3],[67,-16,1,'radio',4.9]]},
+        c1a_farouk:{
+            supper:[[0,0,-1,'glass',5.4],[24,-13,1,'booth',5]],
+            change:[[0,0,-1,'radio',5.7],[40,-17,1,'book',5.8]],
+            night:[[0,0,-1,'radio',3.4],[39,-8,1,'patrol',2.9],[82,6,1,'book',6]],
+            pack:[[0,0,-1,'booth',5.2],[54,4,1,'patrol',5.4]],
+            dawn:[[0,0,-1,'radio',4.6],[36,4,-1,'glass',7.2]]},
+        c1a_hamid:{work:freight,night:freight,pack:freight,
+            change:[[0,0,-1,'radio',4.4],[-39,-27,-1,'rail',6.2]],
+            supper:[[0,0,-1,'meal',8.2],[-36,-3,-1,'glass',5.9]]},
+        c1a_sayed:{
+            supper:[[-22,-46,-1,'water',6.9],[0,-26,-1,'glass',6]],
+            night:[[-27,-41,-1,'feed',7.5],[0,-14,-1,'book',5.5]],
+            dawn:[[-47,-45,-1,'water',7.6],[0,-28,-1,'bridle',5.4]]},
+        crew1:{roll:messages,work:messages,pack:messages,
+            supper:[[-25,-25,-1,'tray',4],[-2,-8,1,'meal',6.2]],
+            change:[[-7,-18,1,'slips',4.7],[33,-36,1,'book',5.1]],
+            night:[[0,0,1,'glass',6.3],[14,-35,1,'slips',5.4]]},
+        crew2:{roll:envelopes,change:envelopes,dawn:envelopes,
+            supper:[[0,0,-1,'meal',9.3],[4,-27,-1,'glass',5.1]],
+            work:[[0,0,-1,'envelope',6.2],[28,-1,-1,'tools',4.5]],
+            pack:[[2,-18,-1,'envelope',4.3],[46,2,1,'sign',5.1]]},
+        crew3:{roll:[[0,0,1,'coil',6.4],[26,16,-1,'load',3.4]],
+            supper:[[-21,8,1,'meal',6.9],[17,8,-1,'glass',7.4]],
+            change:[[0,0,-1,'book',3.4],[38,14,-1,'coil',6.7]],
+            night:[[0,0,-1,'coil',6.7],[39,17,-1,'load',5.5]],
+            pack:[[-23,12,-1,'coil',5.4],[48,13,-1,'load',5.6]]},
+        shift_porter:{supper:[[0,0,1,'meal',4.5],[0,-24,1,'water',5.7]]},
+    };
+    rounds.shift_porter=[[0,0,1,'kettle',4.5],[0,-24,1,'meal',5.7]];
+    function plan(key){
+        const period=GizaShifts.current()[2];
+        // Dressing a hand really takes Adel off heavy work for the night.
+        if(key==='crew3'&&sflag('night_adel')&&period!=='supper')return relief;
+        return lists[key]?.[period]||rounds[key];
+    }
+    const relief=[[0,0,1,'wrap',6.3],[26,16,-1,'radio',4.2]];
     function duty(job) {
         const f = Story.s.flags, h = storyHour();
         const late = h < 5, dawn = h >= 3 && h < 7, day = h >= 7 && h < 18;
         const paid = f.payroll === 'paid' || f.payroll === 'confronted', search = f.lena_event === 'searching';
         switch (job) {
+            case 'slips': return f.night_invite==='closed'?'radio':'book';
+            case 'coil': return 'rope';
+            case 'envelope':return paid?'pay':'boat';
+            case 'sign':return paid?'receipt':'book';
             case 'roll': return paid ? 'pay' : 'book';
             case 'direct': return search ? 'torch' : dawn ? 'book' : 'talk';
             case 'pour': return f.saber === 'poured' ? 'tray' : 'kettle';
@@ -63,12 +133,26 @@ const GizaRoutines = (() => {
             let key = e.id;
             if (e.label === 'Workman') key = 'crew' + (1 + m.people.filter(a => a.label === e.label).indexOf(e));
             const path = rounds[key];
-            if (!path || e.lenaEvent || e.walkTo || e.ghost) return false;
-            s = { x: e.x, y: e.y, path, at: 0, t: hash2(e.x,e.y) * path[0][4] * .7, stride: 0, stop: false };
+            if (!path || e.lenaEvent || e.walkTo || e.ghost&&key!=='shift_porter') return false;
+            const route=plan(key);
+            s = { key,x: e.x, y: e.y, path:route, at: 0, t: hash2(e.x,e.y) * route[0][4] * .7, stride: 0, stop: false };
             states.set(e,s);
         }
         if (Dlg.active || Game.fade) return true;
         const p = e.person, player = Game.player;
+        const route=plan(s.key);
+        if(route!==s.path){
+            s.path=route;s.at=0;s.t=0;s.stop=false;
+        }
+        const chat=GizaSocial.exchange(e);
+        if(chat){
+            const other=chat.other;
+            p.dir=other.x<e.x?DIR.left:DIR.right;
+            p.frame=0;p.action=chat.speaker?'talk':'';
+            p.pose=chat.speaker?1+floor(Game.time*6)%6:0;
+            s.tool='';s.walking=false;
+            return true;
+        }
         const [dx,dy,side,job,dur] = s.path[s.at];
         const vx = s.x+dx-e.x, vy = s.y+dy-e.y, d = Math.hypot(vx,vy);
         p.frame = p.pose = 0;
@@ -93,10 +177,12 @@ const GizaRoutines = (() => {
             s.stop = true;
         }
         s.walking = false;
-        s.tool = duty(job);
+        s.tool = duty(job)||job;
+        if(s.stop&&d>20)s.tool=s.key==='crew3'&&sflag('night_adel')?'wrap':'';
+        if(s.key==='crew3'&&sflag('night_adel')&&s.tool==='load')s.tool='wrap';
         p.dir = side < 0 ? DIR.left : side > 0 ? DIR.right : DIR.down;
         s.t += dt;
-        p.action = s.tool === 'talk' ? 'talk' : s.tool === 'dig' ? 'dig' : s.tool === 'rest' ? '' : 'carry';
+        p.action = !s.tool ? '' : s.tool === 'talk' ? 'talk' : s.tool === 'dig' ? 'dig' : s.tool === 'rest' ? '' : 'carry';
         if (p.action === 'talk') p.pose = s.t % 2 < 1.1 ? 1 + floor(s.t * 5.5 % 6) : 0;
         if (p.action === 'dig') p.pose = floor(s.t * 11) % 8;
         const early = storyHour() < 3;
@@ -271,6 +357,16 @@ const GizaRoutines = (() => {
         if (e.person.dir === DIR.left) g.scale(-1,1);
         const a = pa(g);
         switch (job) {
+            case 'boat': {
+                const tip=round(2*sin(t*2.4));
+                if(t<1.5)a.r(5,-15,13,9,ink).r(6,-14,11,7,paper).line(6,-14,11,-10,brass).line(11,-10,16,-14,brass);
+                else a.poly([[5,-10],[8,-6],[16,-6],[20,-11],[5,-11]],ink)
+                    .poly([[5,-11],[9,-7],[16,-7],[19,-11]],paper)
+                    .poly([[9,-11],[13+tip,-16],[17,-11]],ink)
+                    .poly([[10,-11],[13+tip,-15],[16,-11]],paper).hl(10,-10,7,gold);
+                break;
+            }
+            case 'wrap': a.r(4,-12,7,6,ink).r(5,-11,5,4,paper).vl(7,-11,4,steel).hl(6,-9,3,'#bb5948');break;
             case 'tray': case 'kettle': case 'glass': case 'meal': tea(a,t,job,s.walking); break;
             case 'book': case 'pay': case 'receipt': papers(a,t,job); break;
             case 'hammer': case 'signal': case 'winch': metal(a,t,job); break;
