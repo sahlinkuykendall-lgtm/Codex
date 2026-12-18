@@ -66,7 +66,7 @@ scene('c1a_arr_wages', {
 });
 scene('c1a_arr_tent', {
     speaker: R,
-    text: () => `"The big tent up the road. Miriam’s." He sets the boots down, thinks better of it and picks them up again. "I’ll put these back by her door."\n\nA pair of lights moves along the ridge. He shields his lantern with his palm until they’re gone.\n\n"If a car comes up the east road tonight, ` + PC.honor + `, let it pass."`,
+    text: () => `"The big tent up the road. Miriam’s." He sets the boots down, thinks better of it and picks them up again. "I’ll put these back by her door."\n\nA pair of lights moves along the ridge. He cups his hand over the flame. “See how far you can see a light out here? Goes both ways.” He lets the lantern shine again.\n\n"If a car comes up the east road tonight, ` + PC.honor + `, let it pass."`,
     choices: [{ text: 'Watch him walk back toward the fire.', onSelect: () => {
         sflag('met_rais', true);
         storyNote('Rais Abdallah', 'The foreman showed me plaster in Miriam’s boots.' + (sflag('first_word') === 'office' ? ' Peter asked him to wash them today.' : '') + ' Forty men are owed eleven days of wages. Meet him at the fire west of camp.');
@@ -77,6 +77,7 @@ scene('c1a_arr_tent', {
             { id:'hana', text:'Ask Hana about Miriam at the conservation table.', done:false },
             { id:'wages', text:'Talk to the Rais about the wages at the workers’ fire, west of camp.', done:false });
         storyNotice('New tasks: see TASKS in the menu (Esc).');
+        storyNote('Working after dark', 'Hold V to move quietly. Keep solid cover between you and a light. F tosses a pebble ahead. Torchbearers can turn toward a noise. Fixed lights keep moving.\n\nFace something and press Space to take a closer look. An object may have several parts. Give people a moment to talk among themselves. They sometimes tell each other things they won’t tell you.');
         Game.raisLeaves();
     } }],
 });
@@ -203,7 +204,7 @@ function storyFrame(dt) {
     if (ev === 'coming' && s.clock >= (sflag('lena_arrive_at') || 0) && Game.map.key !== 'INT_TENT') {
         sflag('lena_event', 'searching'); sflag('lena_until', s.clock + 90);
         Toast.show('Torches at Miriam\'s tent. Three people are searching it.', 5);
-        task('lena', 'Someone is searching Miriam\'s tent. Get to its door without stepping into their torchlight, or walk up and face them.');
+        task('lena', 'Three people with torches are searching Miriam’s tent.');
     }
     if (ev === 'searching' && (s.clock >= (sflag('lena_until') || 1e9) || s.clock >= CLOCK_END)) c1aLenaLeave(true);
     Train.update(dt);
@@ -457,10 +458,12 @@ scene('c1a_lq_key', {
 scene('c1a_lq_confront', {
     speaker: 'Dr. Lindqvist',
     text: () => (sflag('ledger_seen') ? `You put a finger on the line where the university payments stop. Peter closes the door and asks Abdallah to come in.` : `Abdallah catches up with you at the steps. Peter starts to say Friday. When he sees who’s behind you, he unlocks the bottom drawer.`) +
+        (sflag('night_file') ? `\n\n“Five fares under fuel?” You slide the photograph across. “You left the carbon in the cabinet.” He looks at the drawer as if he's seeing it for the first time.` :
+         sflag('night_wind_evidence') ? `\n\nHe stares at the pink fuel docket. “Where did you find that?”` : '') +
         `\n\n"Since April, Vasse has covered the whole season. The last transfer went to the fuel supplier. We were already a week behind on wages. The day Miriam disappeared, Geneva froze the account."\n\nA bundle of notes lands on the desk. "Six thousand. For getting the Foundation’s people off site in an emergency. What do I call this?"`,
     get choices() {
         const c = [{text:'"Pay the men with it. Tonight."',onSelect:()=>c1aFloat(false)}];
-        if (sflag('boat_note') || sflag('roll_photo') || sflag('ledger_seen') || sflag('boots_explained') || sflag('lindqvist_papers'))
+        if (sflag('boat_note') || sflag('roll_photo') || sflag('ledger_seen') || sflag('boots_explained') || sflag('lindqvist_papers') || sflag('night_file') || sflag('night_sheet') || sflag('night_wind_evidence'))
             c.push({text:'"Sign the release with me. We’ll both answer for it."',onSelect:()=>c1aFloat(true)});
         c.push({text:'"Leave it in the drawer. I’ll talk to Abdallah again."'});
         return c;
@@ -666,9 +669,11 @@ STORY_SCRIPTS.fl_toolshed = 'c1a_store';
 // necessary for the other three routes, including after a failed search.
 function c1aSupport() {
     const f = Story.s.flags;
-    const crew = c1aHelped() || f.mina === 'done' || f.hamid_fee === 'crew' || f.route_water === 'share' || f.route_plate === 'crew' || f.seat_copy === 'private' || f.porter_spoke === 'private';
-    const hana = f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana';
-    const paper = f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount';
+    const crew = c1aHelped() || f.mina === 'done' || f.hamid_fee === 'crew' || f.route_water === 'share' || f.route_plate === 'crew' || f.seat_copy === 'private' || f.porter_spoke === 'private' ||
+        !!f.night_adel || f.night_truce==='shared' || f.night_lantern==='trust' || f.depths_record==='crew';
+    const hana = f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana' || f.obj_edition==='wide';
+    const paper = f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount' ||
+        f.night_file || f.night_safe || f.night_wind_evidence || f.night_frequency==='tape' || f.depths_record==='ministry';
     return { crew, hana, paper, convoy: !!((crew && hana) || ((crew || hana) && paper)) };
 }
 scene('c1a_store', {
@@ -994,6 +999,11 @@ function c1aChapterEnd(kind,last) {
     if (f.route_plate) L.push(f.route_plate==='crew'?'The crew heard Salma’s name first.':'Salma Fahmy is credited on the museum label.');
     if (f.route_light) L.push((f.route_light==='hana'?'Hana':'Farouk')+' knows the bell wire was cut.');
     if (f.route_lamp) L.push(f.route_lamp==='leave'?'Your directions are waiting for the next arrival.':"You have Miriam's original sketch.");
+    if (f.night_safe) L.push('A bus ticket puts Miriam here six hours after her reported departure.');
+    if (f.night_lantern==='trust') L.push('Two blue flashes from the ridge. Yusuf’s father has seen you off.');
+    if (f.night_lantern==='punch' && f.night_tagged) L.push('Yusuf’s punch fits the star on the dispatch tag.');
+    if (f.night_frequency==='tape' && f.night_tape) L.push('You recognise the recording. Mounir has the original of Miriam’s call.');
+    if (f.depths_record) L.push(f.depths_record==='crew'?'The crew have the names in the old shift register.':'The Ministry has the survey. You have a receipt.');
     L.push('Secrets of the plateau  '+(Story.s.secretsN||0)+' / '+SECRETS_1A.length);
     storyNote('The road to Cairo', L.join('\n\n'));
     // Exploring after the card is free play. Keep the departure record

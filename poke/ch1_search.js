@@ -34,7 +34,6 @@ const Search = {
         if (!this.on()) { if (this.t) this.reset(); return; }
         if (Dlg.active || Game.state !== 'play') return;
         const p = Game.player;
-        if (!sflag('lena_sneak_tip') && Math.hypot(p.x - 33.5 * TILE, p.y - 27 * TILE) < 11 * TILE) { this.tip(); return; }   // (the first time you come near: what to do)
         // Only in-world time spends the diversion. Keep its remaining duration across a save.
         const left = sflag('lena_hamid_left') || 0;
         const cover = left > 0;
@@ -75,12 +74,14 @@ const Search = {
                 }
                 e.x = st.x; e.y = st.y;
             }
+            const lure = !cover && GizaNight.lure(e);
+            if (lure) st.face = Math.atan2(lure.y - e.y, lure.x - e.x);
             e.sortY = e.y; e.person.dir = Watch.dirOf(st.face);
             if (Math.hypot(p.x - e.x, p.y - e.y) < 0.9 * TILE) close = true;
             if (!cover && Watch.sees(e, st.face, p.x, p.y, SEARCH_RANGE)) seen = true;
         }
         this.seeing = seen;
-        this.sus = seen ? Math.min(1, this.sus + 1.6 * dt) : Math.max(0, this.sus - 0.5 * dt);
+        this.sus = seen ? Math.min(1, this.sus + 1.6 * GizaNight.multiplier() * dt) : Math.max(0, this.sus - 0.5 * dt);
         if (!this.sus) this.offered = false;
         if (close || this.sus >= 1) this.spotted();
         else if (seen && !this.offered && sflag('hamid') === 'fixed' && !sflag('lena_hamid_cover')) {
@@ -88,15 +89,7 @@ const Search = {
             startDialogue('c1a_lena_signal');
         }
     },
-    tip() {
-        sflag('lena_sneak_tip', true);
-        Dlg.open('System', `MIRIAM'S TENT. Three people with torches are searching it. They haven't seen you yet.\n\n` +
-            `Their torchlight shows as yellow cones on the ground. Step into one and a "!" bar fills over your head; when it's full, they've seen you. Walking right up to one of them counts as being seen too.\n\n` +
-            `Get to the tent's door without being seen and you can choose what to do: listen to them, photograph them, or slip in at the back.\n\n` +
-            `The woman faces into the tent most of the time and turns to look out every few seconds. The two men walk up and down the sides. The equipment table in front of the tent hides you from them.\n\n` +
-            `Or walk straight up to them. That's a choice too.`);
-    },
-    spotted() { this.sus = 0; this.seeing = true; sflag('lena_spotted', true); startDialogue('c1a_lena_seen'); },
+    spotted() { this.sus = 0; this.seeing = true; sflag('lena_spotted', true); sflag('night_spotted', (sflag('night_spotted')||0)+1); startDialogue('c1a_lena_seen'); },
     draw(g, cx, cy) {
         if (!this.on()) return;
         if (Dlg.active && Story.cur && Story.cur.startsWith('c1a_lena_') && !['c1a_lena_signal', 'c1a_lena_seen'].includes(Story.cur)) return;
@@ -126,7 +119,7 @@ const Search = {
             Txt.draw(g, '!', bx + 10, by - 13, { col: '#ffe060', shadow: '#1c1814', align: 'center' });
         }
         if (!Dlg.active && (left || Math.hypot(p.x - 33.5 * TILE, p.y - 27 * TILE) < 9 * TILE)) {
-            const x = Game.VW >> 1, hint = left ? 'Move now. Keep clear of the guards.' : 'Stay out of the torchlight. Get to the door unseen.';
+            const x = Game.VW >> 1, hint = left ? 'They turn toward the noise.' : 'V  Sneak     F  Toss a pebble';
             const w = (Txt.width(hint) >> 1) + 10;
             A.r(x - w, 2, 2 * w, 28, 'rgba(10,22,36,0.88)');
             A.r(x - w, 29, Math.round(2 * w * (left ? left / WINCH_SECONDS : 1)), 1, left ? '#8fffe4' : '#bd8949');

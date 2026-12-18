@@ -112,7 +112,7 @@ const GizaHud = (() => {
     }
 
     function hints(g, A, available) {
-        const keys = [['WASD / arrows','Move'],['Shift','Run'],['Space','Look / talk'],['M','Map'],['Esc','Menu']];
+        const keys = [['WASD / arrows','Move'],['Shift','Run'],['V','Sneak'],['Space','Look / talk'],['M','Map'],['Esc','Menu']];
         const split = keys.reduce((sum,[k,l]) => sum + Txt.width(k) + Txt.width(l) + 22, 0) > available;
         const rows = [[]], widths = [0];
         for (const [k, l] of keys) {

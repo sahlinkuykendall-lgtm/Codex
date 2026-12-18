@@ -420,7 +420,14 @@ const GizaArt = (() => {
         return c;
     }
     function person(g, e, cx, cy) {
-        g.drawImage(actorFrame(e), round(e.x - cx) - actorWidth/2, round(e.y - cy) - sole);
+        const frame = actorFrame(e), x = round(e.x - cx) - actorWidth/2, y = round(e.y - cy) - sole;
+        if (e.me && GizaNight.quiet()) {
+            // Bend at the knees and lean into the step. Keep the feet and camera anchored.
+            const dx = e.person.dir === DIR.left ? -2 : e.person.dir === DIR.right ? 2 : 0;
+            g.drawImage(frame, 0, 0, actorWidth, 22, x+dx, y+4, actorWidth, 22);
+            g.drawImage(frame, 0, 22, actorWidth, 9, x+Math.sign(dx), y+26, actorWidth, 5);
+            g.drawImage(frame, 0, 31, actorWidth, 9, x, y+31, actorWidth, 9);
+        } else g.drawImage(frame, x, y);
     }
 
     // Cast the actual silhouette onto the ground, so trunks, foliage and
@@ -553,11 +560,12 @@ const GizaArt = (() => {
 
     function illuminate(g, m, vis, cx, cy, L) {
         const { VW: w, VH: h, time: t, player: p, tintG: tg } = Game;
+        const outage = GizaNight.offline(m);
         const amount = m.outdoor ? L.dark : m.dark ? 1 : 0.39;
         g.save();
         if (amount > 0 || (m.outdoor && L.c[2] < 255)) {
             const ambient = m.outdoor ? L.c.map((c, i) => round(c + [9, 19, 54][i] * amount))
-                : m.dark ? [45, 73, 107] : [211, 185, 197];
+                : m.dark ? [45, 73, 107] : outage ? [104, 117, 155] : [211, 185, 197];
             const lights = [];
             tg.save();
             tg.globalCompositeOperation = 'source-over';
@@ -571,6 +579,7 @@ const GizaArt = (() => {
                 for (const e of m.ents) {
                     const li = e.light;
                     if (!li || e.gone || (e.nightOnly && L.dark <= 0.5)) continue;
+                    if (outage && (m.outdoor ? /^(ow_pathlamp|d_worklamp|generator|fl_ministry_post|fl_trailer)/.test(e.id) : !e.person)) continue;
                     const held = e.person && (e.label === 'Rais Abdallah' || e.id === 'c1p_oldwoman');
                     const x = round(e.x + (e.person || !e.w ? 0 : e.w / 2) + (held ? 9 : li.x) - cx);
                     const y = round(e.y + (e.person || !e.w ? 0 : e.d) + (held ? -12 : li.y) - cy);

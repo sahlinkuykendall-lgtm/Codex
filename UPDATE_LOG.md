@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.65 — 2026-12-17 — (branch `chatgbt-version`) The night shift
+
+- The Archaeologist’s Giza opening has four moving foot patrols, a passing van, four outdoor floodlights, three window sweeps and a watched passage under Trench A. Hold V for quiet steps. F tosses a pebble ahead. Solid objects stop light. The first meeting and the field journal explain these actions without giving away a route.
+- A generator failure changes the lighting, people and opportunities in camp. A repair opens a workshop. The lights also come back on their own. Old story interactions remain usable while guards watch a player.
+- Twenty-four objects have interactive close-ups. A new set of records connects the site office, Peter’s trailer, fuel deliveries and dispatch. The diggers remember favours and pass on rumours. A visitor at supper varies between games.
+- Added two side quests, a scaffold climb, a movable counterweight, a rope winch, a crawlspace, three underground rooms, animal tracks, wildlife and a windblown receipt. Storms, footsteps, hooves, engines, animals and distant voices use locally synthesised sound.
+- The gate taxi leaves, the crew shuttle and supply cart take passengers, and the grey mare can be ridden. Noura buys copies of finds and negotiates equipment prices. Badri plays dice for practice or in-game pounds.
+- New checks in `tools/poke_checks/poke_night.js` cover stealth, evidence, the outage, both repair outcomes and save restoration. P0.64 camera behaviour and the save key are preserved. All changes to playable content are in Chapter 1-A.
+
 ## POKE-STYLE P0.64 — 2026-12-17 — (branch `chatgbt-version`) Steady walking camera
 
 - In Giza the camera now follows the actual distance you travel. Starting, turning, running and stopping against a wall no longer push the view ahead or let it drift back.

@@ -1,6 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.63.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js` and `giza_secrets.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.65.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -38,13 +38,29 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 
 ---
 
+## THE NIGHT SHIFT
+
+Abdallah shields the lantern with his hand. The first moving light and a short note in the field journal teach the controls. Let a player notice the light, the watchman’s pause or a pair of voices without turning a possible action into an order.
+
+| People | Place | What changes |
+|---|---|---|
+| Mounir | Generator by Trench A | Needs a hand during the blackout. Helping him opens the lamp workshop and ends the visit from the ridge. |
+| Yusuf | Road along the quarry fence | A blue signal travels north on the dark road. Trust, a sample ticket or a lost introduction depend on how the director approaches him. |
+| Dalia, Adel, Hassan and Younes | Workers’ fire and mess | The crew remember an injury, a disputed meal and the last shift. A story told over supper changes how the firelight conversation reads. |
+| Warda, Aziz or Maher | The mess before 01:30 | One visitor or an empty seat, drawn once per game. A save preserves the visitor. |
+| Noura and Badri | By the horses | The merchant bargains over felt overshoes and a field lens. She buys reproductions. The worker rolls dice for small stakes or for practice. |
+
+Four patrols, fixed lamps, a van and the office and trailer windows cover different parts of the camp. A pebble diverts one listener. Wind shortens sight lines. Seven seconds of radio attention can close a private opportunity. A van that leaves does not come back. The payroll ledger, tent, trench, find store and main exits keep their ordinary story conditions.
+
+A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell parts of the same story. The fifth fare may have been for the book. A recorded voice can put Miriam in two places. Leave that question open. The crew can corroborate the new records at departure. A recording and the workshop original strengthen the account together. All four departure routes retain both of their previous decisions.
+
 ## MAIN BEATS
 
 1. **The gate.** A taxi waits for Abdallah’s lantern. Miriam’s boots are full of plaster. Learn who wanted them washed, ask to see the figures, or put off the conversation. Peter’s reason for hiding a porter can be checked beside the fire.
 2. **Eleven days.** The account is 6,000 EGP short. Pay, press Peter for the emergency float, or ask the men to wait. Delay opens the gate and leaves the crew free to refuse. A late payment never grants a second key ring. Even a player with no money can get through. Proof allows a signed release.
 3. **The trench.** With help, Trench A costs 20 minutes. Alone, 45. Follow the page to B’s backfill or ask Hana to read the marks on the invitation. Carry the page, share it with her or hide the original behind lamp oil. Win the sieve game, work through the spoil by hand for an hour or let Hana identify the right tray in 15 minutes. The brass tag says MAG.
 4. **An evening in camp.** At the workers’ fire Hassan folds empty pay envelopes. Ask about it before payday and come back afterwards. Ask Adel about white plaster after questioning Peter. Younes’s private invitation depends on the ledger or the way you covered for Saber. The dispatch tent and freight office exclude one another. A public question can lose both. Each room holds a person, two pieces of local history and a way into Cairo. Neither appears as a missing entry in the quest list.
-5. **Three vehicles.** Four nights ago a woman collected Miriam. Farouk saw her get in voluntarily. A different Land Cruiser returns at midnight to search the tent. The Foundation sends a Mercedes when the book leaves the store. Never assume a player heard Farouk’s account.
+5. **The cars in Miriam’s case.** Four nights ago a woman collected Miriam. Farouk saw her get in voluntarily. A different Land Cruiser returns at midnight to search the tent. The Foundation sends a Mercedes when the book leaves the store. Never assume a player heard Farouk’s account.
 6. **Searchlights.** Listen, photograph, confront, slip inside or miss the search. A favour from Farouk can yield both testimony and a plate. Repair the winch to get a diversion. A paid crew can require a witness log. An ambush costs time and money but leaves the page and keys. A coded copy protects the locations.
 7. **The shaft.** Optional. Three levels lead to an empty niche. Owl, eye, serpent, lion opens the older seal. A mistake can injure you. Rest or ask Hana for help. The bronze seal stays optional.
 8. **The store.** Slit, break or witness the seal. Hana’s wax can hide the cut. A crate of sherds hides a green scarf, a leather codex and a petrol receipt. Four passengers. Five fares. Miriam asks the finder to take the book to Father Bishoy in Cairo on Thursday night.
@@ -69,6 +85,8 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 | SQ-01A-13 | Behind the camera | Red envelope by the rails | Inspect the tripod foot at the truck | Give Salma Fahmy credit with the crew or at the museum |
 | SQ-01A-14 | The silent bell | Violet envelope at the east turn | Examine the wire under the watchtower | Show Farouk the cut or let Hana follow it |
 | SQ-01A-15 | A place at the table | Three survey rubbings | Align three sheets to find a tin at the ruins | Leave directions for the next arrival or carry Miriam’s route around the checkpoint |
+| SQ-01A-16 | The last shift | Scaffold by Trench A | Climb, push the counterweight, operate the winch and crawl through the cut | The crew get the shift register or the Ministry receives the survey. A quiet crossing earns extra experience. |
+| SQ-01A-17 | The third little shadow | The dry wadi | Follow prints, watch the den and look for the smallest kit | Protect the den from passing drivers or keep Miriam’s sketch. |
 
 ## PLACES (discovered on first visit; the watchtower reveals them all)
 

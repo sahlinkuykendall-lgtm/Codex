@@ -8,7 +8,7 @@ const GizaMenu = (() => {
         muted='#adbfd3', pen='#442939', brown='#855038', red='#ff8c65';
     const compact = () => Game.VW < 349;
     const controls = [
-        ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Space / Enter / Z', 'Look, talk, select'],
+        ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Hold V', 'Sneak'], ['F', 'Toss a pebble ahead'], ['Space / Enter / Z', 'Look, talk, select'],
         ['Esc / Tab', 'Pause or go back'], ['X', 'Go back'], ['M', 'Map, then Egypt'],
         ['T', 'Point to task'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
         ['Walk to a door', 'Enter or leave']
@@ -340,7 +340,7 @@ const GizaMenu = (() => {
             if(i===m.control) cursor(A,x,pos,rw,step-1);
             else if(i%2===0) A.r(x+1,pos,rw-2,step-1,'#1b2745');
             const [command,action]=controls[i], tiny=rw<224;
-            const label=tiny?['Arrows','Shift','Space','Esc','X','M','T','P','C','Q','Door'][i]:command;
+            const label=tiny?['Arrows','Shift','V','F','Space','Esc','X','M','T','P','C','Q','Door'][i]:command;
             write(A,label,x+10,ty,gleam);
             write(A,action,x+rw-8,ty,paper,'right',rw-24-Txt.width(label));
         }

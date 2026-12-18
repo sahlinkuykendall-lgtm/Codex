@@ -5,7 +5,7 @@
 // day, doors into the interiors, examining things, saving.
 //
 // Controls: WASD / arrows move · SHIFT run · SPACE / ENTER / Z talk, look
-//           ESC / M menu · ESC / X back
+//           ESC / Tab menu · ESC / X back · M map · V sneak · F throw a pebble
 // ============================================================
 
 const Game = {
@@ -63,6 +63,7 @@ const Game = {
         this._mm = null; Music.radio = null;
         this.journal = []; this.bag = { 'Field journal': 1, 'Letter of appointment': 1 }; this.seen = {}; this.taken = {};
         this.story = Story.fresh(this.player.bg); this.lenaCar = null;
+        if (A.giza) GizaNight.prepare(this.maps.ch1);
         Detector.spots = []; Detector.on = false; Detector.dig = null;
         Object.assign(Bosta, { x: 0, y: 0, crumbs: [], still: 0, awake: false, warned: false });
     },
@@ -96,6 +97,7 @@ const Game = {
         if (pl.sheetKey !== key) { pl.sheetKey = key; pl.sheet = personSheet(lookFromChoices(pl.choices, pl.gender)); }
         if (area().giza) {
             if (!map.outdoor) { GizaRooms.dress(map); Banner.show(map.name); }
+            GizaNight.enter(map);
         } else if (map.outdoor) { const CH = CampGround.CH, cx = Math.floor(this.player.x / CH), cy = Math.floor(this.player.y / CH); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) CampGround.get(cx + i, cy + j); }
         else Banner.show(map.name);
     },
@@ -176,6 +178,8 @@ const Game = {
             if (this.fade.t >= 0.5) this.fade = null;
         }
         try { Music.tick(); } catch (e) { }                        // (the tunes: poke/music.js)
+        GizaWeather.sound(dt, this.state === 'play' && area().giza && !(this.fade || Dlg.active || Mini.cur ||
+            Menu.open || WorldMap.open || EndCard.open || Phone.open || Picture.open));
         if (EndCard.open) { if (!this.fade) EndCard.update(dt, I); return; }
         if (Mini.cur) { if (!this.fade) Mini.update(dt, I, this.keys); return; }
         if (WorldMap.open) { WorldMap.update(dt, I); return; }
@@ -200,15 +204,19 @@ const Game = {
         if (gz && Dlg.active) return;
         if (I.menu) { Menu.toggle(); return; }
         if (I.map) { WorldMap.show(0); return; }
+        if (gz && GizaTransit.drive(dt, I)) return;
         if (gz && Detector.dig) { Detector.update(dt); return; }      // kneeling, digging
         if (gz && I.tool && Detector.toggle()) return;
         if (I.phone) { Phone.toggle(); return; }
         if (I.track) Tracker.flash();                      // T: which way is the tracked task? (poke/tracker.js)
         const x0 = this.player.x, y0 = this.player.y;
         this.movePlayer(dt);
-        if (gz) GizaArt.stride(this.player.x - x0, this.player.y - y0, dt);
+        if (gz) {
+            GizaArt.stride(this.player.x - x0, this.player.y - y0, dt);
+            if (this.fade || Dlg.active || GizaNight.step(dt, I)) return;
+        }
         if (gz) { Detector.update(dt); Bosta.update(dt); }
-        this.target = this.findTarget();
+        this.target = gz && GizaTransit.mounted() ? null : this.findTarget();
         if (I.cam) takePhoto();
         if (gz && I.ok && Detector.on && Detector.pin) Detector.startDig();
         else if (I.ok && this.target) this.examine(this.target);
@@ -231,13 +239,13 @@ const Game = {
         if (vx && !vy) p.dir = vx < 0 ? DIR.left : DIR.right;
         else if (vy && !vx) p.dir = vy < 0 ? DIR.up : DIR.down;
         else if (!((p.dir === DIR.left && vx < 0) || (p.dir === DIR.right && vx > 0) || (p.dir === DIR.up && vy < 0) || (p.dir === DIR.down && vy > 0))) p.dir = vx < 0 ? DIR.left : DIR.right;
-        const run = (k.run ? 1 : 0) ^ this.set.run, speed = moveSpeed(run), n = Math.hypot(vx, vy);   // (limping, or parched or starving: no running)
+        const run = (k.run ? 1 : 0) ^ this.set.run, speed = area().giza ? GizaNight.speed(run) : moveSpeed(run), n = Math.hypot(vx, vy);   // (limping, or parched or starving: no running)
         const dx = vx / n * speed * dt, dy = vy / n * speed * dt;
         let moved = false;
         if (dx && !this.solidAt(p.x + dx, p.y)) { p.x += dx; moved = true; }
         if (dy && !this.solidAt(p.x, p.y + dy)) { p.y += dy; moved = true; }
         if (moved) { p.anim += speed * dt / 13; p.frame = [1, 0, 2, 0][Math.floor(p.anim) % 4]; }
-        else { p.frame = 0; this.bumpT -= dt; if (this.bumpT <= 0) { Sfx.bump(); this.bumpT = 0.45; } }
+        else { p.frame = 0; if (area().giza) p.anim = 0; this.bumpT -= dt; if (this.bumpT <= 0) { Sfx.bump(); this.bumpT = 0.45; } }
         // doors
         const m = this.map;
         if (m.outdoor) { if (vy < 0) for (const d of m.doors) if (p.x > d.x && p.x < d.x + d.w && p.y > d.y && p.y < d.y + d.h + 4) return this.goInside(d); }
@@ -299,6 +307,7 @@ const Game = {
         const p = this.player;
         if (e.person) { const dx = p.x - e.x, dy = p.y - e.y; e.person.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? DIR.left : DIR.right) : (dy < 0 ? DIR.up : DIR.down); e.person.frame = 0; }
         Sfx.ok();
+        if (area().giza && (GizaTransit.inspect(e) || GizaObjects.examine(e))) return;
         const sc = scriptFor(e);
         this.talkId = e.id;                                 // (so a scene shared by several things knows which one)
         if (e.picture && !e.pictureShown) { e.pictureShown = true; return Picture.show(e.picture, () => { this.examine(e); e.pictureShown = false; }); }   // (a map on the wall: shown big first)
@@ -382,6 +391,7 @@ const Game = {
         this.cam = [cx, cy];
         if (giza && GizaArt.arrival(g, m)) { if (Dlg.active) GizaHud.draw(g); return; }
         if (giza) {
+            GizaTransit.taxi(m);
             ({cx,cy} = GizaLens.frame(m, cx, cy, VW, VH));
             this.cam = [cx, cy];
             g = GizaLens.stage(screen);
@@ -390,6 +400,7 @@ const Game = {
         if (giza && m.outdoor) {
             GizaGround.draw(g, cx, cy, VW, VH, m, this.time);
             GizaBreeze.ground(g, m, cx, cy, VW, VH, this.time);
+            GizaWild.ground(g, m, cx, cy);
         }
         else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
@@ -433,6 +444,7 @@ const Game = {
             if (e.custom) { e.custom(g, cx, cy); continue; }
             if (e.person) {
                 if (giza) {
+                    if (e.me && GizaTransit.player(g, e, cx, cy)) continue;
                     GizaArt.person(g, e, cx, cy);
                     if (m.outdoor && !e.me) GizaRoutines.props(g, e, cx, cy);
                     continue;
@@ -452,6 +464,7 @@ const Game = {
         if (giza) {
             if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
             GizaArt.illuminate(g, m, vis, cx, cy, L);
+            GizaNight.draw(g, m, cx, cy);
         }
         else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
             const tg = this.tintG, TA = pa(tg), L = LT;
@@ -508,7 +521,7 @@ const Game = {
                 this.tag(g, '▲ ' + d.label, x - cx, roof - cy);
             }
         }
-        if (giza) { GizaArt.transition(g); GizaHud.draw(g); return; }
+        if (giza) { GizaArt.transition(g); GizaHud.draw(g); GizaNight.hud(g); return; }
         Banner.draw(g);
         Hud.draw(g);                                       // water, food, and the compass to the tracked task
         if (this.hintT < 14 && !Dlg.active) Txt.draw(g, 'MOVE: WASD / arrows    RUN: Shift    LOOK / TALK: Space    MAP: M    MENU: Esc', VW >> 1, VH - 14, { col: '#ffffff', shadow: '#30302c', align: 'center' });
@@ -531,11 +544,11 @@ const Game = {
         this.loadSettings();
         this.resize();
         window.addEventListener('resize', () => this.resize());
-        const MAPK = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', Shift: 'run', ' ': 'act', z: 'act', Enter: 'act' };   // (act: SPACE held, for the minigames)
+        const MAPK = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', Shift: 'run', v: 'sneak', ' ': 'act', z: 'act', Enter: 'act' };   // (act: SPACE held, for the minigames)
         window.addEventListener('keydown', e => {
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
-            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = MAPK[k];
+            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && this.state === 'play' && area().giza ? 'act' : MAPK[k];
             if (held) { if (!this.keys[held] || e.repeat) { if (held !== 'run' && (!e.repeat || Menu.open || this.state !== 'play')) this.I[held] = true; } this.keys[held] = true; e.preventDefault(); }
             if (e.repeat) return;
             if (k === ' ' || k === 'Enter' || k === 'z' || k === 'e') { this.I.ok = true; e.preventDefault(); }
@@ -547,8 +560,9 @@ const Game = {
             if (k === 'p') this.I.phone = true;
             if (k === 'c') this.I.cam = true;
             if (k === 't') this.I.track = true;
+            if (k === 'f') this.I.pebble = true;
         });
-        window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (MAPK[k]) this.keys[MAPK[k]] = false; });
+        window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => { this.keys = {}; });
 
         this.state = 'title';

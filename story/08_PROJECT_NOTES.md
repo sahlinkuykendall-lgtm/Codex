@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.64.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.65.
 
 ---
 
@@ -29,7 +29,7 @@ sections at the end of every step. Branch edition updated 2026-12-17 for P0.64.
   only its own named cast; everyone else is a nameless local with a new look (don't reuse a
   named character's look for a stranger either).
 - P0.63 revises the Archaeologist’s story, new game flow and shared menus. The owner invited changes to the later campaign and wants four endings. Preserve the Egyptian mystery, build in substantial optional scenes and keep missed invitations invisible. A failed optional job can have lasting consequences. Every critical path needs an alternative.
-- Giza has 15 tracked side quests, four new illustrated survey maps and unlisted opportunities. Its numbers do not prescribe other maps.
+- Giza has 17 tracked side quests, four new illustrated survey maps and unlisted opportunities. Its numbers do not prescribe other maps.
 - Easter eggs are allowed when the owner asks for them (the sphinx one is in `poke/ch1b_egg.js`).
 - No copyrighted music or lyrics: write original tunes "in the spirit of" instead.
 
@@ -37,7 +37,7 @@ sections at the end of every step. Branch edition updated 2026-12-17 for P0.64.
 - **Crisp pixel art only:** flat colours, a light edge toward the sun (upper left), a dark edge
   away, a 1-px outline. No blur, smoothing or noisy gradients.
 - **Don't change Giza's look** unless the change is meant for Giza: `poke_look.js` must show
-  Giza’s 33 views identical for unrelated future work. P0.63 deliberately changes them.
+  Giza’s 33 views identical for unrelated future work. P0.63 and P0.65 deliberately change Giza.
 - **Every map gets water and food** (a well or tap, water jars where people work, food).
 - **Every building you can see has an inside**, unless the story locks it (then say why).
 - The owner dislikes busy patterns: **no harsh stripes** (field tiles are flat colour with
@@ -60,7 +60,7 @@ The player picks one of **four backgrounds**, and each has its own Chapter 1 ope
 | Journalist | 1-D, Port Said | **In progress** (`poke/JOURNALIST_TODO.md`, 11 steps): step 1 done in P0.61 (the map, the cast, beat 1; playable) |
 
 All four meet in **Chapter 2, Cairo** (`story/regions/ch02_cairo.md`). Each opening ends with
-the same exit choice, `c1_exit` = quiet / legal / deal (`story/03_CHOICES_AND_FLAGS.md` §2).
+a departure for Cairo. Giza adds a fourth route, the crew convoy, to quiet / legal / deal (see `story/03_CHOICES_AND_FLAGS.md` §2).
 
 ---
 
@@ -99,6 +99,7 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ```
 node tools/poke_checks/poke_audit.js          # every scene, script, room and area; must be clean
 node tools/poke_checks/poke_giza_choices.js   # all eight departure records and private meetings
+node tools/poke_checks/poke_night.js         # stealth, power, evidence and saves
 node tools/poke_checks/poke_playthrough.js    # Giza start to finish; errors []
 node tools/poke_checks/poke_inspector.js      # Saqqara with each exit, save/load, speed
 node tools/poke_checks/poke_fixer.js          # Marsa Tarfa with each exit, save/load, speed
@@ -221,6 +222,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.64.** Walking camera fixed at the player's rendered position, including immediate reversals and blocked steps. No changes to the story.
 
+- **P0.65.** Chapter 1-A has patrols, cover, sound distractions, an outage, camp rumours, a hidden workshop, seven other new systems files and two additional tracked quests. `poke/giza_night.js` coordinates free movement, maps, events, guards and the compact visibility indicator. Keep the scripts after their prerequisites in `poke.html`. Approach keys and hints teach possible actions. Unmet visitors, alternative routes and missed rewards stay off the map. The pickup and witness flags feed the existing departure record. No new main-route lock.
+
 ## 6. What's next
 
-No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.
+Playtest the new patrol spacing and the sound balance on physical speakers. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.
