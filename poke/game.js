@@ -371,12 +371,15 @@ const Game = {
     },
     drawWorld(g) {
         const VW = this.VW, VH = this.VH, m = this.map, p = this.player, screen = g;
+        const giza = area().giza;
         // camera: on the player, held inside the map (a small room sits in the middle of the screen)
-        let cx = m.pw <= VW ? (m.pw - VW) / 2 : Math.max(0, Math.min(m.pw - VW, p.x - VW / 2));
-        let cy = m.ph <= VH ? (m.ph - VH) / 2 : Math.max(0, Math.min(m.ph - VH, p.y - 12 - VH / 2));
+        // Giza draws feet on whole pixels. Round the same point before subtracting
+        // the half viewport so odd dimensions cannot alternate between two centres.
+        const px = giza ? Math.round(p.x) : p.x, py = giza ? Math.round(p.y) : p.y;
+        let cx = m.pw <= VW ? (m.pw - VW) / 2 : Math.max(0, Math.min(m.pw - VW, px - VW / 2));
+        let cy = m.ph <= VH ? (m.ph - VH) / 2 : Math.max(0, Math.min(m.ph - VH, py - 12 - VH / 2));
         cx = Math.round(cx); cy = Math.round(cy);
         this.cam = [cx, cy];
-        const giza = area().giza;
         if (giza && GizaArt.arrival(g, m)) { if (Dlg.active) GizaHud.draw(g); return; }
         if (giza) {
             ({cx,cy} = GizaLens.frame(m, cx, cy, VW, VH));

@@ -59,7 +59,7 @@ const GizaLens = (() => {
         const p = Game.player, t = Game.time;
         const cut = !shot || w !== shot.w || h !== shot.h ||
             Math.hypot(shot.px - p.x, shot.py - p.y) > 64;
-        if (cut) shot = { w, h, px:p.x, py:p.y, leadX:0, leadY:0, z:1, x:cx+w/2, y:cy+h/2, t };
+        if (cut) shot = { w, h, px:p.x, py:p.y, baseX:cx, baseY:cy, z:1, x:cx+w/2, y:cy+h/2, t };
         const s = shot, dt = min(.1, max(0, t - s.t)), scene = Dlg.active && Story.cur;
         if (scene !== lastScene) {
             lastScene = scene;
@@ -71,12 +71,11 @@ const GizaLens = (() => {
         if (!Dlg.active && inspected && t - inspected.t > 0.12 && !Mini.cur && !Picture.open) inspected = null;
         const safe = !Menu.open && !WorldMap.open && !Phone.open && !EndCard.open && !Picture.open && !Mini.cur;
         const track = safe && Dlg.active, digging = safe && Detector.dig && m.outdoor;
-        const lead = !reduced() && dt && !track && !digging && !Search.on() ? 0.105 / dt : 0;
-        const inertia = 1 - exp(-dt * 6.2);
-        s.leadX += (clip(-17, (p.x - s.px) * lead, 17) - s.leadX) * inertia;
-        s.leadY += (clip(-14, (p.y - s.py) * lead, 14) - s.leadY) * inertia;
-        let z = 1, x = cx + w / 2 + s.leadX, y = cy + h / 2 + s.leadY;
-        if (track || digging) {
+        // Free movement is anchored to the player's resolved position. Only
+        // the framing of a stationary conversation or dig gets eased.
+        const closeup = (track || digging) && !reduced();
+        let z = 1, x = cx + w / 2, y = cy + h / 2;
+        if (closeup) {
             const e = track && subject(m, p);
             const [fx, fy] = track ? GizaHud.focalPoint() : [w / 2, h * .47];
             const focus = e && !e.person && e.spr;
@@ -87,21 +86,35 @@ const GizaLens = (() => {
             const centerY = p.y - 14 + clip(-60, ty - (p.y - 14), 60) * weight;
             z = digging ? 1.43 : Dlg.speaker || Game.arrivalRais ? 1.72 : focus || effect ? 1.53 : 1.16;
             if (Game.set.zoom === 2 || h < 225) z = 1 + (z - 1) * .59;
-            if (reduced()) z = 1;
             x = centerX + (w / 2 - fx) / z;
             y = centerY + (h / 2 - fy) / z;
         }
         // Clamp to the lit part of small rooms and to the plateau boundary.
         const bound = (n, limit, size) => limit < size ? limit / 2 : clip(size / 2, n, limit - size / 2);
-        const easing = reduced() || cut || !safe ? 1 : 1 - exp(-dt * (track ? 6.8 : 9.5));
-        s.z += (z - s.z) * easing;
-        if (abs(s.z - z) < .003) s.z = z;
+        if (closeup) {
+            s.release = null;
+            const easing = cut ? 1 : 1 - exp(-dt * (track ? 6.8 : 9.5));
+            s.z += (z - s.z) * easing;
+            if (abs(s.z - z) < .003) s.z = z;
+            s.x += (x - s.x) * easing;
+            s.y += (y - s.y) * easing;
+        } else {
+            // Fade out only the shot's offset. Walking during the transition
+            // still moves the frame by exactly the distance travelled.
+            if (s.z !== 1 && !s.release && safe && !reduced())
+                s.release = {t:s.t, z:s.z-1, dx:s.x-s.baseX-w/2, dy:s.y-s.baseY-h/2};
+            const r = s.release;
+            const weight = r && safe && !reduced() ? 1 - smooth((t-r.t)/.30) : 0;
+            s.z = weight ? 1 + r.z*weight : 1;
+            s.x = weight ? x + r.dx*weight : x;
+            s.y = weight ? y + r.dy*weight : y;
+            if (!weight) s.release = null;
+        }
+        s.baseX = cx; s.baseY = cy;
         const sw = w / s.z, sh = h / s.z;
-        const follow = s.z === 1 && !track ? 1 : easing;
-        s.x += (x - s.x) * follow; s.y += (y - s.y) * follow;
         s.px = p.x; s.py = p.y; s.t = t;
         let left = bound(s.x, m.pw, sw) - sw / 2, top = bound(s.y, m.ph, sh) - sh / 2;
-        if (flash != null && !reduced()) {
+        if (flash != null && closeup) {
             const age = t - flash, k = 1 - smooth(age / .36);
             left += sin(age * 89) * 2.8 * k; top += sin(age * 66) * 2 * k;
         }

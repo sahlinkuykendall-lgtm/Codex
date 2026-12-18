@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.63.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.64.
 
 ---
 
@@ -218,6 +218,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **P0.62.** The experimental branch restaged the Archaeologist’s dig camp. The previous playable version remains available at commit `a300faa`.
 - **P0.63.** Shared arrival, character creation, pause and options screens. Level 1-A adds dialogue portraits, active work shifts, moving scenery, a camera and shaft sequence, a revised investigation, secret places and eight outcomes at departure. The Inspector, Fixer and Journalist keep their existing maps and quests. The Journalist still has an incomplete opening.
 - **Data.** The existing local save key and legacy appearances remain readable. `c1_handoff` is captured only at the departure. Free exploration may change current state afterwards. No chapter currently imports that record. The full campaign uses four archive endings. The Book's cost is settled separately.
+
+- **P0.64.** Walking camera fixed at the player's rendered position, including immediate reversals and blocked steps. No changes to the story.
 
 ## 6. What's next
 

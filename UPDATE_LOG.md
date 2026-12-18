@@ -12,6 +12,13 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.64 — 2026-12-17 — (branch `chatgbt-version`) Steady walking camera
+
+- In Giza the camera now follows the actual distance you travel. Starting, turning, running and stopping against a wall no longer push the view ahead or let it drift back.
+- Aligned the camera with the same pixel as the player's feet on odd-sized viewports.
+- Kept the close-ups for conversations and digs. The view eases back over 0.3 seconds while continuing to follow the player. Reduced motion keeps the standard framing.
+- No changes to movement speed, collision rules, story or save format.
+
 ## POKE-STYLE P0.63 — 2026-12-17 — (branch `chatgbt-version`) The fifth fare
 
 - **Play from `poke.html`.** Choose the Archaeologist for the revised Giza chapter. The other origins keep their existing playable stories.
