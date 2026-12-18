@@ -216,7 +216,7 @@ function storySync() {
     const gate = m.ents.find(e => e.id === 'dig_gate');
     if (gate) {
         if (!gate.sprOpen) {
-            gate.sprOpen = gate.spr; gate.sprLocked = digGateLocked(gate.w, gate.d); gate.lock = { gateLock: true };
+            gate.sprOpen = gate.spr; gate.sprLocked = gate.sprLocked || digGateLocked(gate.w, gate.d); gate.lock = { gateLock: true };
             const [a, b] = m.camp.fences;                                      // the gap between the two runs of fence
             World.addSolid(m, a[1] * TILE, gate.y + 10, (b[0] - a[1]) * TILE, 8, gate.lock);
         }
@@ -228,7 +228,7 @@ function storySync() {
     for (const e of m.ents) if (e.lenaEvent) e.gone = !here;
     if (here && !Game.lenaCar) {
         const w = 3 * TILE, d = 2 * TILE, x = 43 * TILE, y = 31 * TILE;
-        Game.lenaCar = World.addEnt(m, { x, y, w, d, spr: SPR.inspector(w, d), label: 'Black Land Cruiser', say: ['System', 'A black Land Cruiser, engine ticking as it cools, parked with its lights off. Diplomatic green plates. The seats are leather and the back is empty.'] });
+        Game.lenaCar = World.addEnt(m, { x, y, w, d, spr: GizaFieldArt.cruiser(SPR.inspector(w, d)), label: 'Black Land Cruiser', say: ['System', 'A black Land Cruiser, engine ticking as it cools, parked with its lights off. Diplomatic green plates. The seats are leather and the back is empty.'] });
     } else if (!here && Game.lenaCar) { World.removeEnt(m, Game.lenaCar); Game.lenaCar = null; }
 }
 // walking up to a door: return true to stop you going in
@@ -465,7 +465,7 @@ scene('c1a_lq_confront', {
         const c = [{text:'"Pay the men with it. Tonight."',onSelect:()=>c1aFloat(false)}];
         if (sflag('boat_note') || sflag('roll_photo') || sflag('ledger_seen') || sflag('boots_explained') || sflag('lindqvist_papers') || sflag('night_file') || sflag('night_sheet') || sflag('night_wind_evidence'))
             c.push({text:'"Sign the release with me. We’ll both answer for it."',onSelect:()=>c1aFloat(true)});
-        c.push({text:'"Leave it in the drawer. I’ll talk to Abdallah again."'});
+        c.push({text:'"Leave it in the drawer. I’ll talk to Abdallah again."',onSelect:()=>sflag('revisit_rais',true)});
         return c;
     },
 });

@@ -6,12 +6,28 @@
 // and it's a confrontation. Reach the tent door without being seen and you
 // get the quiet choices (listen, photograph, slip in the back).
 //   Lena stands by the tent door, mostly facing in; every few seconds she
-//   turns and looks out over the camp.
+//   turns and looks out across the equipment table.
 //   The two men walk up and down the tent's sides, stopping at each end to
 //   look outwards. The equipment table in front of the tent is cover.
 // ============================================================
 
 const SEARCH_RANGE = 4.2 * TILE, SEARCH_HALF = 0.55, WINCH_SECONDS = 5;
+// The search covers the canvas walls, guy ropes and the apron behind the
+// finds table. The road east of the tent, Hana's yard and the mess are public.
+const SEARCH_YARD = { west: 920, east: 1232, north: 744, south: 976 };
+function inSearchYard(x, y, pad = 0) {
+    const b = SEARCH_YARD;
+    return x >= b.west - pad && x < b.east + pad && y >= b.north - pad && y < b.south + pad;
+}
+// One ray test for torchlight and sight. Obstacles and the edge of the
+// search cut both at the same place, even when a pebble turns the torch.
+function searchRay(e, ux, uy, range) {
+    for (let t = 4; t <= range; t += 4) {
+        const x = e.x + ux * t, y = e.y + uy * t;
+        if (!inSearchYard(x, y) || World.blocked(Game.map, x - 2, y - 6, 4, 4)) return t - 4;
+    }
+    return range;
+}
 ITEM_INFO['Signed search log'] = { key: 1, desc: 'Your carbon copy of the Ministry register. Lena Brandt crossed out "Director consented" before she signed.' };
 const SEARCHERS = {
     c1a_lena: { home: [35.4, 27.5] },          // just along from the door, so you can reach it without walking into her
@@ -21,6 +37,7 @@ const SEARCHERS = {
 const Search = {
     st: {}, sus: 0, seeing: false, t: 0,
     on() { return Game.map === Game.maps.ch1 && sflag('lena_event') === 'searching' && area() === AREAS.archaeologist; },
+    near(pad = 0) { return this.on() && inSearchYard(Game.player.x, Game.player.y, pad); },
     ents() { const m = Game.maps.ch1; return Object.keys(SEARCHERS).map(id => m.people.find(e => e.id === id)).filter(e => e && !e.gone); },
     reset() { this.st = {}; this.sus = 0; this.seeing = false; this.t = 0; this.offered = false; },
     signal() {
@@ -31,9 +48,9 @@ const Search = {
         Sfx.tone(72, 0.6, 'sawtooth', 0.04);
     },
     frame(dt) {
-        if (!this.on()) { if (this.t) this.reset(); return; }
+        if (!this.on()) { if (this.t || this.sus || this.seeing) this.reset(); return; }
         if (Dlg.active || Game.state !== 'play') return;
-        const p = Game.player;
+        const p = Game.player, inside = inSearchYard(p.x, p.y);
         // Only in-world time spends the diversion. Keep its remaining duration across a save.
         const left = sflag('lena_hamid_left') || 0;
         const cover = left > 0;
@@ -57,7 +74,7 @@ const Search = {
                 st.face = winch ? Math.atan2(winch.y - e.y, winch.x - e.x) : Math.PI * 0.75;
                 e.person.frame = 0;
             } else if (S.home) {
-                // Lena: six seconds working through the tent, three looking out over the camp
+                // Six seconds working through the tent, three scanning the yard.
                 e.x = S.home[0] * TILE; e.y = S.home[1] * TILE;
                 const k = this.t % 9;
                 st.face = k < 6 ? -Math.PI / 2 : Math.PI / 2 + Math.sin((k - 6) * 2.1) * 1.3;
@@ -77,10 +94,17 @@ const Search = {
             const lure = !cover && GizaNight.lure(e);
             if (lure) st.face = Math.atan2(lure.y - e.y, lure.x - e.x);
             e.sortY = e.y; e.person.dir = Watch.dirOf(st.face);
-            if (Math.hypot(p.x - e.x, p.y - e.y) < 0.9 * TILE) close = true;
-            if (!cover && Watch.sees(e, st.face, p.x, p.y, SEARCH_RANGE)) seen = true;
+            if (!inside) continue;
+            const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
+            if (d > SEARCH_RANGE) continue;
+            const bump = d < 0.9 * TILE;
+            if (!bump && (cover || Math.cos(Math.atan2(dy, dx) - st.face) < Math.cos(SEARCH_HALF))) continue;
+            if (d && searchRay(e, dx / d, dy / d, d) < d) continue;
+            if (bump) close = true;
+            else seen = true;
         }
         this.seeing = seen;
+        if (!inside) { this.sus = 0; this.offered = false; return; }
         this.sus = seen ? Math.min(1, this.sus + 1.6 * GizaNight.multiplier() * dt) : Math.max(0, this.sus - 0.5 * dt);
         if (!this.sus) this.offered = false;
         if (close || this.sus >= 1) this.spotted();
@@ -93,18 +117,26 @@ const Search = {
     draw(g, cx, cy) {
         if (!this.on()) return;
         if (Dlg.active && Story.cur && Story.cur.startsWith('c1a_lena_') && !['c1a_lena_signal', 'c1a_lena_seen'].includes(Story.cur)) return;
-        const m = Game.maps.ch1, p = Game.player, A = pa(g), left = sflag('lena_hamid_left') || 0;
+        const p = Game.player, A = pa(g), left = sflag('lena_hamid_left') || 0;
         const reach = left ? 0.9 * TILE : SEARCH_RANGE;
         // The search overlay draws after the camera crops the world. Project
         // each light with its bearer, then draw the UI at native resolution.
         const [x0, y0] = GizaLens.project(0, 0), zoom = GizaLens.project(1, 0)[0] - x0;
         g.save();
         g.translate(x0, y0); g.scale(zoom, zoom);
+        const b = SEARCH_YARD;
+        g.beginPath();
+        g.rect(b.west - cx, b.north - cy, b.east - b.west, b.south - b.north);
+        g.clip();
         for (const e of this.ents()) {
             const st = this.st[e.id]; if (!st || Math.hypot(p.x - e.x, p.y - e.y) > 16 * TILE) continue;
             const a = st.face, hand = e.person.dir === DIR.left ? -6 : 6;
-            const pts = [[Math.round(e.x - cx + hand), Math.round(e.y - 10 - cy)]], N = 16;
-            for (let k = 0; k <= N; k++) { const b = a - SEARCH_HALF + 2 * SEARCH_HALF * k / N, ux = Math.cos(b), uy = Math.sin(b); let t = 10; while (t < reach && !World.blocked(m, e.x + ux * t - 2, e.y - 4 + uy * t - 2, 4, 4)) t += 6; pts.push([Math.round(e.x + ux * t - cx), Math.round(e.y - 4 + uy * t - cy)]); }
+            const pts = [[Math.round(e.x - cx + hand), Math.round(e.y - 10 - cy)]], N = 32;
+            for (let k = 0; k <= N; k++) {
+                const angle = a - SEARCH_HALF + 2 * SEARCH_HALF * k / N;
+                const ux = Math.cos(angle), uy = Math.sin(angle), t = searchRay(e, ux, uy, reach);
+                pts.push([Math.round(e.x + ux * t - cx), Math.round(e.y - 4 + uy * t - cy)]);
+            }
             const [x, y] = pts[0], beam = g.createRadialGradient(x, y, 0, x, y, reach);
             beam.addColorStop(0, '#fffae3ca');
             beam.addColorStop(0.38, this.seeing ? '#ff754689' : '#ffea885e');
@@ -113,18 +145,25 @@ const Search = {
             A.ell(x, y, 4, 4, '#ffdb7733').ell(x, y, 2, 2, '#9e783c').ell(x, y, 1, 1, '#fffbdf');
         }
         g.restore();
-        if (this.sus > 0.02 && !Dlg.active) {
+        const inside = inSearchYard(p.x, p.y);
+        if (inside && this.sus > 0.02 && !Dlg.active) {
             const [x, y] = GizaLens.project(p.x - cx, p.y - cy - 48), bx = Math.round(x) - 10, by = Math.round(y);
             A.r(bx - 1, by - 1, 22, 5, '#1c1814'); A.r(bx, by, Math.round(20 * this.sus), 3, this.sus > 0.6 ? '#f04030' : '#f0c040');
             Txt.draw(g, '!', bx + 10, by - 13, { col: '#ffe060', shadow: '#1c1814', align: 'center' });
         }
-        if (!Dlg.active && (left || Math.hypot(p.x - 33.5 * TILE, p.y - 27 * TILE) < 9 * TILE)) {
-            const x = Game.VW >> 1, hint = left ? 'They turn toward the noise.' : 'V  Sneak     F  Toss a pebble';
-            const w = (Txt.width(hint) >> 1) + 10;
-            A.r(x - w, 2, 2 * w, 28, 'rgba(10,22,36,0.88)');
-            A.r(x - w, 29, Math.round(2 * w * (left ? left / WINCH_SECONDS : 1)), 1, left ? '#8fffe4' : '#bd8949');
-            Txt.draw(g, left ? 'SKIP LINE   ' + left.toFixed(1) + ' s' : "MIRIAM'S TENT", x, 5, { col: left ? '#8fffe4' : '#ffe890', align: 'center' });
-            Txt.draw(g, hint, x, 17, { col: '#ffffff', align: 'center' });
+        if (!Dlg.active && inSearchYard(p.x, p.y, 48)) {
+            const x = Game.VW >> 1, small = Game.VW < 238;
+            const title = small ? "Raid on Miriam's tent" : "Intruders are searching Miriam's tent";
+            const hint = !inside ? (small ? 'Safe outside the yard.' : 'Safe here. Approach to investigate.') :
+                left ? (small ? 'Winch   ' : 'Hamid distracts them   ') + left.toFixed(1) + ' s' :
+                this.seeing ? (small ? 'Find cover!' : 'In their beam! Find cover.') :
+                small ? 'V Sneak   F Pebble' : 'V  Sneak     F  Toss a pebble';
+            const color = !inside || left ? '#8fffe4' : this.seeing ? '#ff9773' : '#ffe890';
+            const w = (Math.max(Txt.width(title), Txt.width(hint)) >> 1) + 10;
+            A.r(x - w, 2, 2 * w, 28, 'rgba(10,22,36,0.94)');
+            A.r(x - w, 29, Math.round(2 * w * (left ? left / WINCH_SECONDS : 1)), 1, color);
+            Txt.draw(g, title, x, 4, { col: color, align: 'center' });
+            Txt.draw(g, hint, x, 16, { col: '#ffffff', align: 'center' });
         }
     },
 };
@@ -137,7 +176,7 @@ scene('c1a_lena_signal', {
     ],
 });
 // walking up to one of them is being seen
-STORY_SCRIPTS.c1a_lena = STORY_SCRIPTS.c1a_lenaman1 = STORY_SCRIPTS.c1a_lenaman2 = () => sflag('lena_event') === 'searching' ? 'c1a_lena_seen' : null;
+STORY_SCRIPTS.c1a_lena = STORY_SCRIPTS.c1a_lenaman1 = STORY_SCRIPTS.c1a_lenaman2 = () => Search.near() ? 'c1a_lena_seen' : null;
 scene('c1a_lena_seen', {
     speaker: 'System',
     text: () => (Search.ents().some(e => Math.hypot(Game.player.x - e.x, Game.player.y - e.y) < 1.4 * TILE)

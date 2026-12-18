@@ -270,7 +270,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.65', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.66', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
@@ -294,6 +294,7 @@ const Menu = {
         { key: 'music', label: 'Music', opts: ['Off', 'Low', 'Normal', 'Loud'] },
         { key: 'names', label: 'Name tags', opts: ['Off', 'When near'] },
         { key: 'notices', label: 'Choice notices', opts: ['Off', 'On'] },
+        { key: 'objective', label: 'Giza main goal', opts: ['Full', 'Compact', 'Off'] },
         { key: 'motion', label: 'Camera motion', opts: ['Normal', 'Reduced'] },
     ],
     toggle() {
@@ -304,7 +305,10 @@ const Menu = {
     rows() {
         if (this.page === 'journal') return Game.journal.map(j => [j.label, j.text]);
         if (this.page === 'bag') return Game.bagList();
-        return Story.s.tasks.map(t => [t.text, t.text, t.id, t.done]);
+        const rows = Story.s.tasks.map(t => [t.text, t.text, t.id, t.done]);
+        const goal = area().giza && GizaObjective.current();
+        if (goal) rows.unshift(['Main goal', goal.title + '. ' + goal.summary + '\n\nM opens the map. Press T to point the way.', GizaObjective.pin, false]);
+        return rows;
     },
     update(dt, I) {
         const move = (cur, n) => {
@@ -370,7 +374,7 @@ const Menu = {
             const item = rows[this.sub];
             if (!item || !I.ok) return;
             if (this.page === 'tasks' && !item[3]) {
-                Tracker.set(item[2]); this.saved = 1.8;
+                Tracker.set(area().giza && item[2] === GizaObjective.pin ? null : item[2]); this.saved = 1.8;
             }
             if (this.page === 'bag' && item[2] && ITEM_USE[item[2]]) {
                 ITEM_USE[item[2]](); Sfx.ok(); this.leaf = 0;

@@ -151,7 +151,7 @@ const GizaDepths = (() => {
         const m=Game.map,p=Game.player,k=Game.keys;
         if(Game.fade)return false;
         if(m.outdoor){
-            if(m.hoist&&!sflag('depths_entered')&&!sflag('depths_hint')&&Math.hypot(p.x-2256,p.y-766)<210){
+            if(m.hoist&&!sflag('depths_entered')&&!sflag('depths_hint')&&Math.hypot(p.x-m.hoist.x,p.y-m.hoist.y)<210){
                 sflag('depths_hint',true);storyNotice('A striped ladder on the scaffold east of Trench A.');
             }
             return false;

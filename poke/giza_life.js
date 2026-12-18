@@ -221,12 +221,12 @@ const GizaLife = (() => {
     // the gait from actual distance travelled so delayed frames cannot
     // leave an actor moonwalking or advancing past the end of its lane.
     const lanes = [
-        ['crate',1068,1190,1408,27,2.0],
+        ['crate',1008,1154,1460,27,2.0],
         ['water',282,390,951,22,1.1],
         ['rail',428,550,1348,25,7.2],
-        ['well',962,1148,1096,24,5.9],
-        ['stores',1366,1500,960,28,4.1],
-        ['walk',2112,2282,1213,19,2.8],
+        ['well',825,965,1050,24,5.9],
+        ['stores',1515,1662,1012,28,4.1],
+        ['walk',2450,2630,1297,19,2.8],
     ];
     function populate(vis, m, cx, cy, w, h, t) {
         if (!m.outdoor) return;
@@ -256,9 +256,9 @@ const GizaLife = (() => {
                 add(x,y,worker(job,frame,left));
             }
         }
-        if (visible(1406,1416)) add(1406,1416,camel('gate',floor(t*6)%96,true),true);
-        if (visible(2328,1152)) {
-            const i=vis.findIndex(e=>e.label==='Camel' && e.x===2328);
+        if (visible(1707,1439)) add(1707,1439,camel('gate',floor(t*6)%96,true),true);
+        if (visible(2712,1152)) {
+            const i=vis.findIndex(e=>e.label==='Camel' && e.x===2712);
             if (i>=0) vis[i]={ ...vis[i], spr:camel('rest',floor(t*6)%96,false), life:true, camel:true };
         }
         const pose = (job,x,y,left,rate,offset) => {
@@ -268,9 +268,9 @@ const GizaLife = (() => {
         pose('kitchen',309,915,false,6,13);
 
         // The Rais promises two men and a lamp only once payroll is settled.
-        if (cx+w>2080 && cy+h>650 && cx<2270 && cy<750 && c1aHelped() && !sflag('trenchA')) {
-            pose('pick',2159,715,false,15,0);
-            pose('lamp',2211,711,true,8,4);
+        if (cx+w>2368 && cy+h>650 && cx<2558 && cy<750 && c1aHelped() && !sflag('trenchA')) {
+            pose('pick',2447,715,false,15,0);
+            pose('lamp',2499,711,true,8,4);
         }
     }
     return { populate };

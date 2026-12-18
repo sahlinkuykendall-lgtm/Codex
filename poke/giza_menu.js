@@ -10,7 +10,7 @@ const GizaMenu = (() => {
     const controls = [
         ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Hold V', 'Sneak'], ['F', 'Toss a pebble ahead'], ['Space / Enter / Z', 'Look, talk, select'],
         ['Esc / Tab', 'Pause or go back'], ['X', 'Go back'], ['M', 'Map, then Egypt'],
-        ['T', 'Point to task'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
+        ['T', 'Show direction'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
         ['Walk to a door', 'Enter or leave']
     ];
     const help = {
@@ -22,6 +22,7 @@ const GizaMenu = (() => {
         music:'Change the volume of the music in camp, indoors and on the title screen.',
         names:'Show the name of a nearby person or object you face.',
         notices:'Show a short message when someone remembers your choice.',
+        objective:'Show the next main goal at Giza. Compact hides distant action hints. M still marks your destination.',
         motion:'Reduce camera movement and discovery animations at Giza.',
         controls:'View movement, interaction and exploration keys.'
     };
@@ -171,7 +172,8 @@ const GizaMenu = (() => {
     function stats(A,x,y,w,h) {
         const p=Game.player, bg=bgOf(p.bg), injuries=sflag('injured');
         const nd=needs(), info=area().giza && typeof GizaSecrets!=='undefined' && GizaSecrets.progress();
-        const short=h<152, big=h>=172 && w>=207;
+        const goal=area().giza && GizaObjective.current();
+        const short=h<152, big=h>=172 && w>=207 && (!goal||h>=204);
         const size=min(short?38:big?64:45,max(38,round(w*.29)));
         const b=size+17, tx=x+b, tw=w-b-3;
         portrait(A,x+5,y+6,size);
@@ -189,12 +191,27 @@ const GizaMenu = (() => {
         }
         y+=25; h-=25;
         const finds='Finds '+Game.findCount(), places='Places '+Object.keys(Game.seen).length+'/'+Game.maps.ch1.places.length;
-        if(!info || !short){
+        if(!info || !short && (!goal||h>=92)){
             write(A,finds,x,y,muted);write(A,places,x+w,y,muted,'right');
             y+=17; h-=17;
         }
         if (h<15) return;
         A.hl(x,y,w,line);
+        if(goal) {
+            icon(A,'TASKS',x,y+4);
+            write(A,'Main goal',x+19,y+5,gleam);
+            write(A,goal.bearing,x+w,y+5,aqua,'right');
+            const lines=wrap(goal.title,w);
+            paragraph(A,goal.title,x,y+21,w,max(1,floor((h-19)/13)),cream);
+            let used=25+13*lines.length;
+            if(h-used>=53){
+                write(A,goal.detail,x,y+used-3,muted,'left',w);
+                used+=13;
+            }
+            y+=used;h-=used;
+            if (h<18) return;
+            A.hl(x,y,w,line);
+        }
         if (info) {
             icon(A,'star',x,y+4);
             write(A,'Discoveries',x+19,y+5,gleam);
@@ -202,7 +219,7 @@ const GizaMenu = (() => {
             const hint=info.hint||'All discoveries logged.';
             const used=25+wrap(hint,w).length*13;
             if (h>=34) paragraph(A,hint,x,y+21,w,floor((h-21)/13),aqua);
-            if(h-used<34) return;
+            if(goal || h-used<34) return;
             y+=used;h-=used;
             A.hl(x,y,w,line);
         }
@@ -224,7 +241,7 @@ const GizaMenu = (() => {
             A.vl(x+side,y,h,line);
             x+=side+9; w-=side+9;
         }
-        const counts={TASKS:Story.s.tasks.filter(t=>!t.done).length,JOURNAL:Game.journal.length,BAG:Game.bagList().length};
+        const counts={TASKS:Story.s.tasks.filter(t=>!t.done).length+(area().giza && GizaObjective.current()?1:0),JOURNAL:Game.journal.length,BAG:Game.bagList().length};
         const step=min(30,max(16,floor(h/menu.length)));
         const {first,count}=windowed(menu.length,m.sel,h,step);
         if(count<menu.length){scrollbar(A,x+w-1,y,h,first,menu.length,count);w-=5;}
@@ -273,6 +290,14 @@ const GizaMenu = (() => {
             if(key==='names' && value && h>48) {
                 bevel(A,cx-22,y+3,44,15,gleam,navy);write(A,'Guide',cx,y+4,cream,'center');
             }
+        } else if(key==='objective') {
+            if(value!==2) {
+                const k=min(w-8,134), X=cx-floor(k/2), Y=cy-(value?9:15);
+                bevel(A,X,Y,k,value?18:30,gold,navy);
+                diamond(A,X+10,Y+9,4,gold);
+                write(A,'Search the tent',X+18,Y+3,paper,'left',k-20);
+                if(!value) write(A,'Walk up to enter.',X+9,Y+15,aqua,'left',k-15);
+            }
         } else if(key==='motion') {
             const dx=value?0:round(5*sin(time*1.9));
             for(const i of [-1,1]) for (const j of [-1,1]) {
@@ -290,7 +315,7 @@ const GizaMenu = (() => {
         const {count,first}=windowed(list.length+1,m.sub,cap,step);
         const right=x+left-(count<=list.length?7:0);
         const short={textSpeed:'Dialogue',time:'Time',run:'Run',zoom:'Zoom',volume:'Sound',
-            music:'Music',names:'Names',notices:'Notices',motion:'Motion'};
+            music:'Music',names:'Names',notices:'Notices',objective:'Main goal',motion:'Motion'};
         for(let i=first;i<first+count;i++){
             const r=list[i], top=y+(i-first)*step, on=i===m.sub, ty=top+(step>>1)-6;
             const v=r?r.opts[Game.setIndex(r.key)||0]:'Open';
@@ -326,7 +351,7 @@ const GizaMenu = (() => {
             const concise={time:'Story follows events. Moving cycles in 12 minutes.', motion:'Reduce camera moves in Giza.',
                 textSpeed:'Change dialogue speed.',names:'Show nearby names.',notices:'Show choice notices.',
                 volume:'Adjust sound effects.',music:'Adjust the soundtrack.',run:'Hold Shift to reverse this.',zoom:'See more or get closer.',
-                controls:'View the keys.'};
+                objective:'Guide to the next goal at Giza.', controls:'View the keys.'};
             paragraph(A,concise[detail.key],x,y+cap+5,w,max(1,floor((h-cap-3)/13)),muted);
         }
     }
@@ -345,8 +370,12 @@ const GizaMenu = (() => {
             write(A,action,x+rw-8,ty,paper,'right',rw-24-Txt.width(label));
         }
     }
+    function tracking(id) {
+        if (area().giza && !GizaObjective.manual()) return id===GizaObjective.pin;
+        return id===Tracker.id;
+    }
     function listIcon(page,row) {
-        if(page==='tasks') return row[3]?'done':row[2]===Tracker.id?'compass':'TASKS';
+        if(page==='tasks') return row[3]?'done':tracking(row[2])?'compass':'TASKS';
         if(page==='journal') return 'JOURNAL';
         if(!row[2]) return 'compass';
         return row[0].startsWith('★')?'star':'BAG';
@@ -381,7 +410,7 @@ const GizaMenu = (() => {
         bevel(A,X,Y,W,H,'#d99247','#eed8a7');
         A.hl(X+3,Y+2,W-6,'#ffefc7').vl(X+2,Y+4,H-9,'#fff3cc');
         A.hl(X+4,Y+H-3,W-8,'#c9a06b').vl(X+W-3,Y+3,H-6,'#cfa56b');
-        const active=task && row[2]===Tracker.id;
+        const active=task && tracking(row[2]);
         const title=task ? row[3]?'Completed':active?'Tracking':'Open task':row[0].replace(/^★ /,'');
         const head=wrap(title,W-24);
         const titleRows=task?1:min(2,head.length);

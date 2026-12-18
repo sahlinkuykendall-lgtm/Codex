@@ -206,7 +206,7 @@ const GizaWeather = (() => {
                 const v=(1-hypot(dx,dy)/(TILE*range))*volume;
                 if(v>amp){pick=name;amp=v;side=dx/(TILE*4);}
             };
-            if(!off)consider('motor',59,24.5,9,.05);
+            if(!off)consider('motor',65,27.5,9,.05);
             for(const r of routes)if(!r.wait)consider('engine',r.x/TILE,r.y/TILE,7,.032);
             consider(rand()<.47||late?'fire':'voices',16.5,30.5,8,.045);
             consider('water',8.5,16.5,8,.028);

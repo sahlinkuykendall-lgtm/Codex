@@ -1,7 +1,7 @@
 // ============================================================
 // THE CODEX OF GIZA — POKE STYLE: THE CAMP MAP (poke/camp.js)
 // Chapter 1's camp, laid out fresh on a tile grid the way a DS town is:
-// compact, every place a short walk from the next, roads you can follow,
+// open walks between yards, a crew shuttle across the concession,
 // a rock plateau and palms all round the edge. Everything from the 3D
 // chapter is here, and what each thing says still comes from the story
 // (poke/map_ch1.js), looked up by its id.
@@ -14,7 +14,7 @@ const T = { SAND: 0, PATH: 1, ROCK: 2, WATER: 3, DIG: 4, STONE: 5, RAIL: 6, GRAV
 const SOLID_TILE = { [T.ROCK]: 1, [T.WATER]: 1, [T.SEA]: 1, [T.REEF]: 1, [T.CANAL]: 1 };
 
 function campLayout() {
-    const W = 78, H = 58, tile = new Uint8Array(W * H);
+    const W = 94, H = 70, tile = new Uint8Array(W * H);
     const set = (x, y, t) => { if (x >= 0 && y >= 0 && x < W && y < H) tile[y * W + x] = t; };
     const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.ROCK : tile[y * W + x];
     const rect = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
@@ -32,33 +32,72 @@ function campLayout() {
         rect(x, 0, 1, top, T.ROCK); rect(x, H - bot, 1, bot, T.ROCK);
     }
     for (let y = 0; y < H; y++) { const l = 3 + Math.round(R() * 1.5 + Math.sin(y * 0.3)), r = 3 + Math.round(R() * 1.5 + Math.cos(y * 0.27)); rect(0, y, l, 1, T.ROCK); rect(W - r, y, r, 1, T.ROCK); }
-    rect(37, H - 6, 5, 6, T.SAND);                                              // the road out, south (closed)
-    rect(47, H - 4, 4, 1, T.SAND);                                              // room to stand at the sheikh's tomb door
+    // The escarpment folds inward at the outer edge of the wadi. Leave a
+    // continuous footpath on the camp side, including behind the shrine.
+    for(let y=9;y<64;y++) {
+        const bite=Math.round(4*Math.exp(-((y-18)**2)/38)+7*Math.exp(-((y-41)**2)/31)+6*Math.exp(-((y-62)**2)/21));
+        rect(W-4-bite,y,bite+4,1,T.ROCK);
+    }
+    for(let x=4;x<88;x++){
+        const bite=Math.round(6*Math.exp(-((x-11)**2)/51)+4*Math.exp(-((x-34)**2)/12)+6*Math.exp(-((x-70)**2)/41));
+        rect(x,H-4-bite,1,bite+4,T.ROCK);
+    }
 
     // ---- yards: packed earth in front of the buildings, where camp life happens ----
     rect(3, 25, 20, 8, T.YARD);                                                 // the workers' yard: fire, tables, darts
     rect(30, 27, 15, 5, T.YARD);                                                // the director's camp, in front of the tents
-    rect(56, 43, 9, 3, T.YARD); rect(42, 50, 7, 2, T.YARD);                    // the guard post, the booth
+    rect(67, 49, 9, 2, T.YARD); rect(42, 49, 14, 2, T.YARD);
+    rect(29, 49, 9, 5, T.YARD); rect(63, 23, 7, 4, T.YARD);                    // the guard post, the booth
 
-    // ---- roads: straight runs, the way a town's are laid ----
-    path([[39, H - 1], [39, 18]], 1, T.PATH);                                   // the main road: the way in → director's camp → the dig gate
-    path([[39, 9], [39, 18]], 1, T.PATH);                                       // inside the dig zone, up to the shaft
-    path([[13, 34], [39, 34]], 1, T.PATH);                                      // west to the workers' camp
-    path([[39, 37], [64, 37]], 1, T.PATH); path([[64, 29], [64, 37]], 1, T.PATH);   // east, then up to trench A
-    path([[39, 46], [55, 46]], 1, T.PATH);                                      // to the guard post
-    path([[13, 19], [13, 34]], 0, T.PATH); path([[9, 19], [13, 19]], 0, T.PATH);    // a footpath to the oasis
-    path([[39, 51], [46, 51]], 0, T.PATH);                                      // to the sheikh's tomb
-    path([[13, 34], [13, 47]], 0, T.PATH); path([[13, 47], [21, 47]], 0, T.PATH);   // south-west: the rail halt, the cemetery
-
+    rect(37, H - 6, 5, 6, T.SAND);                                              // the road out, south (closed)
+    // Shared by collision-free transit, the walking map and the ground painter.
+    // Each spine is centred on its two-tile road or single-tile footpath.
+    const routes = [
+        [40,9,40,H+1], [13.5,35,40,35], [40,38,73,38], [73,24,73,38],
+        [40,52,73,52], [65,38,65,52], [69,24,73,24],
+        [12.5,19.5,12.5,26.5,14], [13.5,26.5,13.5,47.5,14], [9.5,19.5,12.5,19.5,14],
+        [13.5,47.5,40,47.5,14], [40,62,49,62,13], [49,52,49,62],
+        [32.5,52.5,40,52.5,14], [19.5,47.5,19.5,59,14],
+        [73,38.5,81.5,38.5,14], [73.5,12.5,73.5,24,14], [73.5,12.5,77.5,12.5,14],
+        [40,26.5,48,26.5,14],
+        [33.5,28,40,28,13], [13.5,26.5,20,26.5,13], [8,26.5,13.5,26.5,13],
+        [20.5,15.5,40,15.5,12], [40,10.5,50.5,10.5,13], [60.5,31.5,60.5,38,15],
+        [49,31.5,60.5,31.5,15], [60.5,31.5,65,31.5,15],
+        [65,29,65,31.5,15], [69,50,73,50,13]
+    ];
+    for(const [x,y,u,v,n] of routes){
+        const offset=n ? .5 : 1;
+        path([[Math.floor(x-offset),Math.floor(y-offset)],[Math.floor(u-offset),Math.floor(v-offset)]],n?0:1,T.PATH);
+    }
+    // Walking lines connect the ends of the roads to doorsteps. Keep
+    // footprints out of the motor pool, dispatch yard and the dig fence.
+    const walks = [
+        [[33.5,28],[31.3,28.5],[29,29.6],[25,29.3],[21,28.8],[19,28.6]],
+        [[20,26.5],[20.2,25.4],[22.3,25.4],[22.5,23.8],[26,23.6]],
+        [[20.5,15.5],[20.3,14.1],[20.3,13.2]],
+        [[50.5,10.5],[51.3,12.3],[51.7,13.9],[54.5,13.9]],
+        [[13.5,47.5],[11.6,48.2],[10.7,49.3],[10.2,50.4]],
+        [[19.5,59],[21.2,59.6],[24.5,59.7],[27.2,60.1]],
+        [[34,47.5],[32,47.9],[30.8,48.4],[30,48.9]],
+        [[29.1,51.6],[27.4,52.7],[24,53.3],[19.5,54]],
+        [[49,62],[51.2,61.9],[52.6,61.6],[54.9,61.6],[55.5,61.1]],
+        [[77.5,12.5],[79.3,12.1],[80.6,11.7],[82.8,11.6]],
+        [[81.5,38.5],[81,37.3],[81.3,36.4]],
+        [[73,30.6],[75.5,31.1],[77,32.0],[76.6,34.7],[77.2,37.1],[79,38.5]],
+        [[73,52],[75.3,52.9],[76.6,54.4],[76.9,55.8]],
+        [[65,52],[64.2,53.5],[64.3,55.8],[65,56.4]],
+        [[60.5,31.5],[59.6,28.7],[59.9,26],[62.5,24],[65,23.2],[69,24]],
+        [[19.5,47.5],[17.3,46.8],[17.4,46.0]]
+    ];
     // ---- the oasis ----
     rect(5, 13, 6, 4, T.WATER); rect(6, 12, 4, 1, T.WATER); rect(6, 17, 4, 1, T.WATER); rect(4, 14, 1, 2, T.WATER); rect(11, 14, 1, 2, T.WATER);
     // ---- trench A: open, walk down into it (planks across) ----
-    rect(66, 16, 4, 12, T.DIG);
+    rect(75, 16, 4, 12, T.DIG);
     // ---- bedrock showing through: the fossil pavement, the old quarry floor ----
     rect(51, 39, 5, 3, T.STONE); rect(52, 38, 3, 1, T.STONE);
     rect(24, 8, 4, 2, T.STONE);
     // ---- the wadi: a dry gravel bed down the south-east ----
-    path([[74, 40], [70, 43], [68, 48], [70, 53]], 1, T.GRAVEL);
+    path([[89, 45], [82, 49], [79, 54], [81, 58], [78, 64]], 1, T.GRAVEL);
     // ---- the supply line: rails in from the west to a halt ----
     for (let x = 3; x < 30; x++) set(x, 44, T.RAIL);
     for (let y = 40; y < 45; y++) set(29, y, T.RAIL);
@@ -67,72 +106,73 @@ function campLayout() {
     // ---- things, by the story's ids: [id, tile x, tile y, tiles wide, tiles deep] ----
     const things = [
         // --- the director's camp: two tents facing a yard, the finds table in the middle of it ---
-        ['tent_bldg', 30, 24, 7, 3], ['c1m_hanatent', 42, 22, 4, 4], ['d_gearstor', 42, 27, 5, 2], ['d_tarp', 47, 28, 3, 1],
-        ['d_equiptbl', 33, 29, 4, 1], ['c1a_finds', 34, 29, 2, 1], ['c1a_hana', 35, 31, 1, 1], ['ow_detector', 36, 30, 1, 1], ['satphone', 46, 25, 1, 1],
-        ['c1m_mess', 22, 19, 6, 3], ['c1m_kitchen', 27, 25, 2, 2], ['d_lantern1', 29, 27, 1, 1], ['d_lantern2', 31, 31, 1, 1],
+        ['tent_bldg', 30, 24, 7, 3], ['c1m_hanatent', 45, 21, 4, 4], ['d_gearstor', 48, 29, 5, 2], ['d_tarp', 53, 30, 3, 1],
+        ['d_equiptbl', 33, 29, 4, 1], ['c1a_finds', 34, 29, 2, 1], ['c1a_hana', 35, 31, 1, 1], ['ow_detector', 36, 30, 1, 1], ['satphone', 50, 23, 1, 1],
+        ['c1m_mess', 23, 20, 6, 3], ['c1m_kitchen', 26, 26, 2, 2], ['d_lantern1', 29, 27, 1, 1], ['d_lantern2', 31, 31, 1, 1],
         ['c1a_lena', 33, 27, 1, 1], ['c1a_lenaman1', 29, 26, 1, 1], ['c1a_lenaman2', 38, 26, 1, 1],
         // --- the workers' camp: bunkhouse and office on the north of their yard ---
-        ['dorm_bldg', 4, 22, 8, 3], ['foreman_bldg', 15, 22, 7, 3], ['water_barrels', 23, 23, 2, 2], ['d_antenna', 14, 23, 1, 1], ['d_dustbin', 23, 26, 1, 1],
-        ['camp_darts', 5, 25, 1, 1], ['camp_radio', 11, 26, 1, 1], ['d_lantern3', 8, 25, 1, 1], ['d_lantern4', 19, 25, 1, 1],
+        ['dorm_bldg', 4, 22, 8, 3], ['foreman_bldg', 15, 22, 7, 3], ['water_barrels', 23, 25, 2, 2], ['d_antenna', 14, 21, 1, 1], ['d_dustbin', 20, 31, 1, 1],
+        ['camp_darts', 5, 25, 1, 1], ['camp_radio', 11, 26, 1, 1], ['d_lantern3', 8, 25, 1, 1], ['d_lantern4', 17, 25, 1, 1],
         ['d_cooking', 4, 28, 5, 1], ['c1c_veg1', 3, 30, 2, 1], ['c1c_veg2', 7, 30, 2, 1], ['fl_cooking', 5, 28, 2, 1],
-        ['rest_brazier', 16, 30, 1, 1], ['ow_tea', 14, 31, 1, 1], ['camp_dog', 18, 31, 1, 1], ['tariq_talk', 18, 29, 1, 1], ['c1a_saber', 13, 30, 1, 1],
-        ['d_crates1', 20, 27, 2, 2], ['fl_crates', 20, 27, 2, 2],
+        ['rest_brazier', 16, 30, 1, 1], ['ow_tea', 14, 31, 1, 1], ['camp_dog', 18, 31, 1, 1], ['tariq_talk', 18, 29, 1, 1], ['c1a_saber', 12, 30, 1, 1],
+        ['d_crates1', 21, 26, 2, 2], ['fl_crates', 21, 26, 2, 2],
         // --- the dig zone, under the escarpment, behind its fence ---
         ['fl_digshed', 17, 10, 6, 3], ['fl_toolshed', 52, 10, 5, 3], ['c1m_toolrack', 24, 14, 3, 1], ['d_toolbox1', 27, 15, 1, 1], ['fl_spoil', 45, 12, 3, 2], ['ow_spoil', 49, 14, 3, 2],
         ['d_spoil2', 29, 11, 2, 1], ['d_spoil3', 51, 17, 2, 1], ['ow_sieve', 43, 15, 1, 1], ['dig_gate', 37, 18, 5, 1], ['fl_stake_sam', 35, 16, 1, 1],
         ['puzzle_glyph', 33, 6, 1, 1], ['tunnel_mouth', 39, 6, 2, 1], ['c1a_mason', 26, 9, 1, 1], ['c1p_ramp', 44, 8, 6, 1], ['perimeter', 51, 9, 1, 1],
         ['d_stake1', 30, 14, 1, 1], ['d_stake2', 33, 12, 1, 1], ['d_stake3', 42, 12, 1, 1], ['d_worklamp1', 22, 13, 1, 1], ['d_worklamp2', 50, 12, 1, 1], ['d_bould1', 20, 16, 1, 1],
         // --- trench A, Lindqvist's trailer on its west side ---
-        ['trench', 66, 16, 4, 12], ['fl_trailer', 58, 18, 5, 3], ['c1a_lindqvist', 61, 22, 1, 1], ['generator', 58, 24, 2, 1], ['fl_fuel_drums', 60, 26, 2, 1], ['sams_gear', 55, 22, 1, 1],
-        ['c1m_trenchkit', 71, 18, 2, 2], ['fl_scaffold', 71, 23, 2, 2], ['d_sandbag1', 65, 14, 2, 1], ['d_sandbag2', 69, 14, 2, 1], ['d_sandbag3', 71, 27, 2, 1],
-        ['d_rope_coil', 72, 21, 1, 1], ['d_bucket', 64, 24, 1, 1], ['d_worklamp3', 65, 15, 1, 1], ['d_worklamp4', 70, 26, 1, 1],
+        ['trench', 75, 16, 4, 12], ['fl_trailer', 64, 19, 5, 3], ['c1a_lindqvist', 67, 23, 1, 1], ['generator', 64, 27, 2, 1], ['fl_fuel_drums', 67, 29, 2, 1], ['sams_gear', 61, 23, 1, 1],
+        ['c1m_trenchkit', 82, 18, 2, 2], ['fl_scaffold', 81, 23, 2, 2], ['d_sandbag1', 74, 14, 2, 1], ['d_sandbag2', 78, 14, 2, 1], ['d_sandbag3', 81, 28, 2, 1],
+        ['d_rope_coil', 83, 21, 1, 1], ['d_bucket', 71, 25, 1, 1], ['d_worklamp3', 74, 15, 1, 1], ['d_worklamp4', 79, 26, 1, 1],
         // --- the guard post on the road in: the old Ministry post, the booth, Farouk ---
-        ['fl_ministry_post', 57, 40, 7, 3], ['c1c_milcrates', 56, 43, 2, 1], ['d_min1', 66, 42, 4, 2], ['d_min2', 66, 45, 3, 2],
-        ['fl_guard_booth', 45, 48, 3, 2], ['c1a_farouk', 44, 50, 1, 1], ['c1m_farouk_radio', 43, 50, 1, 1], ['inspector', 49, 48, 3, 2], ['d_truck2', 56, 50, 5, 2],
+        ['fl_ministry_post', 68, 46, 7, 3], ['c1c_milcrates', 67, 49, 2, 1], ['d_min1', 77, 48, 4, 2], ['d_min2', 77, 51, 3, 2],
+        ['fl_guard_booth', 43, 47, 3, 2], ['c1a_farouk', 42, 49, 1, 1], ['c1m_farouk_radio', 41, 49, 1, 1], ['inspector', 51, 48, 3, 2], ['d_truck2', 65, 54, 5, 2],
         // --- the supply line ---
-        ['carts', 8, 43, 5, 1], ['c1a_hamid', 17, 45, 1, 1], ['d_truck1', 31, 41, 5, 2],
+        ['carts', 8, 43, 5, 1], ['c1a_hamid', 17, 45, 1, 1], ['d_truck1', 30, 41, 5, 2],
         // --- further out ---
-        ['ow_oasis', 5, 12, 7, 6], ['ow_well', 13, 16, 2, 2], ['d_driftwood', 9, 20, 2, 1],
+        ['ow_oasis', 5, 12, 7, 6], ['ow_well', 13, 16, 2, 2], ['d_driftwood', 8, 19, 2, 1],
         ['ow_ruins', 20, 39, 6, 3], ['ow_ruin_note', 22, 43, 1, 1], ['fl_ruins', 19, 42, 1, 1], ['d_ruin1', 19, 38, 3, 1], ['d_ruin2', 26, 38, 1, 3], ['d_ruin3', 19, 43, 1, 1], ['d_ruin4', 25, 42, 2, 1], ['d_claypot', 18, 41, 1, 1], ['d_claypot2', 23, 37, 1, 1],
-        ['c1p_cemetery', 22, 49, 7, 3], ['c1p_falsedoor', 25, 48, 1, 1], ['c1p_looterpit', 30, 52, 1, 1],
-        ['c1p_maqam', 47, 51, 3, 3], ['c1p_oldwoman', 46, 54, 1, 1], ['ow_shelter', 67, 34, 5, 2], ['c1p_tower', 70, 9, 2, 2], ['ow_lookout', 66, 11, 1, 1], ['d_bould2', 59, 12, 2, 1],
-        ['ow_wreck', 8, 50, 3, 2], ['ow_bones', 62, 51, 2, 1], ['c1p_pavement', 51, 39, 5, 3], ['c1a_horses', 30, 45, 3, 1], ['c1a_sayed', 33, 47, 1, 1],
-        ['fl_gate_post', 36, 52, 1, 1], ['fl_sand_east', 72, 30, 1, 1], ['fl_stars', 34, 38, 1, 1], ['fl_boulder', 58, 33, 2, 1], ['fl_cactus', 29, 20, 1, 1], ['fl_palm', 27, 31, 1, 1],
-        ['d_cact1', 27, 38, 1, 1], ['d_cact2', 45, 42, 1, 1], ['d_cact3', 61, 30, 1, 1], ['d_cact4', 8, 39, 1, 1], ['d_cact5', 33, 50, 1, 1], ['d_cact6', 72, 47, 1, 1], ['d_cact7', 54, 27, 1, 1], ['d_cact8', 21, 18, 1, 1], ['d_cact9', 14, 51, 1, 1],
-        ['d_rockpile1', 6, 40, 1, 1], ['d_rockpile2', 65, 52, 1, 1], ['d_rockpile3', 31, 51, 2, 1],
-        ['ow_roadblock0', 37, 55, 2, 1], ['ow_roadblock1', 40, 55, 2, 1],
-        ['d_palm1', 48, 22, 1, 1], ['d_palm2', 48, 30, 1, 1],
+        ['c1p_cemetery', 21, 56, 7, 3], ['c1p_falsedoor', 24, 55, 1, 1], ['c1p_looterpit', 29, 60, 1, 1],
+        ['c1p_maqam', 51, 58, 3, 3], ['c1p_oldwoman', 51, 62, 1, 1], ['ow_shelter', 79, 34, 5, 2], ['c1p_tower', 82, 9, 2, 2], ['ow_lookout', 78, 11, 1, 1], ['d_bould2', 59, 12, 2, 1],
+        ['ow_wreck', 8, 50, 3, 2], ['ow_bones', 72, 58, 2, 1], ['c1p_pavement', 51, 39, 5, 3], ['c1a_horses', 30, 49, 3, 1], ['c1a_sayed', 33, 51, 1, 1],
+        ['fl_gate_post', 36, 62, 1, 1], ['fl_sand_east', 85, 30, 1, 1], ['fl_stars', 34, 38, 1, 1], ['fl_boulder', 58, 33, 2, 1], ['fl_cactus', 29, 20, 1, 1], ['fl_palm', 27, 31, 1, 1],
+        ['d_cact1', 27, 38, 1, 1], ['d_cact2', 49, 44, 1, 1], ['d_cact3', 58, 28, 1, 1], ['d_cact4', 8, 39, 1, 1], ['d_cact5', 29, 54, 1, 1], ['d_cact6', 84, 53, 1, 1], ['d_cact7', 56, 25, 1, 1], ['d_cact8', 21, 18, 1, 1], ['d_cact9', 14, 51, 1, 1],
+        ['d_rockpile1', 6, 40, 1, 1], ['d_rockpile2', 75, 60, 1, 1], ['d_rockpile3', 29, 58, 2, 1],
+        ['ow_roadblock0', 37, 66, 2, 1], ['ow_roadblock1', 40, 66, 2, 1],
+        ['d_palm1', 52, 21, 1, 1], ['d_palm2', 55, 33, 1, 1],
         // --- water and food (every map has a well; jars where people work; dates) ---
-        ['c1w_well2', 67, 31, 2, 2], ['c1w_zeer_dig', 41, 15, 1, 1], ['c1w_zeer_trench', 63, 21, 1, 1], ['c1w_zeer_post', 42, 48, 1, 1], ['c1w_sabil', 50, 52, 1, 1],
+        ['c1w_well2', 77, 32, 2, 2], ['c1w_zeer_dig', 41, 15, 1, 1], ['c1w_zeer_trench', 70, 21, 1, 1], ['c1w_zeer_post', 47, 48, 1, 1], ['c1w_sabil', 55, 60, 1, 1],
         ['c1f_datepalm', 12, 18, 1, 1], ['c1f_datepalm2', 28, 41, 1, 1],
     ];
     // the small finds scattered about (sherds, fossils, things half buried)
-    const scatter = { ow_sherd: [[28, 12], [48, 18], [63, 32], [11, 40], [34, 52], [55, 14], [21, 20], [72, 44]], c1p_fossil: [[52, 39], [54, 40], [53, 41], [55, 39], [51, 41]],
-        ow_cache: [[31, 9], [47, 11], [10, 47], [26, 53], [61, 49], [72, 13], [16, 20], [53, 31], [6, 47], [44, 43], [72, 38], [36, 36], [25, 10], [57, 29], [9, 37], [29, 43]] };
+    const scatter = { ow_sherd: [[28, 12], [48, 18], [84, 32], [11, 40], [35, 58], [55, 14], [21, 20], [82, 47]], c1p_fossil: [[52, 39], [54, 40], [53, 41], [55, 40], [51, 41]],
+        ow_cache: [[31, 9], [47, 11], [10, 47], [26, 53], [61, 56], [84, 14], [16, 20], [53, 31], [6, 47], [44, 43], [85, 41], [36, 36], [25, 10], [57, 29], [9, 37], [29, 43]] };
     // trees: the palms of the oasis and along the roads
     const trees = [[3, 11], [12, 12], [3, 17], [7, 10], [9, 20], [4, 20], [15, 14], [2, 24],
         [5, 11], [10, 11], [4, 12], [11, 17], [6, 18], [13, 13],                                                          // more palms round the oasis
         [15, 8], [16, 9], [15, 10], [16, 12], [15, 16], [16, 17], [14, 7], [16, 11], [15, 12], [16, 13], [16, 15],        // a grove from the cliff to the fence: no way round into the dig zone
-        [26, 34], [29, 16], [36, 40], [44, 40], [10, 46], [61, 35], [73, 40], [63, 53], [30, 37], [18, 53], [23, 30], [49, 26]];
+        [25, 36], [29, 17], [36, 40], [44, 40], [10, 46], [62, 35], [81, 40], [63, 57], [30, 37], [18, 53], [24, 32], [55, 27], [61, 45], [59, 58], [36, 49], [11, 53], [75, 35], [86, 46], [57, 59], [42, 56], [68, 42], [83, 32]];
     // lamps along the roads, on the kerbs
     // lamps: exactly eight tiles apart, always on the same side: the west kerb of the main road,
     // the north kerb of the roads off it (placed where they're listed: nothing nudges them)
     const lamps = [[38, 21], [38, 29], [38, 37], [38, 45], [38, 53],           // the main road
         [30, 33], [22, 33], [14, 33],                                          // west to the workers' camp
         [47, 36], [55, 36], [63, 36],                                          // east, past the fossil pavement, to the trench path
-        [47, 45],                                                              // to the guard post
-        [12, 42], [20, 46]];                                                   // the footpath south to the rail halt, and on to the cemetery
+        [47, 50],                                                              // to the guard post
+        [12, 42], [20, 46], [38,59], [47,60], [71,36], [71,44], [71,50], [55,50], [63,50], [71,28]];                                                   // the footpath south to the rail halt, and on to the cemetery
     // the fence round the dig zone: [x0, x1, y], the gate between the runs
     const fences = [[15, 36, 18], [42, 63, 18]];
     // and north from its east end to the cliff, so the trailer and trench A are outside and there's no way round by the trench
     const fencesV = [[63, 7, 18]];
     // planks across the trench: [x0, x1, y]
-    const planks = [[66, 69, 19], [66, 69, 23], [66, 69, 26]];
+    const planks = [[75, 78, 19], [75, 78, 23], [75, 78, 26]];
     const places = [
         ['hub', "THE DIRECTOR'S CAMP", 37, 27, 8], ['worker', "THE WORKERS' CAMP", 12, 27, 9], ['dig', 'THE DIG ZONE', 38, 12, 11], ['oasis', 'THE OASIS', 8, 15, 6],
-        ['trench', 'TRENCH A', 66, 22, 6], ['ministry', 'THE GUARD POST', 52, 45, 7], ['rail', 'THE SUPPLY LINE', 12, 44, 6], ['sheikh', "THE SHEIKH'S TOMB", 48, 53, 4],
-        ['cemetery', "THE WORKERS' CEMETERY", 25, 50, 5], ['ruins', 'THE OLD VILLAGE', 22, 40, 4], ['shelter', 'BEDOUIN SHELTER', 69, 35, 5], ['tower', 'THE WATCHTOWER', 70, 10, 4],
+        ['trench', 'TRENCH A', 75, 22, 7], ['ministry', 'THE MINISTRY POST', 71, 49, 5], ['rail', 'THE SUPPLY LINE', 12, 44, 6], ['sheikh', "THE SHEIKH'S TOMB", 52, 61, 5],
+        ['cemetery', "THE WORKERS' CEMETERY", 24, 57, 6], ['ruins', 'THE OLD VILLAGE', 22, 40, 4], ['shelter', 'BEDOUIN SHELTER', 81, 36, 6], ['tower', 'THE WATCHTOWER', 82, 10, 5],
         ['fossils', 'THE FOSSIL PAVEMENT', 53, 40, 3], ['wreck', 'THE WRECK', 9, 51, 4],
+        ['market', 'THE CARAVAN YARD', 34, 51, 5], ['wadi', 'THE DRY WADI', 79, 56, 5], ['south', 'SOUTH CHECKPOINT', 44, 50, 4],
     ];
     // the doors: [building id, fraction along its front, the room, (its name), (how far down the footprint it is, if not the front)]
     const doors = [['tent_bldg', 0.5, 'INT_TENT'], ['dorm_bldg', 0.55, 'INT_DORM'], ['foreman_bldg', 0.6, 'INT_FOREMAN'],
@@ -140,7 +180,7 @@ function campLayout() {
         ['fl_digshed', 0.5, 'INT_DIGSHED', 'Dig Shed'], ['c1m_mess', 0.5, 'INT_MESS', 'Mess Tent'], ['c1m_hanatent', 0.5, 'INT_HANA', "Hana's Tent", 88], ['c1p_maqam', 0.5, 'INT_MAQAM', "Sheikh's Tomb"]];
     // solid ground nobody can see: behind the grove between the cliff and the fence's west end
     const blocks = [[15, 7, 1, 12]];
-    return { W, H, tile, get, things, scatter, trees, lamps, fences, fencesV, planks, places, doors, blocks, spawn: [39, 42] };
+    return { W, H, tile, get, things, routes, walks, scatter, trees, lamps, fences, fencesV, planks, places, doors, blocks, spawn: [39, 42] };
 }
 
 // ============================================================

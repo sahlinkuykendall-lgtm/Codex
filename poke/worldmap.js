@@ -37,10 +37,15 @@ const WorldMap = {
         if (B.id === 'archaeologist') return [['1 · 14', 'GIZA', B.lon, B.lat, B.teaser, true], ...REGIONS];
         return [['1', B.place.split('  ·  ')[0].toUpperCase(), B.lon, B.lat, B.teaser, true], ['14', 'GIZA', 31.13, 29.98, 'The plateau, the Osiris Shaft beneath it, and the last House. Every road ends here.'], ...REGIONS];
     },
-    show(level) { this.open = true; this.level = level || 0; this.t = 0; this.zoom = this.level; this.sel = 0; Sfx.ok(); },
+    show(level) { this.shuttleView = false; this.open = true; this.level = level || 0; this.t = 0; this.zoom = this.level; this.sel = 0; Sfx.ok(); },
     update(dt, I) {
         this.t += dt;
         this.zoom += ((this.level) - this.zoom) * Math.min(1, dt * 7);
+        if (area().giza && !this.level) {
+            if (I.ok) { this.shuttleView = !this.shuttleView; Sfx.move(); return; }
+            if ((I.back || I.menu) && this.shuttleView) { this.shuttleView = false; Sfx.back(); return; }
+            if (I.map) this.shuttleView = false;
+        }
         if (I.map) { if (this.level === 0) { this.level = 1; Sfx.move(); } else { this.open = false; Sfx.back(); } return; }
         if (I.back || I.menu) { if (this.level === 1) { this.level = 0; Sfx.back(); } else { this.open = false; Sfx.back(); } return; }
         if (this.level === 1) {

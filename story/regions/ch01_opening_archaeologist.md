@@ -1,13 +1,13 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.65.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.66.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
 | Act | I (prologue) |
 | Background | Archaeologist only (no other background can visit this area) |
 | Biome | The desert plateau and dig camp on the western edge of the Giza necropolis, with the pyramids on the skyline |
-| Size | Large (the existing built Chapter 1 map) |
+| Size | 94 × 70 tiles on the surface |
 | Main / side hours | 1–1.5 / 1.5–2 |
 | Time | **One night.** The story clock runs from 20:30 to 04:40 (an in-game minute every 2 real seconds while you play). Resting at the fire or the camp bed skips an hour, or straight to midnight |
 | Revisit | No (it's the opening). Giza returns in Ch14. After the chapter ends you can keep exploring the camp |
@@ -30,7 +30,7 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 | **Rais Abdallah** | The workers' fire (west) | The foreman, from Quft. The heart of the camp |
 | **Dr. Peter Lindqvist** | The site trailer (east, by Trench A) | The deputy. Kind, frightened, lying badly. Took Vasse money |
 | **Hana Mostafa** | Her conservation table by the director's tent | The conservator, Miriam's student |
-| **Uncle Farouk** | The guard booth (the old Ministry post, east) | The night guard (*ghafir*) |
+| **Uncle Farouk** | The booth at the south checkpoint | The night guard (*ghafir*) |
 | **Saber** | The tea kettle at the workers' fire | The tea boy. Knows everything |
 | **Uncle Hamid** | The supply line (south) | The rail foreman |
 | **Gamal** | The dormitory | A night-shift worker |
@@ -50,7 +50,12 @@ Abdallah shields the lantern with his hand. The first moving light and a short n
 | Warda, Aziz or Maher | The mess before 01:30 | One visitor or an empty seat, drawn once per game. A save preserves the visitor. |
 | Noura and Badri | By the horses | The merchant bargains over felt overshoes and a field lens. She buys reproductions. The worker rolls dice for small stakes or for practice. |
 
-Four patrols, fixed lamps, a van and the office and trailer windows cover different parts of the camp. A pebble diverts one listener. Wind shortens sight lines. Seven seconds of radio attention can close a private opportunity. A van that leaves does not come back. The payroll ledger, tent, trench, find store and main exits keep their ordinary story conditions.
+At the gate the first lead points up the main road and left to Miriam’s tent. Check the desk or follow another lead. The objective changes with the evidence and decisions already recorded. The player can recall guidance with T, open the map with M and switch to the shuttle view with Space. Only ordinary leads belong on the main trail.
+
+The dorm, mess and workers’ fire sit west of the main road. The dig gate controls the fenced northern yard. The east road serves the trailer and Trench A. The watchtower has a public approach. Six shuttle stops connect the workers’ camp, main gate, Trench A, Ministry Post, south checkpoint and tomb road. The caravan yard has access to the rail halt.
+
+Three guards watch the motor pool, dispatch yard and film store. A fixed camera covers the receiver. Keep their attention inside the marked staff areas. A pebble can turn a guard. Ordinary footsteps and public lights are safe. Reading private files in the site office and trailer is a deliberate choice. Only Lena’s midnight search turns the yard around Miriam’s tent into a watched space. Keep the roads clear even then. The payroll ledger, tent, trench, find store and main exits keep their story conditions.
+
 
 A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell parts of the same story. The fifth fare may have been for the book. A recorded voice can put Miriam in two places. Leave that question open. The crew can corroborate the new records at departure. A recording and the workshop original strengthen the account together. All four departure routes retain both of their previous decisions.
 
@@ -95,9 +100,11 @@ A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell par
 | The Director's Camp | Miriam's tent, Hana's table, the date palm, Bosta's home by the fire |
 | The Workers' Camp | The Rais at the fire (**the brazier's fire and its sound**), the dorm, the site office, the kettle, the cooking table, darts, water barrels |
 | The Dig Zone | The dig shed, the find store, the survey shaft, Petamun's old seal |
-| Trench A | Lindqvist's trailer, the trench, the scaffold |
-| The Old Ministry Post | Uncle Farouk, the guard booth, the generator |
-| Camp Gate | The gate, Hagg Sayed and his horses, the loading bay. **The supply line's turning loop**: the train comes in loco-first, rounds the loop and leaves loco-first |
+| Trench A | Lindqvist's trailer, the trench, the scaffold, Mounir’s generator and lamp workshop |
+| The Old Ministry Post | Ministry building and restricted motor pool in the east |
+| South checkpoint | Farouk’s booth at the junction and the south shuttle stop |
+| Camp Gate | Taxi arrival, Giza sign, main shuttle stop and road to the director’s tent |
+| The Caravan Yard | Hagg Sayed and his horses, traders and the nearby supply line |
 | The Oasis | Pool, well (drink), canteen |
 | The Old Village | Mud-brick ruins, the fallen lintel |
 | The Spoil Field | The sieve (Trench B's key) |
@@ -110,7 +117,7 @@ A carbon, a worksheet, a fuel docket, a voice on the radio and a ticket tell par
 | **The Sheikh's Tomb** | A whitewashed village saint's shrine. At night, the old woman with the lamp |
 | **The Watchtower** | An old antiquities-police tower. Climb it (Climbing XP) and every place goes on your map. With the field glasses, you see a car waiting by the Osiris Shaft |
 | **The Builders' Ramp** | A construction ramp with sledge ruts, and the history of the ramp debate (Hatnub, 2018) |
-| **The Fossil Pavement** | Five nummulites |
+| **The Fossil Pavement** | Chip the limestone around five nummulites, then brush each shell clean. No countdown. |
 | **The Mess Tent** (V4.1.2) | An army marquee north of the director's camp: trestle table, benches, tea urn |
 | **Hana's Tent** (V4.1.2) | A round canvas tent with an awning |
 | **Miriam's Camp Kitchen** (V4.1.2) | Stove, gas bottle, cooler and mugs on a kilim beside her tent |

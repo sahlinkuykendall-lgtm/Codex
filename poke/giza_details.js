@@ -282,6 +282,22 @@ const GizaDetails = (() => {
         }, null);
     }
 
+    // Painted boards on the verge, away from the bus lane. Colour echoes
+    // the canvas of the tents, survey stakes and Ministry vehicles.
+    function fingerpost(name,dir,face){
+        const font='bold 9px Verdana, Tahoma, sans-serif', n=Txt.width(name,font)+20;
+        return sprite(n+2,38,A=>{
+            const x=Math.floor(n/2);
+            A.ell(x,34,8,2,'#80513977').r(x-2,3,5,32,ink).r(x-1,4,3,30,'#986038')
+                .vl(x-1,5,28,'#ffc175').hl(x-1,33,3,'#492f34').r(x-3,29,7,3,ink).hl(x-2,29,5,gold);
+            const left=dir<0?7:2,right=dir<0?n-1:n-6;
+            A.r(left,4,right-left,14,face).hl(left,4,right-left,cream).hl(left,17,right-left,ink);
+            if(dir<0) A.poly([[1,11],[7,4],[8,17]],face).line(1,11,7,4,cream);
+            else A.poly([[n-7,4],[n,11],[n-7,17]],face).line(n-7,4,n,11,cream);
+            Txt.draw(A.g,name,dir<0?11:6,5,{col:'#fff6d0',font});
+            A.px(left+1,10,gold).px(right-2,10,gold);
+        });
+    }
     function dress(m) {
         if (m.ents.some(e => e.gizaDecor)) return;
         const shrubs = {}, lorry = truck();
@@ -305,8 +321,13 @@ const GizaDetails = (() => {
                 e.spr = shrubs[key] || (shrubs[key] = tuft(key, lush));
             }
         }
+        for (const [x,y,name,dir,col] of [
+            [1213,936,'TENTS',-1,'#87452d'], [1195,1070,'CREW',-1,'#22635c'],
+            [1356,1171,'TRENCH A',1,'#8d4227'], [1363,1722,'MINISTRY',1,'#28516b'],
+            [616,1504,'RAIL',-1,'#78513c']
+        ])add(m,x,y,fingerpost(name,dir,col),warm(0,-28,31));
         const kit = supplies();
-        for (const [x, y] of [[1181,1377],[997,459],[2076,694]]) {
+        for (const [x, y] of [[1019,1416],[997,459],[1977,924]]) {
             add(m, x, y, kit, warm(6, -25, 47), y - 31);
         }
         add(m, 528, 1015, { ...rug(), flat: true }, null, -1e9);

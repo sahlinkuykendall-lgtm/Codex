@@ -334,10 +334,10 @@ const GizaMarket=(()=>{
                 paint(g,fr);g.restore();
             };
         }
-        add('night_trader','Noura  /  Trade',1118,1478,82,62,cart,{
+        add('night_trader','Noura  /  Trade',1135,1600,82,62,cart,{
             skin:2,slim:true,head:'hijab',headCol:['#ffc470','#c34745','#742643'],topKind:'tunic',
             top:['#8fe8c9','#278c82','#295364'],legs:CLOTH.sand,shoe:wood});
-        add('night_wager','Badri  /  Dice',1194,1470,52,48,blanket,{
+        add('night_wager','Badri  /  Dice',1160,1690,52,48,blanket,{
             skin:3,robe:CLOTH.linen,head:'skullcap',headCol:CLOTH.red,face:'tache',shoe:wood});
         lens=m.ents.filter(e=>e.pickup || /^survey_|^wild_/.test(e.id||''));
     }

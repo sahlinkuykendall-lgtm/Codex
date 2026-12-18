@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.66 — 2026-12-17 — (branch `chatgbt-version`) The Giza plateau
+
+- Expanded Chapter 1-A from 78 × 58 to 94 × 70 tiles. The main road connects the entrance, Miriam’s camp and the dig gate. The rail halt serves the western caravan yard, Farouk watches the south junction and a public path leads up to the tower. New ground, trail, building, vehicle and interior art ties the districts together.
+- The free crew shuttle now follows the roads between six stops. Press M then Space to see its routes. Use Space at a teal sign to choose a destination, or on the move to get off early. The supply cart has its own short run.
+- The first lead is to check Miriam’s tent. The objective, compass, map and Tasks respond to the investigation, including alternate approaches and restored saves. Adjust the main goal in Settings. Invitations and hidden alternatives stay off the main trail.
+- Red stakes and signs mark staff areas. Guards watch dispatch, the motor pool and the film store. A camera watches the receiver. Ordinary footsteps and public lighting no longer trigger exposure. The midnight search has a temporary boundary around Miriam’s tent. Private searches in the office and trailer are optional.
+- Excavation has separate chisel and brush stages for all five fossils. Reworked the controls, animation and feedback for darts, tea, sieving, the seal and horse racing.
+- Added shuttle and fossil checks and updated the night checks. Verified the 30 directed shuttle trips, the Giza departure records and the earlier openings for the Inspector and Fixer. This build adds no playable chapters beyond the openings.
+
 ## POKE-STYLE P0.65 — 2026-12-17 — (branch `chatgbt-version`) The night shift
 
 - The Archaeologist’s Giza opening has four moving foot patrols, a passing van, four outdoor floodlights, three window sweeps and a watched passage under Trench A. Hold V for quiet steps. F tosses a pebble ahead. Solid objects stop light. The first meeting and the field journal explain these actions without giving away a route.

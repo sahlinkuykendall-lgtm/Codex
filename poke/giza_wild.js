@@ -5,8 +5,8 @@ const GizaWild = (() => {
     const ink='#302036', dusk='#76404a', rust='#af5430', fur='#eb9548',
         sand='#f6bb67', cream='#ffe7af', white='#fff4d6', gold='#ffc84b';
     const name='The third little shadow', photo='The three wadi foxes';
-    const trail=[[2099,1428],[2085,1475],[2094,1510],[2127,1529],[2134,1570],[2161,1608],[2185,1617]];
-    const mat=[2109,1588], den=[2162,1613];
+    const trail=[[2451,1620],[2437,1667],[2446,1702],[2479,1721],[2486,1762],[2513,1800],[2537,1809]];
+    const mat=[2461,1780], den=[2514,1805];
     let active, t=0, px, py, quiet=0, outside=0, ready=false, hide;
     const done=()=>sflag('wadi_record');
     const alert=()=>!!sflag('night_blackout');
@@ -76,17 +76,17 @@ const GizaWild = (() => {
 
     // Home positions and escape paths. The owl at the gate sits on the sign.
     const birds=[
-        [1384,1314,1,1],[717,1224,-1,1],[1072,736,-1,1],[2095,1551,1,1],
+        [1384,1314,1,1],[717,1224,-1,1],[1072,736,-1,1],[2447,1743,1,1],
         [260,486,1,0],[304,479,1,0],[224,500,-1,0],[1520,1144,-1,1],
-        [473,842,1,1],[2050,878,1,1],
+        [473,842,1,1],[2318,894,1,1],
     ].map(([x,y,dir,owl])=>({x,y,dir,owl,flight:0}));
     // beetles, scorpions and sand snakes. They retreat on footfall.
     const small=[
-        [1192,1335,0],[1305,1379,0],[1420,1432,1],[1318,1182,0],
+        [1106,1603,0],[1317,1851,0],[1409,1451,1],[1318,1182,0],
         [976,1017,0],[1064,1102,1],[1769,1186,2],[1690,1193,0],
         [1550,1048,1],[561,1099,0],[340,635,2],[720,1370,0],
         [879,1254,1],[1946,1101,0],[1804,1630,1],[1660,1675,0],
-        [2239,1578,2],[2295,1460,1],[1985,1398,0],[2072,926,1],
+        [2591,1770,2],[2647,1652,1],[2352,1546,0],[2544,968,1],
         [1110,676,0],[1392,492,1],[805,496,2],[549,565,1],
         [429,1583,2],[623,1480,0],[337,1067,0],[1222,1545,1],
     ].map(([x,y,k],i)=>({x,y,k,i,escape:0}));
@@ -262,7 +262,7 @@ const GizaWild = (() => {
             A.g.globalAlpha=1;
         }
         if(done()==='flags'){
-            for(const [u,v] of [[2202,1557],[2228,1653]]){
+            for(const [u,v] of [[2554,1749],[2580,1845]]){
                 const d=round(2*sin(time*4+v));
                 A.vl(u,v-24,25,ink).vl(u+1,v-24,25,sand)
                  .poly([[u+2,v-24],[u+17,v-22+d],[u+2,v-14]],'#c63837')
@@ -274,7 +274,7 @@ const GizaWild = (() => {
         const {x,y,flight,dir,owl}=b;
         const f=flight<3?flight:max(0,6-flight);
         const X=x+round(dir*80*f),Y=y-round(f*59+sin(f*2)*10);
-        if(owl && (x===2095||x===2050) && dist(Game.player,x,y+23)>19){
+        if(owl && (x===2447||x===2318) && dist(Game.player,x,y+23)>19){
             // Reclaimed survey stakes, with blue surveyor's twine.
             A.ell(x,y+22,7,2,'#3220335c').r(x-2,y,5,22,ink).r(x-1,y,2,21,'#af7d57')
              .hl(x-4,y,9,sand).r(x-2,y+5,5,3,'#298d96').hl(x-2,y+5,5,'#86e0d3');

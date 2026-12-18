@@ -11,7 +11,7 @@
 const Game = {
     VW: 480, VH: 270, scale: 3,
     state: 'boot',
-    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, motion: 0, time: 5, sv: 2 },
+    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, time: 5, sv: 2 },
     player: { x: 0, y: 0, dir: 0, frame: 0, anim: 0, name: '', gender: 'm', choices: null, bg: 'archaeologist', egyptian: false, sheet: null },
     maps: {}, map: null,
     journal: [], bag: {}, seen: {}, taken: {}, story: null,
@@ -52,6 +52,22 @@ const Game = {
         if (this.set.time === 4 && d.hour != null) this.hour = d.hour;
         for (const e of this.maps.ch1.ents) if (e.id && this.taken[e.id]) World.removeEnt(this.maps.ch1, e);
         this.enter(this.maps.ch1);
+        if (area().giza) {
+            // Previous versions may have saved out in the open where a
+            // building, parked truck or the relocated trench now stands.
+            const p = this.player, clear = (x,y) => !this.solidAt(x,y) &&
+                (sflag('gate_open') || y >= 600 || x < 480 || x > 2016);
+            if (!clear(p.x,p.y)) {
+                let landing = this.map.spawn;
+                find: for (let r=4; r<=256; r+=4) {
+                    for(let i=0; i<32; i++){
+                        const x=Math.round(p.x+Math.cos(i*Math.PI/16)*r), y=Math.round(p.y+Math.sin(i*Math.PI/16)*r);
+                        if(clear(x,y)){landing=[x,y];break find;}
+                    }
+                }
+                [p.x,p.y]=landing;
+            }
+        }
         this.state = 'play';
     },
     resetWorld() {
@@ -208,7 +224,7 @@ const Game = {
         if (gz && Detector.dig) { Detector.update(dt); return; }      // kneeling, digging
         if (gz && I.tool && Detector.toggle()) return;
         if (I.phone) { Phone.toggle(); return; }
-        if (I.track) Tracker.flash();                      // T: which way is the tracked task? (poke/tracker.js)
+        if (I.track) { if (gz) GizaObjective.flash(); else Tracker.flash(); }                      // T: which way is the tracked task? (poke/tracker.js)
         const x0 = this.player.x, y0 = this.player.y;
         this.movePlayer(dt);
         if (gz) {
@@ -313,7 +329,7 @@ const Game = {
         if (e.picture && !e.pictureShown) { e.pictureShown = true; return Picture.show(e.picture, () => { this.examine(e); e.pictureShown = false; }); }   // (a map on the wall: shown big first)
         if (sc) return startDialogue(sc);                   // a scripted conversation (poke/ch1_scenes.js)
         const [speaker, text] = e.say;
-        if (e.pickup === 'Fossil') return Dlg.open(speaker, text + '\n\n(It\'s still set in the limestone. Chip it out.)', () => { this.note(e.label || speaker, text, e.id); fossilDig(e); });   // (the fossil minigame, below)
+        if (e.pickup === 'Fossil') return Dlg.open(speaker, text + '\n\n(It\'s still set in the limestone. Free it with your field tools.)', () => { this.note(e.label || speaker, text, e.id); fossilDig(e); });   // (the fossil minigame, below)
         Dlg.open(speaker, text, () => {
             this.note(e.label || speaker, text, e.id);
             if (e.pickup) this.takePickup(e);
@@ -371,7 +387,7 @@ const Game = {
         if (Menu.open) Menu.draw(g);
         if (this.state === 'play' && !Mini.cur && !Menu.open) {
             if (area().giza && !Phone.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, 1 / 60);
-            else { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
+            else if (!area().giza) { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
         }
         if (WorldMap.open) WorldMap.draw(g);
         if (EndCard.open) EndCard.draw(g);
@@ -515,6 +531,7 @@ const Game = {
             const t = this.target;
             if (t && t.label) this.tag(g, t.label, (t.person || !t.w ? t.x : t.x + t.w / 2) - cx, (t.person ? t.y - 34 : t.spr ? t.y + t.spr.oy - 4 : t.y - 8) - cy);
             if (m.outdoor) for (const d of m.doors) {
+                if (giza && d.to === 'INT_TENT' && Search.on()) continue;
                 const x = d.x + d.w / 2;
                 if (Math.abs(p.x - x) >= 40 || p.y <= d.y || p.y >= d.y + d.h + 34) continue;
                 const roof = giza && d.b && d.b.spr ? d.b.y + d.b.spr.oy - 2 : d.y - 22;

@@ -67,17 +67,17 @@ const GizaHud = (() => {
         ['1001','1101','1111','1011','1001'], ['111','100','110','100','111'],
         ['111','100','111','001','111'], ['10001','10001','10101','10101','01010'],
     ];
-    function compass(g, A, t) {
+    function compass(g, A, t, main) {
         const x = Game.VW - 29, y = Game.VH - 30, p = Game.player;
         const dx = t && t.x - p.x, dy = t && t.y - p.y;
         const a = Math.atan2(dx, -dy), d = Math.hypot(dx, dy);
         const near = t && !t.exit && d < (t.sweep ? 3 : 1.5) * TILE;
-        if (t) {
+        if (t && Game.VW>212 && (!Detector.on || Game.VW>280)) {
             const head = ['N','NE','E','SE','S','SW','W','NW'][Math.round(4 * a / Math.PI + 8) % 8];
-            const label = t.exit ? 'Door' : near ? (t.sweep ? (Detector.on ? 'Sweep' : 'Q  Sweep') : 'Here') : head + '  ' + Math.round(d / TILE) + ' m';
+            const label = main ? 'T Guide' : t.exit ? 'Door' : near ? (t.sweep ? (Detector.on ? 'Sweep' : 'Q  Sweep') : 'Here') : head + '  ' + Math.round(d / TILE) + ' m';
             const len = Txt.width(label);
-            plate(A, x - 30 - len, y - 8, len + 21, 18);
-            Txt.draw(g, label, x - 24 - len, y - 5, {col: near ? turquoise : ivory});
+            plate(A, x - 38 - len, y - 8, len + 13, 18);
+            Txt.draw(g, label, x - 32 - len, y - 5, {col: near ? turquoise : ivory});
         }
         A.ell(x, y + 1, 22, 22, ink).ell(x, y, 21, 21, brass).ell(x, y - 1, 20, 20, gold);
         A.ell(x, y, 19, 19, ink).ell(x, y, 12, 12, '#52637a').ell(x, y, 11, 11, slate);
@@ -103,16 +103,18 @@ const GizaHud = (() => {
             A.ell(x, y, 2, 2, ink).px(x, y, ivory);
         }
 
-        if (Tracker.flashT > 0 && (Tracker.flashT > 0.8 || (Tracker.flashT * 4 | 0) % 2)) {
-            const [cx, cy] = Game.cam, r = 30 + Math.sin(Game.time * 8) * 2;
-            const arrow = (front, side) => [Math.round(p.x - cx + ux * (r + front) - uy * side), Math.round(p.y - cy - 20 + uy * (r + front) + ux * side)];
+        if (Tracker.flashT > 0 && (Game.set.motion || Tracker.flashT > 0.8 || (Tracker.flashT * 4 | 0) % 2)) {
+            const [px,py] = GizaLens.project(p.x-Game.cam[0],p.y-Game.cam[1]-20);
+            const r = Math.min(30, Math.max(10, py - (goalBox && px>goalBox.x-49 ? goalBox.y+goalBox.height+24 : 24))) + (Game.set.motion ? 0 : Math.sin(Game.time * 8) * 2);
+            const arrow = (front, side) => [Math.round(px + ux * (r + front) - uy * side), Math.round(py + uy * (r + front) + ux * side)];
             for (const i of [0, 2]) A.poly([arrow(20-i, 0), arrow(i, 11-i), arrow(5+i, 0), arrow(i, -11+i)], i ? gold : ink);
             A.poly([arrow(18,0), arrow(7,0), arrow(2,-9)], ivory);
         }
     }
 
     function hints(g, A, available) {
-        const keys = [['WASD / arrows','Move'],['Shift','Run'],['V','Sneak'],['Space','Look / talk'],['M','Map'],['Esc','Menu']];
+        if (available<80) return;
+        const keys = available<210 ? (available<129 ? [['M','Map'],['Space','Talk']] : [['WASD','Move'],['M','Map'],['Space','Talk / look']]) : [[available<288?'WASD':'WASD / arrows','Move'],['Shift','Run'],['V','Sneak'],['Space',available<258?'Look/talk':'Look / talk'],['M','Map'],['Esc','Menu']];
         const split = keys.reduce((sum,[k,l]) => sum + Txt.width(k) + Txt.width(l) + 22, 0) > available;
         const rows = [[]], widths = [0];
         for (const [k, l] of keys) {
@@ -135,12 +137,16 @@ const GizaHud = (() => {
             }
         });
     }
+    const tags=[];
+    let labels=[];
     function tag(g, label, cx, cy) {
         const A = pa(g), w = Txt.width(label) + 14;
         let y = Math.max(3, Math.round(cy) - 19);
         const left = y < 36 && cx > 128 && w + 132 < Game.VW ? 130 : 2;
         const x = Math.max(left, Math.min(Game.VW - w - 2, Math.round(cx - w / 2)));
         if (x < 128 && y < 36) y = 36;
+        if(goalBox && x+w>=goalBox.x && y<goalBox.y+goalBox.height+3) y=goalBox.y+goalBox.height+3;
+        tags.push({x,y,w});
         const pin = Math.min(x + w - 5, Math.max(x + 5, Math.round(cx)));
         plate(A, x, y, w, 17, gold);
         Txt.draw(g, label, x + 7, y + 3, {col: ivory});
@@ -359,26 +365,77 @@ const GizaHud = (() => {
         if (last<rows.length-1) A.poly([[x+width-13,bottom-6],[x+width-6,bottom-6],[x+width-10,bottom-3]], gold);
     }
 
+    // Keep the upper right for one actionable lead. A pin on the actual
+    // doorway / person uses the same projection as name tags and dialogue.
+    let goalBox = null;
+    function goalLayout(q,top) {
+        if(!q || Game.set.objective===2) return null;
+        const w=Game.VW, compact=Game.set.objective===1 || Game.VH<212 || Game.map.depths;
+        const stacked=w<299, width=Math.min(187,w-(stacked?14:139));
+        const y=top+(stacked?29:0), x=w-width-7;
+        const title=Txt.wrap(q.title,width-16);
+        const lines=compact && !q.facing && !(q.near && Game.VH>=212) ? [] : Txt.wrap(q.detail,width-16);
+        const height=22+12*(title.length+lines.length);
+        return {x,y,width,height,title,lines};
+    }
+    function pin(A,x,y,lit) {
+        for(let r=6;r>=0;r--) {
+            const n=6-r;
+            A.hl(x-n,y-r,2*n+1,ink).hl(x-n,y+r,2*n+1,ink);
+        }
+        const face=lit?turquoise:gold;
+        A.poly([[x,y-5],[x+5,y],[x,y+5],[x-5,y]],face)
+            .line(x-4,y,x,y-4,ivory).line(x+4,y,x,y+4,lit?'#269490':'#be7338');
+        diamond(A,x,y,ink);A.px(x,y,face);
+    }
+    function drawGoal(g,A,q,box) {
+        const {x,y,width,height,title,lines}=box;
+        const rim=q.facing ? turquoise : brass;
+        const [u,v]=GizaLens.project(q.nav.x-Game.cam[0],q.markY-Game.cam[1]);
+        const px=Math.round(u),py=Math.round(v+(Game.set.motion?0:1.5*Math.sin(Game.time*3)));
+        if(!q.facing && px>=8 && px<Game.VW-8 && py>10 && py<Game.VH-25 &&
+            !(px>=x-6 && py<y+height+6) && !(px<128 && py<40)) {
+            pin(A,px,py,q.near);
+            A.poly([[px-3,py+7],[px+4,py+7],[px,py+11]],ink).hl(px-1,py+8,3,q.near?turquoise:gold);
+        }
+        plate(A,x,y,width,height,rim);
+        A.r(x+3,y+2,width-6,14,'#253c51').hl(x+4,y+16,width-8,'#435267');
+        pin(A,x+11,y+9,q.facing);
+        const head=Txt.width(q.bearing)+Txt.width('MAIN GOAL')+36<=width?'MAIN GOAL':'GOAL';
+        if(width>=Txt.width(head)+Txt.width(q.bearing)+33)
+            Txt.draw(g,head,x+21,y+3,{col:gold});
+        Txt.draw(g,q.bearing,x+width-8,y+3,{col:turquoise,align:'right'});
+        let ty=y+18;
+        for(const l of title){Txt.draw(g,l,x+8,ty,{col:ivory});ty+=12;}
+        for(const l of lines){Txt.draw(g,l,x+8,ty,{col:q.facing?turquoise:'#bed0da'});ty+=12;}
+    }
     function draw(g) {
-        const A = pa(g);
-        messageBottom = Game.VH - 56;
+        labels=tags.splice(0);
+        const A=pa(g), top=Search.near(48)?33:7;
+        messageBottom=Game.VH-56;
+        const q=Dlg.active?null:GizaObjective.current();
+        goalBox=goalLayout(q,top);
         // Keep the moon in the opening panorama visible even at high zoom.
-        if (Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
-            place(g, A, Game.VW - Txt.width(area().name) - 49, 7, area().name);
+        if(Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
+            place(g,A,Game.VW-Txt.width(area().name)-49,7,area().name);
         else {
-            const y = Search.on() ? 33 : 7;
-            if (!Dlg.active) vitals(g, A, 7, y);
-            if (Banner.text && Banner.t < 3.4 && (!Dlg.active || !Dlg.choosing())) {
-                const t = Math.max(0, Math.min(Banner.t / .3, (3.4 - Banner.t) / .4, 1));
-                const w = Txt.width(Banner.text) + 42;
-                place(g, A, 7 - Math.round((1-t)**2 * (w+9)), y + (Dlg.active ? 0 : 29), Banner.text);
+            if(!Dlg.active) vitals(g,A,7,top);
+            if(Banner.text && Banner.t<3.4 && (!Dlg.active||!Dlg.choosing())) {
+                const t=Math.max(0,Math.min(Banner.t/.3,(3.4-Banner.t)/.4,1));
+                const w=Txt.width(Banner.text)+42;
+                let y=top+(Dlg.active?0:29);
+                if(goalBox && w+12>goalBox.x) y=Math.max(y,goalBox.y+goalBox.height+4);
+                if(y+24<Game.VH/2-22 || Dlg.active)
+                    place(g,A,7-Math.round((1-t)**2*(w+9)),y,Banner.text);
             }
         }
-        if (Dlg.active) { dialogue(g, A); return; }
+        if(Dlg.active){dialogue(g,A);return;}
+        if(goalBox) drawGoal(g,A,q,goalBox);
         Detector.drawHud(g);
-        const target = Tracker.target();
-        compass(g, A, target);
-        if (Game.map.outdoor && Game.hintT < 14 && !Detector.on && !Game.arrivalRais) hints(g, A, Game.VW - (target ? 121 : 67));
+        const manual=GizaObjective.manual(q), target=manual?Tracker.target():q.nav;
+        if(!Detector.on || Game.VW>=213) compass(g,A,target,!manual&&!!goalBox);
+        if(Game.map.outdoor && Game.hintT<14 && !Detector.on && !Game.arrivalRais)
+            hints(g,A,Game.VW-(target?121:67));
     }
 
     // Wait for space before timing out a message that would cover the conversation.
@@ -386,16 +443,24 @@ const GizaHud = (() => {
         const A = pa(g);
         const toast = Toast.text && Toast.t <= Toast.dur;
         if (!toast && !Notice.lines.length) return;
-        const top = Search.on() || Game.arrivalRais && Dlg.active ? 35 : 7;
+        const top = Search.near(48) || Game.arrivalRais && Dlg.active ? 35 : 7;
         const banner = Banner.t < 3.4 && Banner.text;
         const left = Math.max(Dlg.active ? 0 : 128, banner ? Txt.width(banner) + 58 : 0);
-        const limit = Math.min(265, Math.max(115, Game.VW - left - 32));
-        let y = top, painted = false;
+        const limit = Math.min(265, Game.VW-40, Math.max(115, Game.VW - left - 32));
+        let y = goalBox ? goalBox.y+goalBox.height+4 : top, painted = false;
         const message = (s, accent) => {
-            const lines = Txt.wrap(s, limit);
+            let wide=limit;
+            for(const label of labels) {
+                if (y>=label.y+24 || y+Txt.wrap(s,wide).length*12+9<label.y) continue;
+                const space=Game.VW-label.x-label.w-38;
+                if (space>=104) wide=Math.min(wide,space);
+                else if (Game.VW-wide-36<label.x+label.w) return false;
+            }
+            const lines = Txt.wrap(s, wide);
             const h = lines.length * 12 + 7, w = Math.max(...lines.map(l => Txt.width(l))) + 26;
             const x = Game.VW-w-7;
             if (x < left && y < top+57) y = top+57;
+            if (goalBox && banner && goalBox.x<left && y<goalBox.y+goalBox.height+32) y=goalBox.y+goalBox.height+32;
             if (y+h > messageBottom || (painted && y+h > Game.VH/2-34)) return false;
             plate(A, x, y, w, h, '#56768a');
             diamond(A, x+9, y+9, accent);

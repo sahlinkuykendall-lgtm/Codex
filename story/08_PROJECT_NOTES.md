@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.65.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.66.
 
 ---
 
@@ -37,7 +37,7 @@ sections at the end of every step. Branch edition updated 2026-12-17 for P0.65.
 - **Crisp pixel art only:** flat colours, a light edge toward the sun (upper left), a dark edge
   away, a 1-px outline. No blur, smoothing or noisy gradients.
 - **Don't change Giza's look** unless the change is meant for Giza: `poke_look.js` must show
-  Giza’s 33 views identical for unrelated future work. P0.63 and P0.65 deliberately change Giza.
+  Giza’s 33 views identical for unrelated future work. P0.63, P0.65 and P0.66 deliberately change Giza.
 - **Every map gets water and food** (a well or tap, water jars where people work, food).
 - **Every building you can see has an inside**, unless the story locks it (then say why).
 - The owner dislikes busy patterns: **no harsh stripes** (field tiles are flat colour with
@@ -100,6 +100,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 node tools/poke_checks/poke_audit.js          # every scene, script, room and area; must be clean
 node tools/poke_checks/poke_giza_choices.js   # all eight departure records and private meetings
 node tools/poke_checks/poke_night.js         # stealth, power, evidence and saves
+node tools/poke_checks/poke_shuttle.js       # routes, early stops, horse and cart
+node tools/poke_checks/poke_fossil.js        # all five specimens, controls and rewards
 node tools/poke_checks/poke_playthrough.js    # Giza start to finish; errors []
 node tools/poke_checks/poke_inspector.js      # Saqqara with each exit, save/load, speed
 node tools/poke_checks/poke_fixer.js          # Marsa Tarfa with each exit, save/load, speed
@@ -224,6 +226,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.65.** Chapter 1-A has patrols, cover, sound distractions, an outage, camp rumours, a hidden workshop, seven other new systems files and two additional tracked quests. `poke/giza_night.js` coordinates free movement, maps, events, guards and the compact visibility indicator. Keep the scripts after their prerequisites in `poke.html`. Approach keys and hints teach possible actions. Unmet visitors, alternative routes and missed rewards stay off the map. The pickup and witness flags feed the existing departure record. No new main-route lock.
 
+- **P0.66.** The plateau is 94 × 70 tiles. Keep the public roads in `camp.js` and `giza_ground.js` aligned with the stops and junctions in `giza_transit.js`. The M map reads the route data directly. Press Space on the Giza map to show the shuttle. T gives guidance. `giza_objective.js` infers the main lead from story flags. The guards’ boundaries exclude public roads. The new excavation lives in `giza_fossil.js`. The other five revised games use `giza_minis.js` and `giza_games.js`. Interior and terrain changes intentionally update the visual reference for Giza.
+
 ## 6. What's next
 
-Playtest the new patrol spacing and the sound balance on physical speakers. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.
+Watch a first-time player at the gate. Check whether they can find Miriam’s desk, reach the crew and recognise the first restricted area without help. Check the balance of voices, wind and engines on speakers. No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.

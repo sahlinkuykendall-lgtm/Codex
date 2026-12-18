@@ -44,7 +44,7 @@ const GizaSecrets = (() => {
             ],
         },
         light: {
-            title: 'The silent bell', start: [42.2, 36.7], end: [68.5, 10.1], color: '#594983',
+            title: 'The silent bell', start: [42.2, 36.7], end: [80.5, 10.1], color: '#594983',
             holder: 'Violet envelope', label: 'Bell wire', place: 'TOWER', bearing: 'West leg',
             hint: 'Violet paper on the east road', target: 'Wire west of the watchtower',
             clue: 'Follow the east road, turn north up the west side of Trench A and check the wire just west of the watchtower.',
@@ -227,7 +227,7 @@ const GizaSecrets = (() => {
     }
     function drawMap(g, A, k) {
         const q = sheets[k], L = Game.camp, ink = '#472e26', red = '#b32619', pen = '#8c623b';
-        const X = x => Math.round(x*2+10), Y = y => Math.round(y*2+25);
+        const scale=Math.min(156/L.W,116/L.H), X=x=>10+Math.floor(x*scale), Y=y=>25+Math.floor(y*scale);
         const R = rng('walking-map');
         A.r(0,0,296,166,ink).r(1,1,294,164,'#bd854b').r(3,3,290,160,'#f5d99a').hl(3,3,289,'#fff2cd');
         for(let j=0;j<700;j++) A.hl(5+R()*283,5+R()*155,1+R()*3,'rgba(155,88,41,.14)');
@@ -247,9 +247,9 @@ const GizaSecrets = (() => {
         }
         for(const [id,x,y,w,h] of L.things) {
             if(!['tent_bldg','fl_toolshed','fl_digshed','c1m_hanatent','fl_trailer','dorm_bldg','foreman_bldg','fl_ministry_post','ow_ruins','ow_wreck','c1p_tower','fl_guard_booth','trench','ow_shelter'].includes(id)) continue;
-            A.r(X(x),Y(y),2*w,2*h,pen).r(X(x),Y(y),2*w-1,2*h-1,'#f5cd89').hl(X(x),Y(y),2*w-1,ink);
+            A.r(X(x),Y(y),X(x+w)-X(x),Y(y+h)-Y(y),pen).r(X(x),Y(y),X(x+w)-X(x)-1,Y(y+h)-Y(y)-1,'#f5cd89').hl(X(x),Y(y),X(x+w)-X(x)-1,ink);
         }
-        for(const [label,x,y] of [['OASIS',9,8],['DIG',39,10],['TOWER',68,5],['CAMP',12,27],['TENT',33,21],['RAIL',12,40],['RUINS',23,35],['WRECK',10,54],['POST',60,45],['A',72,20]]) {
+        for(const [label,x,y] of [['OASIS',9,8],['DIG',39,10],['TOWER',82,5],['CAMP',12,27],['TENT',33,21],['RAIL',12,40],['RUINS',23,35],['WRECK',10,54],['POST',70,51],['A',82,21]]) {
             miniText(A,label,X(x),Y(y),label===q.place?red:ink,true);
         }
         A.line(111,35,115,26,ink).line(115,26,119,35,ink).vl(115,27,12,ink);

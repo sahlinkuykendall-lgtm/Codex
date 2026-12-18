@@ -343,18 +343,43 @@ const GizaBuildings = (() => {
         tinRoof(A,w,y,store?tin:ocean,'roof'+w);
         A.r(10,y+10,29,14,ink).r(11,y+11,27,12,'#e99941').hl(11,y+11,27,honey);
         A.hl(14,y+15,20,shadeWood).hl(14,y+18,15,shadeWood);
-        // A ridge vent and cased skylights.
-        for (const wx of [w*.23|0,w*.62|0]) {
+        // Barred skylights on the finds store. The work shed runs a small
+        // solar array and has a folding sunshade over the loading doors.
+        for (const wx of store?[w*.18|0,w*.62|0]:[w*.66|0]) {
             A.r(wx,y-44,34,19,deep).r(wx+2,y-42,30,14,'#43657e').hl(wx,y-44,34,white);
             A.poly([[wx+15,y-42],[wx+24,y-42],[wx+12,y-28],[wx+3,y-28]],'#79a8ba');
             for(let k=10;k<32;k+=10)A.vl(wx+k,y-42,14,deep);
             A.hl(wx,y-25,34,ink);
+            if(store)for(let k=0;k<3;k++)A.hl(wx,y-40+k*5,34,deep);
         }
         A.r(x-16,y-68,32,9,deep).r(x-18,y-70,36,6,p[3]).hl(x-18,y-70,36,white);
         if (store) {
+            // A separate steel ventilation duct for the sealed magazine.
+            A.r(x-6,y-60,16,51,'#44324b44').r(x-7,y-63,13,47,deep);
+            A.r(x-6,y-62,11,45,'#76777e').r(x-5,y-62,6,44,tin[1]).vl(x-5,y-59,40,white);
+            for(const v of [y-56,y-38,y-22])
+                A.r(x-8,v,15,3,tin[4]).hl(x-8,v,15,white);
+            A.r(x-10,y-20,20,12,deep).r(x-9,y-19,18,9,tin[2]).hl(x-9,y-19,18,white);
+            for(let i=0;i<3;i++)A.hl(x-7,y-17+i*2,14,tin[4]);
+            for(const u of [x-26,x+23]){
+                A.r(u,y+3,4,38,deep).vl(u+1,y+3,36,tin[0]);
+                for(let k=0;k<6;k++)A.line(u,y+5+k*6,u+3,y+8+k*6,copper);
+            }
             for(let i=0;i<3;i++) A.r(w-41,y+15+i*4,28,3,deep).hl(w-41,y+15+i*4,28,tin[0]);
             crateAt(A,7,d-18,16,1); crateAt(A,w-25,d-16,15,0);
         } else {
+            solar(A,19,y-47,6);
+            A.line(19,y-32,11,y-24,deep).vl(11,y-24,22,deep);
+            A.line(20,y-32,12,y-24,white).vl(12,y-24,20,tin[0]);
+            A.poly([[x-33,y+2],[x+36,y+2],[x+42,y+16],[x-25,y+13]],'#482f4655');
+            for(const u of [x-31,x+28])pole(A,u,y-1,46);
+            A.poly([[x-26,y-12],[x+26,y-12],[x+36,y+3],[x-36,y+3]],shadeWood);
+            for(let i=0;i<9;i++){
+                const a=x-25+i*5.5,b=x-34+i*7.5;
+                A.poly([[a,y-11],[a+6,y-11],[b+8,y+1],[b,y+1]],i%2?honey:'#d26a40');
+                A.r(b,y+1,8,5,i%2?'#bd783d':'#a54735').hl(b,y+1,8,i%2?white:honey);
+            }
+            A.hl(x-27,y-12,54,white).hl(x-34,y+6,69,shadeWood);
             const k=x+36;
             A.r(k,y+12,18,23,shadeWood).r(k+2,y+14,14,19,white).r(k+5,y+10,8,5,ink);
             for(let i=0;i<4;i++) A.hl(k+4,y+18+i*3,i===3?5:10,wood);

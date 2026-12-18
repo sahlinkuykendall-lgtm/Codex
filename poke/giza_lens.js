@@ -159,7 +159,7 @@ const GizaLens = (() => {
         return c;
     }
     function foreground(g, m, s, t) {
-        if (!m.outdoor || Search.on()) return;
+        if (!m.outdoor || Search.near(48)) return;
         const wx = s.cx + s.u + s.wide / 2, wy = s.cy + s.v + s.high / 2;
         const day = Game.light().dark < .4;
         if (!shadows || shadows.day !== day) shadows = { day, pair: [frond(false,day),frond(true,day)] };

@@ -36,6 +36,9 @@ const GizaArt = (() => {
             if (e.spr.light) e.light = e.spr.light;
         }
         GizaDetails.dress(m);
+        GizaDigArt.dress(m);
+        GizaFieldArt.dress(m);
+        GizaCampArt.dress(m);
         GizaGround.prepare(m.camp);
     }
 

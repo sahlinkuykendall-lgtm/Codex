@@ -1,4 +1,4 @@
-// The two public roads end well outside the dig fence. Only the horse uses
+// The public roads end well outside the dig fence. Only the horse uses
 // the normal free movement controls. The driver's seat never moves the
 // player farther than the next clear step on a road.
 const GizaTransit = (() => {
@@ -24,7 +24,7 @@ const GizaTransit = (() => {
         stable=m.ents.find(e=>e.id==='c1a_horses');
         stable.label='Hagg’s stable';stable.say=['Hagg Sayed','The grey mare.'];
         stable.custom=(g,cx,cy)=>{
-            g.save();g.translate(983-cx,1471-cy);
+            g.save();g.translate(stable.x+23-cx,stable.y+31-cy);
             horse(g,DIR.right,false,true);
             if(!sflag('horse_hire')){g.translate(49,-2);horse(g,DIR.right,false,false);}
             g.restore();
@@ -32,8 +32,8 @@ const GizaTransit = (() => {
         grey=prop('grey_mare','Ride the grey',0,0,34,10,64,52,g=>horse(g,DIR.right,false,false));
         grey.gone=true;
         routes=[
-            route('shuttle','Crew shuttle',462,1256,1104,162,['Workers’ camp','Main road']),
-            route('cart','Supply cart',1310,2034,1218,135,['Main road','Trench road'])
+            shuttle(),
+            route('cart','Supply cart',1376,2016,1232,135,['Main road','Trench road'])
         ];
         cab=prop('gate_cab',null,1284,1416,34,16,54,52,g=>taxiArt(g,Game.time-(start??Game.time)));
         cab.light={x:0,y:9,r:40,c:'#ffdfa4'};
@@ -67,18 +67,146 @@ const GizaTransit = (() => {
         }
         return r;
     }
+    // Platforms and junctions on the three public roads. No edge crosses a gate.
+    const stations=['Workers’ camp','Main gate','Trench A','Ministry Post','South checkpoint','Tomb road'];
+    const nodes=[[448,1116],[1280,1344],[2336,768],[2336,1664],[1280,1664],[1568,1984],
+        [1280,1116],[1280,1200],[1568,1664],[2080,1200],[2080,1664],[2336,1200]];
+    const links=[[0,6],[6,7],[7,1],[1,4],[8,5],[8,4],[8,10],[10,3],[10,9],[9,7],[9,11],[11,2]];
+    let bus;
+    function shuttle(){
+        const r=bus={id:'shuttle',label:'Crew shuttle',x:448,y:1116,sign:1,vertical:0,wait:5,
+            speed:0,plan:[],destination:0,service:1};
+        r.e=prop(r.id,r.label,r.x,r.y,42,14,78,66,g=>vehicle(g,r));
+        r.e.light={x:24,y:-10,r:51,c:'#ffdfa9'};
+        r.e.route=r;
+        stations.forEach((name,i)=>{
+            const [x,y]=nodes[i], [dx,dy]=[[0,24],[32,0],[-30,0],[0,24],[32,24],[0,24]][i];
+            const post=prop('shuttle_'+i,'Shuttle · '+name,x+dx,y+dy,12,6,42,42,g=>{
+                const a=pa(g);
+                a.ell(1,0,15,3,'#27172d66').r(-11,-3,21,4,ink).hl(-10,-2,19,'#cf8551');
+                sign(g,r);
+                a.r(-11,-29,22,4,ink).hl(-10,-29,20,cream).hl(-10,-28,20,'#56d3ca');
+                a.r(-5,-33,10,4,ink).r(-4,-32,8,2,'#ffdb77').hl(-3,-32,5,'#fffad0');
+                a.r(4,-11,7,8,ink).r(5,-10,5,6,cream).hl(6,-9,3,'#157281').hl(6,-7,3,leather);
+            });
+            post.stop=r;post.station=i;post.light={x:0,y:-28,r:31,c:'#8efaff'};
+        });
+        return r;
+    }
+    // Start at a signed platform OR hail a passing bus between junctions.
+    function itinerary(x,y,dest) {
+        const dist=nodes.map(()=>Infinity), next=nodes.map(()=>null);
+        dist[dest]=0;
+        for(let i=0;i<nodes.length;i++){
+            for(const [a,b] of links){
+                const cost=hypot(nodes[a][0]-nodes[b][0],nodes[a][1]-nodes[b][1]);
+                if(dist[a]+cost<dist[b]){dist[b]=dist[a]+cost;next[b]=a;}
+                if(dist[b]+cost<dist[a]){dist[a]=dist[b]+cost;next[a]=b;}
+            }
+        }
+        let first=null,distance=Infinity;
+        for(const [a,b] of links){
+            if((x-nodes[a][0])*(x-nodes[b][0])>0||(y-nodes[a][1])*(y-nodes[b][1])>0)continue;
+            for(const k of [a,b]){
+                const d=hypot(x-nodes[k][0],y-nodes[k][1])+dist[k];
+                if(d<distance){first=k;distance=d;}
+            }
+        }
+        const plan=[];
+        for(let k=first;k!=null;k=next[k]){
+            const [u,v]=nodes[k];
+            if(u===x&&v===y)continue;
+            if(plan.length){
+                const [a,b]=plan.length===1?[x,y]:plan[plan.length-2], [c,d]=plan[plan.length-1];
+                if((a===u&&c===a)||(b===v&&d===b))plan.pop();
+            }
+            plan.push(nodes[k]);
+        }
+        return {plan,destination:dest,distance};
+    }
+    function dispatch(e){
+        const r=bus, [x,y]=e.stop?nodes[e.station]:[r.x,r.y];
+        if(!path(x,y)){Toast.show('Board from the roadside.');return;}
+        const options=stations.map((name,i)=>itinerary(x,y,i)).filter(o=>o.distance>48&&o.plan.length);
+        const n=sflag('rides_shuttle')||0;
+        const choices=options.map(o=>stations[o.destination]+'  ·  '+Math.ceil(o.distance/380+o.plan.length*.2)+'s');
+        Dlg.open('Crew shuttle',stories[n%stories.length]+'\n\n“Any stop, Doctor. Crew ride free.”',i=>{
+            const trip=options[i];if(!trip||!path(x,y))return;
+            const board=()=>{
+                Object.assign(r,trip,{x,y,speed:0,wait:0});
+                point(r.e,x,y);orient(r);
+                ride=r;Detector.on=false;Game.target=null;Game.player.x=x;Game.player.y=y;Game.player.anim=0;
+                sflag('rides_shuttle',n+1);Sfx.ok();
+                Toast.show(stations[r.destination]+' · Space to hop off');
+            };
+            if(e.stop&&hypot(x-r.x,y-r.y)>64)Game.fadeTo(board);else board();
+        },choices.concat('I’ll walk.'));
+    }
+    function orient(r){
+        const [x,y]=r.plan[0];
+        r.vertical=Math.sign(y-r.y);
+        if(!r.vertical)r.sign=Math.sign(x-r.x);
+        r.e.light.x=r.vertical?0:r.sign*24;
+        r.e.light.y=r.vertical<0?-36:-10;
+    }
+    function roll(r,dt,p){
+        if(!r.plan.length){
+            const cycle=[0,2,3,4,5,1];
+            do{Object.assign(r,itinerary(r.x,r.y,cycle[r.service++%cycle.length]));}while(!r.plan.length);
+        }
+        orient(r);
+        const [u,v]=r.plan[0], left=hypot(u-r.x,v-r.y), passenger=ride===r;
+        const cruise=passenger?380:148;
+        r.speed=min(cruise,r.speed+dt*1250,Math.sqrt(80*80+2*1250*left));
+        const d=min(left,dt*r.speed);
+        const x=d===left?u:r.x+Math.sign(u-r.x)*d, y=d===left?v:r.y+Math.sign(v-r.y)*d;
+        if(!passenger && abs(p.x-x)<(r.vertical?18:34) && abs(p.y-y)<(r.vertical?26:12) &&
+            (p.x-r.x)*(x-r.x)+(p.y-r.y)*(y-r.y)>0){r.wait=.25;r.speed=0;return;}
+        // Only public lanes are driven. Probe even on a long animation frame.
+        if(passenger&&!path(x,y)){r.wait=.32;r.speed=0;return;}
+        r.x=x;r.y=y;point(r.e,x,y);
+        if(passenger){p.x=x;p.y=y;p.dir=r.vertical?(r.vertical>0?DIR.down:DIR.up):(r.sign>0?DIR.right:DIR.left);p.frame=0;}
+        if(d===left){
+            r.plan.shift();
+            if(!r.plan.length){
+                r.speed=0;r.wait=4.8;
+                if(passenger){leave();Toast.show('Arrived · '+stations[r.destination]);}
+            }
+        }
+    }
+    function busEnd(g,r){
+        const a=pa(g),front=r.vertical>0;
+        a.ell(1,-4,20,6,'#20142878');
+        for(const x of [-14,8])a.r(x,-12,6,13,ink).hl(x+1,-2,4,'#544e58');
+        a.r(-15,-42,30,36,ink).r(-16,-35,32,26,ink).r(-15,-37,30,26,'#146071')
+            .r(-14,-42,28,18,'#ce9568').r(-13,-42,26,15,cream).hl(-11,-42,22,'#fff5d2')
+            .r(-11,-40,22,9,ink).r(-10,-39,11,6,'#af5937').r(2,-39,8,6,'#875034')
+            .hl(-9,-39,9,gold).vl(-6,-39,8,leather).vl(5,-39,8,leather);
+        a.r(-15,-29,30,17,cream).r(-14,-27,28,11,ink).r(-13,-26,26,8,'#386273')
+            .r(-15,-16,30,7,'#209194').hl(-15,-15,30,gold).hl(-13,-8,26,'#93a9b3');
+        for(const j of [-1,1]){
+            const x=j*7;
+            a.r(x-2,-24,5,6,'#b77148').r(x-3,-24,6,2,cream).px(x+1,-21,ink)
+                .r(j*17-1,-23,3,6,ink).r(j*11-2,-13,4,3,front?'#fff5ab':'#fd4c38');
+        }
+        if(ride===r)g.drawImage(GizaArt.preview(Game.player.sheet,DIR.down),10,3,24,16,-13,-26,12,9);
+        a.vl(0,-26,8,ink).hl(-7,-13,14,ink).hl(-7,-11,14,ink).r(-4,-9,8,3,cream);
+        if(!front)a.r(-3,-25,6,13,'#136174').r(-1,-24,2,10,'#388a92');
+    }
     function step(dt){
         if(Game.map!==camp)return;
         const p=Game.player;
         if(mounted()){
             const d=last?hypot(p.x-last[0],p.y-last[1]):0;
-            if(d>40||Search.on()){park();return;}
+            if(d>40||Search.near()){park();return;}
             stride=d>0?1:0;gait+=d*.147;last=[p.x,p.y];
             Detector.on=false;
         }
         for(const r of routes){
             if(r.wait>0){r.wait=max(0,r.wait-dt);continue;}
+            if(r===bus){roll(r,dt,p);continue;}
             const x=min(r.b,max(r.a,r.x+r.sign*r.v*dt));
+            if(ride!==r&&abs(bus.y-r.y)<28&&abs(bus.x-x)<60){r.wait=.25;continue;}
             // Let a pedestrian in the lane board or finish crossing.
             if(ride!==r && abs(p.y-r.y)<11 && abs(p.x-x)<32 && (p.x-r.x)*r.sign>0){
                 r.wait=.25;
@@ -120,7 +248,7 @@ const GizaTransit = (() => {
     }
     function drive(dt,I){
         if(Game.map!==camp)return false;
-        if(Search.on()){if(mounted())park();ride=null;return false;}
+        if(Search.near()){if(mounted())park();ride=null;return false;}
         if(!ride&&!mounted())return false;
         if(I.ok){leave();return true;}
         if(ride){GizaNight.step(dt,I);Game.target=null;return true;}
@@ -146,7 +274,7 @@ const GizaTransit = (() => {
     ];
     function inspect(e){
         if(Game.map!==camp||!(e===grey||e===stable||e.route||e.stop))return false;
-        if(Search.on()){Toast.show('Keep out of the torchlight.');return true;}
+        if(Search.near()){Toast.show('Keep out of the torchlight.');return true;}
         if(e===stable||e===grey){
             const hire=sflag('horse_hire'),free=hire||sflag('mina')==='done'||sflag('race')==='won';
             if(e===grey){mount(0);return true;}
@@ -161,6 +289,7 @@ const GizaTransit = (() => {
                 i=>{if(i===0)mount(free?0:100);},[hire?'Call the grey and ride.':free?'Ride the grey for free.':'Hire the grey for 100 EGP.','Stay on foot.']);
             return true;
         }
+        if((e.route||e.stop)===bus){dispatch(e);return true;}
         const r=e.route||e.stop, dest=r.names[r.sign>0?1:0];
         if(e.stop&&(abs(r.x-e.end)>26||!r.wait)){
             r.request=e.end;
@@ -268,6 +397,7 @@ const GizaTransit = (() => {
     }
     function vehicle(g,r){
         const a=pa(g),bus=r.id==='shuttle',paint=bus?'#258e92':'#c16432',trim=bus?'#125365':'#763932';
+        if(bus&&r.vertical){busEnd(g,r);return;}
         if(r.sign<0)g.scale(-1,1);
         a.ell(0,-2,31,5,'rgba(26,13,32,.46)');
         for(const x of [-19,18]){
@@ -328,5 +458,5 @@ const GizaTransit = (() => {
             if(t>.45)for(let k=0;k<6;k++)a.r(j*(13+k)-1,-33-k*2+round(sin(k+t*7)*2),3,2,'#ffcd7c55');
         }
     }
-    return {prepare,enter,step,drive,inspect,taxi,player,mounted,speed,riding:()=>!!ride};
+    return {prepare,enter,step,drive,inspect,taxi,player,mounted,speed,riding:()=>!!ride,network:{nodes,links,stations}};
 })();

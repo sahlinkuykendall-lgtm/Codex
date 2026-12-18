@@ -118,10 +118,31 @@ const GizaBreeze = (() => {
         const a = pa(g), light = Game.light().dark;
         const length = .42 + (1 - light) * Math.min(.5, Math.abs(Game.hour - 12) * .08);
         g.save();
+        if(site.dune && Game.set.motion!==1){
+            const x=site.dune.x+16-cx,y=site.dune.y-4-cy;
+            if(x>=-100&&x<w+50&&y>=-24&&y<h+36){
+                const q=phase(x+cx,y+cy,t);
+                for(let k=0;k<24;k++){
+                    const u=(t*(.58+(k%5)*.09)+k*.637)%1, s=sin(PI*u);
+                    const dx=round(u*94-12),dy=round(2+(k%9)-s*(11+k%11)+u*8);
+                    g.globalAlpha=s*(.34+.43*gust(q));
+                    a.hl(x+dx,y+dy,k%5?1+k%3:7,ivory);
+                }
+            }
+        }
         for (const p of site.trees) {
             const x = round(p.e.x - cx), y = round(p.e.y - cy);
             if (p.e.gone || x < -145 || y < -90 || x > w + 60 || y > h + 20) continue;
             const u = x + round(p.lean + length * p.height), v = y + round(length * p.height * .48);
+            if(p.e.id==='fl_palm'){
+                g.globalAlpha=1;
+                a.ell(x,y+2,22,6,'#c88c58').ell(x,y,18,6,'#986042').ell(x-3,y,12,4,'#744744');
+                a.hl(x+9,y+4,5,'#f6bf75').hl(x-16,y+2,4,'#dba86b').hl(x-13,y+3,3,'#ffe3a0');
+                for(const j of [-17,-13,9]){
+                    a.line(x+j,y,x+j-3,y-6,'#689447').vl(x+j+1,y-7,6,'#527940');
+                    a.px(x+j-3,y-6,'#d8e765').line(x+j,y,x+j+4,y-4,'#9eba54');
+                }
+            }
             g.globalAlpha = .31;
             a.ell(x, y, 9, 3, '#2d2043');
             g.globalAlpha = .23;
@@ -255,6 +276,160 @@ const GizaBreeze = (() => {
         return c;
     }
 
+    // The original collision strips are sorted panel by panel on the east
+    // return. Keep those sprites separate. On the long runs, alternate taut
+    // and sagging wire between galvanised supports, with weathered red tape.
+    function boundary(e) {
+        const horizontal=e.d===4, span=horizontal?e.w:e.d;
+        const [c,g]=mk(horizontal?span+16:16,horizontal?40:span+28);
+        const A=pa(g),R=rng('quarry wire '+e.x+' '+e.y),n=m=>floor(R()*m);
+        const dark='#392e3d',steel='#58616b',glint='#b7c4b8',oxide='#a35e44';
+        function support(x,y) {
+            A.ell(x+2,y+1,6,2,'#64333955');
+            A.r(x-2,y-26,5,26,dark).r(x-1,y-25,3,24,steel).vl(x-1,y-25,23,glint);
+            A.r(x-3,y-27,7,3,dark).hl(x-2,y-27,5,'#ffe2ac').hl(x-2,y-26,5,oxide);
+            for(const h of [7,22])A.hl(x-2,y-h,6,dark).hl(x-2,y-h-1,4,'#bd906a').px(x-2,y-h-1,ivory);
+            A.r(x-3,y-3,7,4,dark).r(x-2,y-3,4,3,'#92756b').hl(x-2,y-3,4,'#e9c38f');
+        }
+        if(horizontal){
+            const segments=Math.ceil(span/60);
+            for(let i=0;i<segments;i++){
+                const x=8+round(i*span/segments),right=8+round((i+1)*span/segments);
+                const w=right-x,sag=n(4);
+                A.poly([[x,30],[right,30],[right+7,34],[x+7,34]],'#5a323b44');
+                A.line(x+1,30,x+7,34,'#653a3866');
+                for(let a=0;a<w;a++){
+                    const droop=round(sin(a/w*PI)*sag),u=x+a;
+                    A.vl(u,10+droop,16,'#563d4833');
+                    for(let b=10+droop;b<26;b++){
+                        if((u+b)%8===0)A.px(u,b,'#665661');
+                        if((u-b)%8===0)A.px(u,b,'#76717b');
+                    }
+                    A.px(u,8+droop,'#fff0be').px(u,9+droop,steel).px(u,10+droop,dark);
+                    A.px(u,26,steel).px(u,27,dark);
+                }
+                if(n(4)===0)A.line(x,26,right,10,dark).line(x,25,right,9,'#ba8966');
+                if(i%4===1){
+                    const u=x+round(w*.54);
+                    A.r(u-7,10,15,13,dark).r(u-6,11,13,11,'#c14832').r(u-5,12,11,9,'#ffcc72');
+                    A.poly([[u,12],[u-5,21],[u+5,21]],'#8b352b').vl(u,15,3,ivory).px(u,19,ivory);
+                }else if(n(2)){
+                    const u=x+7+n(w-14);
+                    A.vl(u,8+sag,7,'#932d35').r(u+1,8+sag,2,5,'#f26745');
+                    A.hl(u+1,8+sag,3,'#ffc96d').px(u+1,14+sag,oxide);
+                }
+                support(x,30);
+            }
+            support(span+8,30);
+        }else{
+            A.r(9,25,6,span,'#653a3944').r(3,1,7,span+21,'#58495750');
+            for(let y=0;y<span+21;y++)for(let x=4;x<=9;x++){
+                if((x+y)%7===0||(x-y)%7===0)A.px(x,y,steel);
+            }
+            A.vl(3,0,span,glint).vl(4,0,span,dark).vl(10,24,span,dark);
+            support(7,27);
+            if(n(3)===1)A.r(4,9,6,3,'#a63d30').hl(4,9,5,'#f69754');
+        }
+        return {...e.spr,c,ox:horizontal?-8:-5,oy:horizontal?-26:-24};
+    }
+
+    // Small, walkable details use the original anchors and pickup state.
+    // Each of Hana's eight fragments carries a different piece of the same
+    // ochre border and black brushwork, never a whole bird on one shard.
+    function fragment(e) {
+        const k=+e.id.slice(-1),[c,g]=mk(22,21),A=pa(g);
+        const p=[[2,9],[5+k%3,3],[12,2+k%2],[19,4+k%4],[18-k%3,12],[11,17],[6,14]];
+        A.poly(p.map(([x,y])=>[x,y+2]),'#783035').poly(p,'#e79457');
+        A.poly([[3,9],[7,4],[14,3],[17,6],[14,11],[9,14]],'#f5b66d');
+        A.line(4,8,10,5,'#9d332d').line(10,5,17,6,'#9d332d');
+        A.line(4,9,10,6,'#c24328').hl(11,6,6,'#c24328');
+        A.line(5,5,11,2+k%2,'#ffe29b');
+        const pattern=[
+            [[6,10],[10,9],[12,11],[12,15]], [[7,11],[12,9],[16,9]], [[9,8],[10,12],[8,14]],
+            [[7,12],[12,12],[15,8]], [[8,10],[13,10],[15,12]], [[6,12],[10,10],[15,10]],
+            [[8,9],[12,12],[10,15]], [[7,13],[12,10],[15,9]]
+        ][k];
+        for(let j=1;j<pattern.length;j++)A.line(...pattern[j-1],...pattern[j],ink);
+        return {...e.spr,c:outline(c,'#4c2831'),ox:5,oy:12};
+    }
+
+    function driftwood(e) {
+        const [c,g]=mk(50,20),A=pa(g);
+        A.poly([[2,14],[13,9],[21,10],[34,6],[46,6],[39,10],[23,14],[11,14],[4,17]],'#75413c');
+        A.poly([[3,14],[12,9],[20,10],[31,7],[38,3],[35,7],[47,6],[31,10],[19,12],[10,12]],'#c07b48');
+        A.line(11,10,5,5,'#794537').line(18,10,24,3,'#99543e').line(19,11,25,3,'#f6c17a');
+        A.line(7,12,14,10,'#ffe1a2').line(23,10,33,7,'#ffd584').hl(36,6,9,'#f9c889');
+        A.hl(12,11,4,'#78453b').line(26,12,31,15,'#875146');
+        return {...e.spr,c:outline(c,'#603938'),ox:-13,oy:6};
+    }
+
+    function bones(e) {
+        const [c,g]=mk(64,32),A=pa(g);
+        const pale='#fff5d0', bone='#ddbe8d',shade='#936448';
+        // Skull with a long nasal bridge, a curved neck, then a row of
+        // vertebrae. Thin rims of shade keep light bones readable in sand.
+        A.ell(13,20,10,3,'#d4965e').ell(37,17,18,5,'#cd905b');
+        for(let k=0;k<11;k++){
+            const x=14+k*3,y=17-round(10*sin(k*.21));
+            A.ell(x,y,2,2,shade).r(x-1,y-2,3,3,bone).hl(x-1,y-2,3,pale);
+        }
+        A.poly([[2,19],[8,15],[10,12],[17,13],[17,19],[12,20],[5,22],[2,21]],shade);
+        A.poly([[2,19],[10,13],[15,13],[16,18],[10,18],[4,21]],pale);
+        A.ell(12,15,2,1,'#6d4540').px(5,19,shade).hl(8,19,5,bone);
+        for(let k=0;k<6;k++){
+            const x=25+3*k,y=8+(k<2?1:0),h=10+round(2*sin(k*.74));
+            A.line(x,y,x-2,y+5,shade).line(x-2,y+5,x+1,y+h,shade);
+            A.line(x+1,y,x-1,y+5,pale).line(x-1,y+5,x+2,y+h,pale);
+            A.hl(x+1,y+h,2,bone).hl(x,y-1,2,pale);
+        }
+        A.ell(47,9,6,5,shade).ell(47,8,5,4,bone).ell(47,7,4,3,pale).ell(47,8,2,2,'#a47654');
+        for(const [x,y,u,v] of [[49,12,55,18],[55,18,46,25],[27,20,19,24],[19,24,32,26],[50,11,59,14]]){
+            A.line(x,y+1,u,v+1,shade).line(x,y,u,v,pale).r(u-1,v-1,3,3,bone).hl(u-1,v-1,3,pale);
+        }
+        return {...e.spr,c,ox:0,oy:1};
+    }
+
+    function stones(e){
+        const [c,g]=mk(48,32),A=pa(g),k=+e.id.slice(-1);
+        const canyon='#73433d';
+        function facet(x,y,w,h){
+            const r=x+w,t=y-h,s=x+round(.38*w);
+            A.poly([[x,y-3],[x+2,t+4],[s,t],[r-4,t+1],[r,t+7],[r-2,y],[s,y+1]],canyon);
+            A.poly([[x+1,y-3],[x+2,t+4],[s,t],[r-6,t+3],[r-4,y-2],[s,y-1]],'#c1875c');
+            A.poly([[x+1,y-4],[x+2,t+4],[s,t],[r-6,t+4],[s+2,t+7]],'#e3b17a');
+            A.poly([[x+2,t+5],[s,t],[r-4,t+1],[r-6,t+4],[s,t+6]],'#ffdd9f');
+            A.line(s,t+6,s+2,y-3,'#a56446').hl(x+3,y-4,w*.46,'#f2b16f');
+        }
+        A.poly([[5,22],[43,22],[41,28],[31,30],[12,29]],'#875042');
+        facet(3,25,23,15+k*2);facet(21,26,23,21-k*2);facet(14+k*2,28,16,10);
+        A.hl(4,27,6,'#a56c50').hl(5,26,4,ivory).hl(37,28,4,'#80443a');
+        return {...e.spr,c:outline(c,canyon),ox:e.w/2-24,oy:2};
+    }
+
+    // A long-abandoned split. Retain the original six wedge holes and
+    // worked face, add mineral bands, a sheared corner and discarded chips.
+    function quarryStone(e){
+        const sp=e.spr,[c,g]=mk(sp.c.width,sp.c.height),A=pa(g);
+        g.drawImage(sp.c,0,0);
+        A.poly([[9,18],[17,10],[24,8],[35,9],[26,14],[14,17]],'#fff1cb');
+        A.poly([[40,7],[56,9],[64,14],[50,12],[33,18]],'#d1b387');
+        A.poly([[50,14],[66,15],[61,21],[36,24],[43,21]],'#b78a62');
+        A.line(13,22,28,24,'#fff3ca').line(43,22,58,21,'#ffdb9d');
+        A.poly([[64,23],[68,17],[72,24],[70,42],[65,47],[64,38]],'#966049');
+        A.line(65,39,70,34,'#6b423b').line(67,40,70,37,'#e0a26a');
+        A.poly([[58,35],[64,28],[63,46],[55,48],[59,43]],'#a67d58');
+        A.line(13,38,17,46,'#96674c').line(17,46,31,48,'#996447');
+        A.line(39,33,36,40,'#6f473d').line(36,40,40,50,'#67433c');
+        A.line(37,40,45,37,'#9c7655').line(40,34,38,39,'#ffe9b0');
+        for(let x=19;x<61;x+=7){
+            A.hl(x-1,28,4,'#513438').vl(x-1,29,4,'#653e39').hl(x,34,4,'#ffe8b2');
+        }
+        A.poly([[48,52],[52,46],[58,48],[60,53],[52,55]],'#875240');
+        A.poly([[49,51],[52,46],[58,48],[52,51]],'#f6d6a0');
+        A.hl(24,50,11,'#ae724b').hl(12,52,4,'#ffedb5');
+        return {...sp,c};
+    }
+
     function prepare(m) {
         if (sites.has(m)) return;
         crowns();
@@ -262,7 +437,17 @@ const GizaBreeze = (() => {
         sites.set(m, site);
         for (const e of m.ents) {
             const {id,spr:sp,x,y} = e;
+            if(id==='fl_sand_east')site.dune=e;
             if (!sp) continue;
+            if(/^ow_sherd[0-7]$/.test(id))e.spr=fragment(e);
+            else if(/^d_rockpile[1-3]$/.test(id))e.spr=stones(e);
+            else if(id==='fl_boulder')e.spr=quarryStone(e);
+            else if(id==='ow_bones')e.spr=bones(e);
+            else if(id==='d_driftwood')e.spr=driftwood(e);
+            if(!id && sp.thin && (e.d===4 || e.w===4)){
+                e.spr=boundary(e);
+                continue;
+            }
             let info;
             if ((sp.c.width===96 && sp.c.height===96 && sp.oy===-95) || id==='fl_palm') {
                 info = tree(e); site.trees.push(info);
