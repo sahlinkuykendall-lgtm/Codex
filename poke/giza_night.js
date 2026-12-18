@@ -99,11 +99,11 @@ const GizaNight = (() => {
     }
     function setup(m){
         sites=[];
-        watch(m,2608,1518,PI,.91,177,.85,{path:46,notice:1.02,name:'Motor pool',zone:[2416,1460,2640,1612]});
+        watch(m,GizaRoad.east(2608),1518,PI,.91,177,.85,{path:46,notice:1.02,name:'Motor pool',zone:[GizaRoad.east(2416),1460,GizaRoad.east(2640),1612]});
         watch(m,1848,448,0,1.08,163,.81,{path:56,notice:1.13,name:'Film store',zone:[1828,336,2006,548]});
-        watch(m,2569,457,-.22,1.06,190,.78,{path:36,notice:1.28,name:'Dispatch',zone:[2538,402,2754,506]});
+        watch(m,GizaRoad.east(2569),457,-.22,1.06,190,.78,{path:36,notice:1.28,name:'Dispatch',zone:[GizaRoad.east(2538),402,GizaRoad.east(2754),506]});
         watch(m,1465,508,-.18,1.02,128,.92,{wired:true,name:'Signals',zone:[1440,455,1608,554]});
-        mechanic=actor(m,'night_tech',2030,908,'Mounir · mechanic','mechanic','night_tech');
+        mechanic=actor(m,'night_tech',GizaRoad.east(2030),908,'Mounir · mechanic','mechanic','night_tech');
         runner=actor(m,'night_lamp',1196,1256,'Blue lantern','conductor','night_lamp');
         runner.light={x:-7,y:-10,c:'#40faff',r:56};
         const [c,g]=mk(92,54),a=pa(g);
@@ -116,7 +116,7 @@ const GizaNight = (() => {
             .r(38,13,19,11,'#192332').r(60,13,22,11,'#17212e').hl(40,14,13,'#45818c')
             .r(42,15,3,7,'#31485a').hl(6,28,80,'#596983').hl(7,33,75,'#846143').hl(46,31,5,paper)
             .r(4,29,6,4,paper).r(84,29,4,5,'#e25042').r(3,38,8,3,'#768094').r(81,39,9,3,'#636b80');
-        van=World.addEnt(m,{id:'night_van',x:2300,y:1426,w:84,d:15,label:'Unmarked van',script:'night_van',
+        van=World.addEnt(m,{id:'night_van',x:GizaRoad.east(2300),y:1426,w:84,d:15,label:'Unmarked van',script:'night_van',
             spr:{c,ox:-4,oy:-35},sortY:1441,light:{x:-41,y:-18,c:'#ffe6ae',r:48}});
         function bind(id,script) {m.ents.find(e=>e.id===id).script=script;}
         bind('generator','night_tech');bind('fl_fuel_drums','night_drum');
@@ -144,7 +144,7 @@ const GizaNight = (() => {
         box('night_roll',1972,432,'Film carrier','night_roll');
         box('night_receiver',1536,493,'Field receiver','night_receiver');
         box('night_lunch',697,538,'Lunch tin','night_lunch');
-        box('night_tag',2682,453,'Dispatch case','night_tag');
+        box('night_tag',GizaRoad.east(2682),453,'Dispatch case','night_tag');
     }
     function arrive(m) {
         elapsed=+sflag('night_elapsed')||0;
@@ -169,7 +169,7 @@ const GizaNight = (() => {
         const departure=sflag('night_depart_at');
         van.gone=t<0||!!sflag('night_van_left')||t>=104;
         const exit=departure==null?0:elapsed-departure;
-        van.x=round(2290+max(0,6-t,exit)*79);
+        van.x=round(GizaRoad.east(2290)+max(0,6-t,exit)*79);
         if(t>=104||exit>=6){sflag('night_van_left',true);van.gone=true;}
         van.noLook=exit>0 || t<6;
         runner.gone=!off||!!sflag('night_lantern');

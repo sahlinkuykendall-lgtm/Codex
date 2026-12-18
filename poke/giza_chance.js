@@ -9,7 +9,7 @@ const GizaChance = (() => {
         ['camera','Sawsan',1480,1310,{skin:4,top:CLOTH.coral,topKind:'jacket',legs:CLOTH.navy,head:'hijab',headCol:CLOTH.malachite,face:'glasses'},'Hold that print by the edges.'],
         ['ink','Halim',414,638,{skin:6,robe:CLOTH.faience,head:'skullcap',headCol:CLOTH.linen,face:'beard'},'It still smells of ink.'],
         ['type','Madiha',1020,1712,{skin:3,robe:CLOTH.date,head:'hijab',headCol:CLOTH.sand},'One letter short.'],
-        ['mail','Wagdy',1490,1910,{skin:5,top:CLOTH.lagoon,topKind:'jacket',legs:CLOTH.brown,head:'cap',headCol:CLOTH.ochre,face:'tache'},'Last post for Cairo.']
+        ['mail','Wagdy',GizaRoad.tomb(1490),1910,{skin:5,top:CLOTH.lagoon,topKind:'jacket',legs:CLOTH.brown,head:'cap',headCol:CLOTH.ochre,face:'tache'},'Last post for Cairo.']
     ];
     const known=k=>sflag('school_'+k);
     const signed=()=>contacts.filter(k=>known(k)==='trust').length;

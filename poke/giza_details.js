@@ -327,7 +327,7 @@ const GizaDetails = (() => {
             [616,1504,'RAIL',-1,'#78513c']
         ])add(m,x,y,fingerpost(name,dir,col),warm(0,-28,31));
         const kit = supplies();
-        for (const [x, y] of [[1019,1416],[997,459],[1977,924]]) {
+        for (const [x, y] of [[1019,1416],[997,459],[GizaRoad.east(1977),924]]) {
             add(m, x, y, kit, warm(6, -25, 47), y - 31);
         }
         add(m, 528, 1015, { ...rug(), flat: true }, null, -1e9);

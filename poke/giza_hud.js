@@ -489,7 +489,7 @@ const GizaHud = (() => {
         labels=tags.splice(0);
         const A=pa(g), top=Search.near(48)?33:7;
         messageBottom=Game.VH-56;
-        const q=Dlg.active?null:GizaObjective.current();
+        const q=Dlg.active||GizaTransit.riding()?null:GizaObjective.current();
         goalBox=goalLayout(q,top);
         // Keep the moon in the opening panorama visible even at high zoom.
         if(Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
@@ -506,6 +506,7 @@ const GizaHud = (() => {
             }
         }
         if(Dlg.active){dialogue(g,A);return;}
+        if(GizaTransit.riding()){GizaTransit.progress(g);return;}
         if(goalBox) drawGoal(g,A,q,goalBox);
         Detector.drawHud(g);
         const manual=GizaObjective.manual(q), target=manual?Tracker.target():q.nav;

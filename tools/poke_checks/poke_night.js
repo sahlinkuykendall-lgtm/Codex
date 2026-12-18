@@ -42,12 +42,12 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
             Game.keys={sneak:true,run:true,up:true};tick();
             check(Math.abs(me.y-1356.9)<.01,'quiet stride overrides run');
             Game.keys={};
-            for(const [x,y] of [[1168,1158],[475,858],[1072,875],[1410,776],[2056,734],[1280,1358],[2336,1588],[2390,1580]]){
+            for(const [x,y] of [[1168,1158],[475,858],[1072,875],[1410,776],[GizaRoad.east(2056),734],[1280,1358],[GizaRoad.east(2336),1588],[GizaRoad.east(2390),1580]]){
                 at(x,y);me.anim=1;Game.keys.run=true;tick(2);
                 if(sflag('night_sus')||sflag('night_alert')||sflag('night_spotted'))throw Error('public patrol '+x+','+y);
             }
             Game.keys={};check(true,'public roads, camp and ministry entrance are clear');
-            at(2432,1500,DIR.right);tick(1,{pebble:true});
+            at(GizaRoad.east(2432),1500,DIR.right);tick(1,{pebble:true});
             const id=sflag('night_stone')?.id;
             check(id==='watch_0','stone turns nearby patrol');
             check(Game.save(),'save distraction');Game.load();
@@ -73,7 +73,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
             check(sflag('night_file')&&c1aSupport().convoy,'witness plus evidence');
             at(48,188,DIR.left);tick(1,{ok:true});pick('Turn the dial');pick('Pocket');
             check(hasItem('Bus ticket stub')&&sflag('night_safe')==='kept','ticket');
-            restore();at(2080,910);tick(1,{ok:true});pick('Hold the throttle');pick('Go inside');tick(13);
+            restore();at(GizaRoad.east(2080),910);tick(1,{ok:true});pick('Hold the throttle');pick('Go inside');tick(13);
             check(Game.map.key==='INT_WORKSHOP'&&sflag('night_repair')&&!sflag('night_blackout'),'restore power and open workshop');
             Game.examine(ent('night_bits'));pick('Take a handful');
             check(hasItem('Brass bearings')&&sflag('night_rattle'),'equipment earned');

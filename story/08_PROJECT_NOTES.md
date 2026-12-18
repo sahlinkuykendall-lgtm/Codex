@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-17 for P0.68.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.69.
 
 ---
 
@@ -37,7 +37,7 @@ sections at the end of every step. Branch edition updated 2026-12-17 for P0.68.
 - **Crisp pixel art only:** flat colours, a light edge toward the sun (upper left), a dark edge
   away, a 1-px outline. No blur, smoothing or noisy gradients.
 - **Don't change Giza's look** unless the change is meant for Giza: `poke_look.js` must show
-  Giza’s 33 views identical for unrelated future work. P0.63, P0.65, P0.66, P0.67 and P0.68 deliberately change Giza.
+  Giza’s 33 views identical for unrelated future work. P0.63, P0.65, P0.66, P0.67, P0.68 and P0.69 deliberately change Giza.
 - **Every map gets water and food** (a well or tap, water jars where people work, food).
 - **Every building you can see has an inside**, unless the story locks it (then say why).
 - The owner dislikes busy patterns: **no harsh stripes** (field tiles are flat colour with
@@ -233,6 +233,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **P0.67.** `giza_arrival.js` hands off to the existing opening. Keep the duty board in `giza_shifts.js` and movement in `giza_routines.js` on the same story clock. `giza_weather.js` samples shelter and storm strength at world positions. The score in `giza_score.js` shares the game’s audio context. `giza_actions.js` animates the equipped player. `giza_beds.js` derives the tray from saved finds. `giza_casebook.js` tracks deductions and `giza_chance.js` stores a single roll for the night school cast and another for the courier. Keep those rolls stable across loads. The Giza scenes and character actions intentionally change the render references.
 
 - **P0.68.** `giza_trace.js` owns the K menu, equipment and examination views. `giza_memory.js` inserts optional remarks into existing conversations. `giza_incidents.js` follows the story clock and `giza_archive.js` contains the new rooms. `giza_bluff.js` handles the three guards. The appearance of `giza_atmosphere.js` effects follows the player and local wind. Tracks reset when the map is rebuilt. `giza_motor.js` only starts the passenger cutaway after a successful dismount. On foot its little figures never claim a target or tile. `giza_departure.js` records conditional scenes before saving. Only the presentation is skippable.
+
+- **P0.69.** The plateau is 209 × 70 tiles. `giza_road.js` supplies the eastern, checkpoint and tomb offsets in pixels and migrates older Giza saves. `camp.js` works in tiles. The public lane geometry and shuttle network must stay aligned. `giza_roadside.js` owns the water stops and roadside props. When moving the trench, check the bell wire, survey sheets, tent map, night patrols, weather shelters and event coordinates too. The wait before automatic departure is `stopSeconds` in `giza_transit.js`. The crew animation in `giza_motor.js` has its own clock. Run `poke_audit.js` and `poke_shuttle.js` under `tools/poke_checks/` after road changes. Set `SHUTTLE_HZ=60` to repeat the trips at display speed.
 
 ## 6. What's next
 

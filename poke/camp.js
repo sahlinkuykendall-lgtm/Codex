@@ -14,7 +14,11 @@ const T = { SAND: 0, PATH: 1, ROCK: 2, WATER: 3, DIG: 4, STONE: 5, RAIL: 6, GRAV
 const SOLID_TILE = { [T.ROCK]: 1, [T.WATER]: 1, [T.SEA]: 1, [T.REEF]: 1, [T.CANAL]: 1 };
 
 function campLayout() {
-    const W = 94, H = 70, tile = new Uint8Array(W * H);
+    // The survey uses two local grids. Keep the numbered dig plots, doors
+    // and scatter IDs intact when setting out the distant eastern district.
+    const gap = GizaRoad.tiles, east = x => x + gap;
+    const booth = GizaRoad.booth(0)/TILE, tomb = GizaRoad.tomb(0)/TILE;
+    const W = east(94), H = 70, tile = new Uint8Array(W * H);
     const set = (x, y, t) => { if (x >= 0 && y >= 0 && x < W && y < H) tile[y * W + x] = t; };
     const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.ROCK : tile[y * W + x];
     const rect = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
@@ -27,9 +31,9 @@ function campLayout() {
     };
     // ---- the edge: a rock plateau all round, a straight escarpment across the dig zone ----
     const R = rng('camp-edge');
-    for (let x = 0; x < W; x++) {
+    for (let x = 0; x < 94; x++) {
         const top = x > 14 && x < 64 ? 7 : 6 + Math.round(Math.sin(x * 0.3) * 1 + R() * 1.2), bot = 3 + Math.round(R() * 1.5 + Math.sin(x * 0.25));
-        rect(x, 0, 1, top, T.ROCK); rect(x, H - bot, 1, bot, T.ROCK);
+        rect(x < 64 ? x : east(x), 0, 1, top, T.ROCK); rect(x < 61 ? x : east(x), H - bot, 1, bot, T.ROCK);
     }
     for (let y = 0; y < H; y++) { const l = 3 + Math.round(R() * 1.5 + Math.sin(y * 0.3)), r = 3 + Math.round(R() * 1.5 + Math.cos(y * 0.27)); rect(0, y, l, 1, T.ROCK); rect(W - r, y, r, 1, T.ROCK); }
     // The escarpment folds inward at the outer edge of the wadi. Leave a
@@ -40,31 +44,65 @@ function campLayout() {
     }
     for(let x=4;x<88;x++){
         const bite=Math.round(6*Math.exp(-((x-11)**2)/51)+4*Math.exp(-((x-34)**2)/12)+6*Math.exp(-((x-70)**2)/41));
-        rect(x,H-4-bite,1,bite+4,T.ROCK);
+        rect(x < 61 ? x : east(x),H-4-bite,1,bite+4,T.ROCK);
+    }
+
+    // Quarry road. The cliffs stay on the far side of the dig fence.
+    // The stepped northern benches open to the south. A second low ridge
+    // frames the return road, with ample room between the two for walkers.
+    const profile = (points, x) => {
+        const i = points.findIndex(([u]) => u > x);
+        if (i < 1) return points[i === 0 ? 0 : points.length - 1][1];
+        const [u,v] = points[i-1], [a,b] = points[i];
+        return Math.round(v + (x-u)*(b-v)/(a-u));
+    };
+    const north = [[0,7],[.05,23],[.10,31],[.16,31],[.16,24],[.24,21],
+        [.30,30],[.36,32],[.42,28],[.49,22],[.57,30],[.60,30],[.60,26],
+        [.65,26],[.65,32],[.69,32],[.75,18],[.79,22],[.83,29],[.93,32],[1,8]];
+    const south = [[0,5],[.08,10],[.19,7],[.25,13],[.36,6],[.47,11],[.51,10],
+        [.61,6],[.69,12],[.76,6],[.82,12],[.96,7],[1,5]];
+    for(let i=0;i<gap;i++){
+        const roll = Math.round(1.5*(vnoise(i,7,6,39)-.5));
+        const a = Math.min(32,profile(north,i/gap)+roll);
+        // The old shrine sits in a sheltered gap reached from Tomb Road.
+        const fromShrine = Math.abs((61+i) - (49+tomb));
+        const b = Math.min(13,profile(south,i/gap)-roll,4+Math.max(0,fromShrine-10)*2);
+        rect(64+i,0,1,a,T.ROCK);
+        rect(61+i,H-b,1,b,T.ROCK);
     }
 
     // ---- yards: packed earth in front of the buildings, where camp life happens ----
     rect(3, 25, 20, 8, T.YARD);                                                 // the workers' yard: fire, tables, darts
     rect(30, 27, 15, 5, T.YARD);                                                // the director's camp, in front of the tents
-    rect(67, 49, 9, 2, T.YARD); rect(42, 49, 14, 2, T.YARD);
-    rect(29, 49, 9, 5, T.YARD); rect(63, 23, 7, 4, T.YARD);                    // the guard post, the booth
+    rect(east(67), 49, 9, 2, T.YARD); rect(50, 49, 6, 2, T.YARD);
+    rect(41+booth, 49, 8, 2, T.YARD);
+    rect(29, 49, 9, 5, T.YARD); rect(east(63), 23, 7, 4, T.YARD);                    // the guard post, the booth
 
     rect(37, H - 6, 5, 6, T.SAND);                                              // the road out, south (closed)
     // Shared by collision-free transit, the walking map and the ground painter.
     // Each spine is centred on its two-tile road or single-tile footpath.
+    const publicRoads = [
+        [13.5,35,40,35],
+        [40,38,east(73),38], [40,52,east(73),52],
+        [40+booth,38,40+booth,52], [49+tomb,38,49+tomb,52], [49+tomb,52,49+tomb,62],
+        [east(65),38,east(65),52], [east(73),24,east(73),38]
+    ];
     const routes = [
-        [40,9,40,H+1], [13.5,35,40,35], [40,38,73,38], [73,24,73,38],
-        [40,52,73,52], [65,38,65,52], [69,24,73,24],
+        [40,9,40,H+1], ...publicRoads, [east(69),24,east(73),24],
         [12.5,19.5,12.5,26.5,14], [13.5,26.5,13.5,47.5,14], [9.5,19.5,12.5,19.5,14],
-        [13.5,47.5,40,47.5,14], [40,62,49,62,13], [49,52,49,62],
+        [13.5,47.5,40,47.5,14], [40+tomb,62,49+tomb,62,13],
         [32.5,52.5,40,52.5,14], [19.5,47.5,19.5,59,14],
-        [73,38.5,81.5,38.5,14], [73.5,12.5,73.5,24,14], [73.5,12.5,77.5,12.5,14],
+        [east(73),38.5,east(81.5),38.5,14], [east(73.5),12.5,east(73.5),24,14], [east(73.5),12.5,east(77.5),12.5,14],
         [40,26.5,48,26.5,14],
         [33.5,28,40,28,13], [13.5,26.5,20,26.5,13], [8,26.5,13.5,26.5,13],
         [20.5,15.5,40,15.5,12], [40,10.5,50.5,10.5,13], [60.5,31.5,60.5,38,15],
-        [49,31.5,60.5,31.5,15], [60.5,31.5,65,31.5,15],
-        [65,29,65,31.5,15], [69,50,73,50,13]
+        [49,31.5,60.5,31.5,15], [east(60.5),31.5,east(65),31.5,15],
+        [east(65),29,east(65),31.5,15], [east(69),50,east(73),50,13],
+        [east(60.5),31.5,east(60.5),38,15]
     ];
+    // The main road continues into two restricted areas. Only the
+    // stretches between the public junctions carry lane markings.
+    publicRoads.push([40,35,40,38], [40,38,40,52]);
     for(const [x,y,u,v,n] of routes){
         const offset=n ? .5 : 1;
         path([[Math.floor(x-offset),Math.floor(y-offset)],[Math.floor(u-offset),Math.floor(v-offset)]],n?0:1,T.PATH);
@@ -80,7 +118,6 @@ function campLayout() {
         [[19.5,59],[21.2,59.6],[24.5,59.7],[27.2,60.1]],
         [[34,47.5],[32,47.9],[30.8,48.4],[30,48.9]],
         [[29.1,51.6],[27.4,52.7],[24,53.3],[19.5,54]],
-        [[49,62],[51.2,61.9],[52.6,61.6],[54.9,61.6],[55.5,61.1]],
         [[77.5,12.5],[79.3,12.1],[80.6,11.7],[82.8,11.6]],
         [[81.5,38.5],[81,37.3],[81.3,36.4]],
         [[73,30.6],[75.5,31.1],[77,32.0],[76.6,34.7],[77.2,37.1],[79,38.5]],
@@ -89,15 +126,27 @@ function campLayout() {
         [[60.5,31.5],[59.6,28.7],[59.9,26],[62.5,24],[65,23.2],[69,24]],
         [[19.5,47.5],[17.3,46.8],[17.4,46.0]]
     ];
+    for(const trail of walks)if(trail[0][0] >= 60.5)for(const point of trail)point[0]=east(point[0]);
+    // A well-trodden crossing between the two drinking stops, with a
+    // shortcut to the old weigh station and a trail to the quarry floor.
+    walks.push(
+        [[49+tomb,62],[51.2+tomb,61.9],[52.6+tomb,61.6],[54.9+tomb,61.6],[55.5+tomb,61.1]],
+        [[116.6,36.5],[114,36.7],[112.5,38],[111.5,42.6],[113,46.1],[112.4,49],[111,52],[110.4,54],[108.2,55.6]],
+        [[97.4,38],[96.3,39.3],[94.2,40.4],[94.8,41.9],[96.4,42.1]],
+        [[85.5,38],[84.5,35.9],[82.1,34.2],[78.4,33.6],[76.2,32.1]],
+        [[84,52],[84.8,50.8],[86.6,50.3],[88.5,49.4]],
+        [[123,62],[125,60.1],[125.2,58.2],[124.8,56.9],[125.6,54.9],[127,52]],
+        [[133,38],[135.2,40],[137.7,40.4],[138.1,43],[135.4,46.3],[130.2,49.1],[128.3,52]]
+    );
     // ---- the oasis ----
     rect(5, 13, 6, 4, T.WATER); rect(6, 12, 4, 1, T.WATER); rect(6, 17, 4, 1, T.WATER); rect(4, 14, 1, 2, T.WATER); rect(11, 14, 1, 2, T.WATER);
     // ---- trench A: open, walk down into it (planks across) ----
-    rect(75, 16, 4, 12, T.DIG);
+    rect(east(75), 16, 4, 12, T.DIG);
     // ---- bedrock showing through: the fossil pavement, the old quarry floor ----
     rect(51, 39, 5, 3, T.STONE);
     rect(24, 8, 4, 2, T.STONE);
     // ---- the wadi: a dry gravel bed down the south-east ----
-    path([[89, 45], [82, 49], [79, 54], [81, 58], [78, 64]], 1, T.GRAVEL);
+    path([[east(89), 45], [east(82), 49], [east(79), 54], [east(81), 58], [east(78), 64]], 1, T.GRAVEL);
     // ---- the supply line: rails in from the west to a halt ----
     for (let x = 3; x < 30; x++) set(x, 44, T.RAIL);
     for (let y = 40; y < 45; y++) set(29, y, T.RAIL);
@@ -152,7 +201,7 @@ function campLayout() {
     const trees = [[3, 11], [12, 12], [3, 17], [7, 10], [9, 20], [4, 20], [15, 14], [2, 24],
         [5, 11], [10, 11], [4, 12], [11, 17], [6, 18], [13, 13],                                                          // more palms round the oasis
         [15, 8], [16, 9], [15, 10], [16, 12], [15, 16], [16, 17], [14, 7], [16, 11], [15, 12], [16, 13], [16, 15],        // a grove from the cliff to the fence: no way round into the dig zone
-        [25, 36], [29, 17], [36, 40], [44, 40], [10, 46], [62, 35], [81, 40], [63, 57], [30, 37], [18, 53], [24, 32], [55, 27], [61, 45], [59, 58], [36, 49], [11, 53], [75, 35], [86, 46], [57, 59], [42, 56], [68, 42], [83, 32]];
+        [25, 36], [29, 17], [36, 40], [46, 46], [10, 46], [62, 35], [81, 40], [63, 57], [30, 37], [18, 53], [24, 32], [55, 27], [61, 45], [59, 58], [36, 49], [11, 53], [75, 35], [86, 46], [57, 59], [42, 56], [68, 42], [83, 32]];
     // lamps along the roads, on the kerbs
     // lamps: exactly eight tiles apart, always on the same side: the west kerb of the main road,
     // the north kerb of the roads off it (placed where they're listed: nothing nudges them)
@@ -160,7 +209,7 @@ function campLayout() {
         [30, 33], [22, 33], [14, 33],                                          // west to the workers' camp
         [47, 36], [55, 36], [63, 36],                                          // east, past the fossil pavement, to the trench path
         [47, 50],                                                              // to the guard post
-        [12, 42], [20, 46], [38,59], [47,60], [71,36], [71,44], [71,50], [55,50], [63,50], [71,28]];                                                   // the footpath south to the rail halt, and on to the cemetery
+        [12, 42], [20, 46], [38,59], [47,60], [71,36], [71,44], [71,50], [55,50], [63,50], [71,28]];
     // the fence round the dig zone: [x0, x1, y], the gate between the runs
     const fences = [[15, 36, 18], [42, 63, 18]];
     // and north from its east end to the cliff, so the trailer and trench A are outside and there's no way round by the trench
@@ -172,7 +221,7 @@ function campLayout() {
         ['trench', 'TRENCH A', 75, 22, 7], ['ministry', 'THE MINISTRY POST', 71, 49, 5], ['rail', 'THE SUPPLY LINE', 12, 44, 6], ['sheikh', "THE SHEIKH'S TOMB", 52, 61, 5],
         ['cemetery', "THE WORKERS' CEMETERY", 24, 57, 6], ['ruins', 'THE OLD VILLAGE', 22, 40, 4], ['shelter', 'BEDOUIN SHELTER', 81, 36, 6], ['tower', 'THE WATCHTOWER', 82, 10, 5],
         ['fossils', 'THE FOSSIL PAVEMENT', 53, 40, 3], ['wreck', 'THE WRECK', 9, 51, 4],
-        ['market', 'THE CARAVAN YARD', 34, 51, 5], ['wadi', 'THE DRY WADI', 79, 56, 5], ['south', 'SOUTH CHECKPOINT', 44, 50, 4],
+        ['market', 'THE CARAVAN YARD', 34, 51, 5], ['wadi', 'THE DRY WADI', 79, 56, 5], ['south', 'SOUTH CHECKPOINT', 44, 50, 5],
     ];
     // the doors: [building id, fraction along its front, the room, (its name), (how far down the footprint it is, if not the front)]
     const doors = [['tent_bldg', 0.5, 'INT_TENT'], ['dorm_bldg', 0.55, 'INT_DORM'], ['foreman_bldg', 0.6, 'INT_FOREMAN'],
@@ -180,7 +229,31 @@ function campLayout() {
         ['fl_digshed', 0.5, 'INT_DIGSHED', 'Dig Shed'], ['c1m_mess', 0.5, 'INT_MESS', 'Mess Tent'], ['c1m_hanatent', 0.5, 'INT_HANA', "Hana's Tent", 88], ['c1p_maqam', 0.5, 'INT_MAQAM', "Sheikh's Tomb"]];
     // solid ground nobody can see: behind the grove between the cliff and the fence's west end
     const blocks = [[15, 7, 1, 12]];
-    return { W, H, tile, get, things, routes, walks, scatter, trees, lamps, fences, fencesV, planks, places, doors, blocks, spawn: [39, 42] };
+    // Match the two joins in the rock boundary. The vertical fence stays
+    // at 63. The film store behind it belongs to the western dig.
+    function position(rows,index){
+        for (const row of rows) {
+            const split = row[index+1] < 19 ? 64 : 61;
+            if(row[index] >= split) row[index] = east(row[index]);
+        }
+    }
+    position(things,1); position(places,2);
+    for(const item of things){
+        if (['fl_guard_booth','c1a_farouk','c1m_farouk_radio','c1w_zeer_post'].includes(item[0]))item[1]+=booth;
+        if (['c1p_maqam','c1p_oldwoman','c1w_sabil'].includes(item[0]))item[1]+=tomb;
+    }
+    places.find(p=>p[0]==='south')[2]+=booth;
+    places.find(p=>p[0]==='sheikh')[2]+=tomb;
+    places.push(
+        ['weigh', 'OLD WEIGH STATION', 96, 41, 6],
+        ['shade', 'QUARRY SHADE', 116, 36, 6],
+        ['arch', 'LIMESTONE ARCH', 156, 36, 6]
+    );
+    for(const row of Object.values(scatter))position(row,0);
+    position(trees,0); position(lamps,0);
+    lamps.find(([x,y])=>x===47 && y===60)[0]+=tomb;
+    for(const p of planks){p[0]=east(p[0]);p[1]=east(p[1]);}
+    return { W, H, tile, get, things, routes, publicRoads, walks, scatter, trees, lamps, fences, fencesV, planks, places, doors, blocks, spawn: [39, 42] };
 }
 
 // ============================================================

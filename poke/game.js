@@ -36,13 +36,14 @@ const Game = {
     hasSave() { try { return !!localStorage.getItem(this.SAVE); } catch (e) { return false; } },
     save() {
         const p = this.player, out = this.outdoorPos();
-        const data = { v: 2, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
+        const data = { v: 2, gizaLayout: area().giza ? GizaRoad.layout : undefined, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
         try { localStorage.setItem(this.SAVE, JSON.stringify(data)); return true; } catch (e) { return false; }
     },
     load() {
         let d = null;
         try { d = JSON.parse(localStorage.getItem(this.SAVE)); } catch (e) { }
         if (!d) return this.newGame();
+        if ((d.bg || 'archaeologist') === 'archaeologist') GizaRoad.migrate(d);
         Object.assign(this.player, { name: d.name, gender: d.gender, choices: d.choices || null, bg: d.bg || 'archaeologist', egyptian: !!d.egyptian, x: d.x, y: d.y, dir: d.dir || 0 });
         this.resetWorld();                                 // (after the background is known: it decides the area)
         this.journal = d.journal || []; this.bag = d.bag || {}; this.seen = d.seen || {}; this.taken = d.taken || {};
@@ -81,6 +82,8 @@ const Game = {
         this.story = Story.fresh(this.player.bg); this.lenaCar = null; this.arrivalRais = null;
         if (A.giza) {
             const camp = this.maps.ch1;
+            GizaRoadside.prepare(camp);
+            GizaRoad.prepare(camp);
             GizaNight.prepare(camp);
             GizaChance.prepare(camp);
             GizaTrace.prepare(camp);

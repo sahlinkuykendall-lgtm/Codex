@@ -272,7 +272,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.68', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.69', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
@@ -431,7 +431,12 @@ function surveyMapArt(g, A, W, H) {
     for (let k = 0; k < 5; k++) A.ell(10 + R() * (W - 20), 10 + R() * (H - 20), 8 + R() * 20, 6 + R() * 12, 'rgba(160,120,60,0.07)');
     for (let k = 0; k < 420; k++) A.px(2 + R() * (W - 4) | 0, 2 + R() * (H - 4) | 0, 'rgba(120,90,50,0.16)');
     // the map in its frame (clipped to it)
-    const MX0 = 9, MY0 = 20, MX1 = 232, MY1 = 184, S = 2.85, X = tx => Math.round(MX0 + 1 + tx * S), Y = ty => Math.round(MY0 + 1 + ty * S);
+    // Miriam's sketch gives the two camps room for notes. The central road
+    // is foreshortened. Keep the grid, marks and ink on the same projection.
+    const MX0=9, MY0=20, MX1=232, MY1=184, west=60, east=west+GizaRoad.tiles;
+    const X=tx=>Math.round(MX0+1+(tx<=west?tx*1.9:tx<east?114+(tx-west)*49/(east-west):
+        163+(tx-east)*(MX1-MX0-164)/(L.W-east)));
+    const Y=ty=>Math.round(MY0+1+ty*(MY1-MY0-1)/L.H);
     g.save(); g.beginPath(); g.rect(MX0 + 1, MY0 + 1, MX1 - MX0 - 1, MY1 - MY0 - 1); g.clip();
     const get = (x, y) => x < 0 || y < 0 || x >= L.W || y >= L.H ? T.ROCK : L.get(x, y);
     for (let ty = 0; ty < L.H; ty++) for (let tx = 0; tx < L.W; tx++) {
@@ -455,8 +460,9 @@ function surveyMapArt(g, A, W, H) {
         if (get(tx - 1, ty) !== T.WATER) A.vl(x0, y0, y1 - y0, '#4a86b0'); if (get(tx + 1, ty) !== T.WATER) A.vl(x1 - 1, y0, y1 - y0, '#4a86b0');
         if ((tx * 3 + ty) % 4 === 0) A.hl(x0 + 1, y0 + 1, 2, '#c8e4f0');
     }
-    // the grid, every ten tiles
-    for (let t = 10; t < L.W; t += 10) for (let y = MY0; y < MY1; y += 2) A.px(X(t), y, 'rgba(90,68,40,0.28)');
+    // The column letters index the paper, including the shortened road.
+    const column=i=>Math.round(MX0+(MX1-MX0)*i/10);
+    for (let t = 1; t < 10; t++) for (let y = MY0; y < MY1; y += 2) A.px(column(t), y, 'rgba(90,68,40,0.28)');
     for (let t = 10; t < L.H; t += 10) for (let x = MX0; x < MX1; x += 2) A.px(x, Y(t), 'rgba(90,68,40,0.28)');
     // the rails, the paths (edged in pencil)
     for (let ty = 0; ty < L.H; ty++) for (let tx = 0; tx < L.W; tx++) {
@@ -493,8 +499,9 @@ function surveyMapArt(g, A, W, H) {
         if (fill) for (let j = y0 + 2; j < y1; j += 3) A.hl(x0 + 1, j, x1 - x0 - 1, 'rgba(200,56,40,0.45)');
         Txt.draw(g, l, x1 + 3, y0 - 3, { col: RED });
     };
-    trench(66, 16, 4, 12, 'A', true); trench(48, 13, 5, 4, 'B'); trench(33, 14, 4, 3, 'C');
-    miniText(A, 'REOPENED', X(68), Y(28.8), RED, true); miniText(A, 'BACK-', X(48), Y(9.8), RED, true); miniText(A, 'FILLED', X(48), Y(11.6), RED, true);
+    const [,ax,ay,aw,ah]=at('trench');
+    trench(ax,ay,aw,ah,'A',true); trench(48, 13, 5, 4, 'B'); trench(33, 14, 4, 3, 'C');
+    miniText(A, 'REOPENED', X(ax+aw/2), Y(29.6), RED, true); miniText(A, 'BACK-', X(55), Y(6.3), RED, true); miniText(A, 'FILLED', X(55), Y(9.3), RED, true);
     // beside C, a Coptic word, underlined twice: ⲡⲏⲓ
     const cx = X(31), cy = Y(19.4);
     A.hl(cx, cy, 5, INK); A.vl(cx + 1, cy, 6, INK); A.vl(cx + 4, cy, 6, INK);
@@ -503,13 +510,16 @@ function surveyMapArt(g, A, W, H) {
     A.hl(cx - 1, cy + 8, 19, INK); A.hl(cx, cy + 10, 17, INK);
     A.line(cx + 12, cy - 2, X(34), Y(17) + 1, '#6a5a48');                                    // an arrow from the word to trench C
     // place names in pencil
-    const NAMES = [['OASIS', 8, 8.6], ['WORKERS CAMP', 12.5, 28.8], ['DIG ZONE', 28, 12.4], ['OSIRIS SHAFT', 36, 3.3], ['TENTS', 33.5, 27.8], ['GUARD POST', 60.5, 38.9], ['BOOTH', 46.5, 46.2], ['RAIL', 6, 45.4], ['OLD VILLAGE', 23, 36.6], ['CEMETERY', 25.5, 52.6], ['SHEIKH', 50, 55.2], ['WADI', 72, 50], ['TOWER', 71, 12], ['FOSSILS', 53.5, 43], ['SHELTER', 69.5, 37], ['ROAD IN >', 31.5, 55.2], ['PLATEAU', 60, 2.2], ['WRECK', 9.5, 51]];
+    const NAMES = [['OASIS',9,9],['WORKERS',11,30],['DIG',27,9],['SHAFT',37,1.4],['TENTS',37,28.5],
+        ['MINISTRY',189,42],['BOOTH',85,41.2],['RAIL',6,45],['RUINS',24,36],['CEMETERY',24,62],
+        ['TOMB',135,65],['WADI',130,56],['TOWER',195,4],['FOSSILS',54,43.5],['SHELTER',197,38.6],
+        ['ROAD IN',41,65],['PLATEAU',119,7],['WRECK',9,54]];
     for (const [s2, tx, ty] of NAMES) miniText(A, s2, X(tx), Y(ty), PEN, true);
     g.restore();
     // the frame, with the grid letters and numbers round it
     A.r(MX0, MY0, MX1 - MX0 + 1, 1, INK); A.r(MX0, MY1, MX1 - MX0 + 1, 1, INK); A.r(MX0, MY0, 1, MY1 - MY0, INK); A.r(MX1, MY0, 1, MY1 - MY0, INK);
     A.r(MX0 - 2, MY0 - 2, MX1 - MX0 + 5, 1, PEN); A.r(MX0 - 2, MY1 + 2, MX1 - MX0 + 5, 1, PEN); A.r(MX0 - 2, MY0 - 2, 1, MY1 - MY0 + 5, PEN); A.r(MX1 + 2, MY0 - 2, 1, MY1 - MY0 + 5, PEN);
-    for (let k = 0; k * 10 < L.W; k++) miniText(A, 'ABCDEFGH'[k], X(k * 10 + 5), MY0 - 8, PEN, true);
+    for (let k = 0; k < 10; k++) miniText(A, 'ABCDEFGHIJ'[k], column(k+.5), MY0 - 8, PEN, true);
     for (let k = 0; k * 10 < L.H; k++) miniText(A, k + 1, 3, Y(k * 10 + 5) - 2, PEN);
     // the title block
     const RX = 238, RW = W - RX - 6;
@@ -522,8 +532,8 @@ function surveyMapArt(g, A, W, H) {
     A.poly([[nx, ny - 12], [nx + 3, ny], [nx - 3, ny]], RED); A.poly([[nx, ny + 12], [nx + 3, ny], [nx - 3, ny]], INK); A.poly([[nx + 12, ny], [nx, ny + 2], [nx, ny - 2]], PEN); A.poly([[nx - 12, ny], [nx, ny + 2], [nx, ny - 2]], PEN);
     miniText(A, 'N', nx - 1, ny - 20, RED); miniText(A, 'E', nx + 15, ny - 2, PEN); miniText(A, 'S', nx - 1, ny + 16, PEN); miniText(A, 'W', nx - 18, ny - 2, PEN);
     miniText(A, 'GIZA >', nx, ny + 24, PEN, true); miniText(A, 'PYRAMIDS', nx, ny + 30, PEN, true);
-    // the scale bar
-    const sy = MY0 + 118; A.r(RX + 4, sy, 40, 3, INK); A.r(RX + 14, sy + 1, 10, 1, '#efe2c0'); A.r(RX + 34, sy + 1, 10, 1, '#efe2c0'); miniText(A, '0', RX + 3, sy + 5, PEN); miniText(A, '100 M', RX + 44, sy + 5, PEN, true);
+    A.hl(RX+5,MY0+114,RW-10,PEN);
+    miniText(A, 'SKETCH ONLY', nx, MY0+118, PEN, true);
     // the key
     const ky = MY0 + 131; miniText(A, 'KEY', RX + 2, ky, INK);
     A.r(RX + 2, ky + 8, 6, 4, INK); A.r(RX + 3, ky + 9, 4, 2, '#cdb48a'); miniText(A, 'BUILDING', RX + 11, ky + 8, PEN);

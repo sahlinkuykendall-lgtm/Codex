@@ -87,7 +87,7 @@ const GizaScore = (() => {
         const pressure=max(f.night_alert>0?1:0,Number(f.night_sus)||0,
             search ? .62+.38*Search.sus : 0, f.night_blackout ? .37 : 0);
         const wind=m.outdoor?GizaWeather.storm():m.dark?0:.25*(GizaWeather.outside?.()||0);
-        const working=m.outdoor?(GizaTransit.riding()?1:p.x>1890&&p.y<1010 ? .72 : 0):0;
+        const working=m.outdoor?(GizaTransit.riding()?1:p.x>GizaRoad.east(1890)&&p.y<1010 ? .72 : 0):0;
         return {home,paid,buried:m.dark,book:f.codex,wind,pressure,
             shift:max(home*(paid ? .94 : .29),working),still:paused()};
     }

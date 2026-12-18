@@ -563,9 +563,9 @@ const GizaArt = (() => {
                 }
                 // The mechanic works by a caged amber pilot light. It
                 // goes cold with the engine, even if the mains are still live.
-                if (m.outdoor && !sflag('night_blackout') && cx<2176 && cy<976 && cx+w>1984 && cy+h>783){
-                    pool(tg,2088-cx,872-cy,74,59,'#ffa653',.62*amount);
-                    pool(tg,2092-cx,872-cy,24,20,'#ffd680',.82*amount);
+                if (m.outdoor && !sflag('night_blackout') && cx<GizaRoad.east(2176) && cy<976 && cx+w>GizaRoad.east(1984) && cy+h>783){
+                    pool(tg,GizaRoad.east(2088)-cx,872-cy,74,59,'#ffa653',.62*amount);
+                    pool(tg,GizaRoad.east(2092)-cx,872-cy,24,20,'#ffd680',.82*amount);
                 }
                 for (const e of vis) {
                     if (e.person) {

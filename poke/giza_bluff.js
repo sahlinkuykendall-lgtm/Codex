@@ -5,7 +5,7 @@ const GizaBluff = (() => {
     const {round,sin,cos,abs,ceil}=Math;
     const ink='#162034',ivory='#fff0c8',copper='#ca7941',turq='#79eee0';
     const posts={
-        watch_0:{name:'Motor pool',x:2518,y:1495,
+        watch_0:{name:'Motor pool',x:GizaRoad.east(2518),y:1495,
             greet:'“I’ve got a photograph of every car on this lot. I still couldn’t tell you who drove any of them.”',
             stop:'“Hands where I can see them. Last time a mirror got broken, they took it out of my pay.”',
             proof:'night_call',ask:'“Who has the other radio from the fuel drums?”',
@@ -15,7 +15,7 @@ const GizaBluff = (() => {
             stop:'He drops the torch to your feet. “Tell me you didn’t open the carrier. Please.”',
             proof:'night_chart',ask:'Show him the quarry map from the lunch tin.',
             answer:'He tips the page towards the light. “That corner there. We had to photograph it before they filled it in. You can look, but keep the lid down.”'},
-        watch_2:{name:'Dispatch',x:2604,y:459,
+        watch_2:{name:'Dispatch',x:GizaRoad.east(2604),y:459,
             greet:'“I sign for a parcel. Somebody signs for me. The poor devil at the gate signs for us both.”',
             stop:'“Where’s your chit?” His pen hovers over a page of names. “I’ve already got one missing.”',
             proof:'trace_copy',ask:'“Look. Someone traced her signature.”',

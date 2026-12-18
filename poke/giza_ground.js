@@ -76,7 +76,9 @@ const GizaGround = {
             if (n(3)) A.hl(x + 4 + n(7), y - n(3), 1 + n(3), '#e8b977');
         }
         this.flats(A, L);
+        this.quarry(A, L);
         this.trails(A, L);
+        this.laneMarks(A, L);
         this.wadi(A, L);
         this.excavation(A, L);
         this.rails(A);
@@ -184,6 +186,66 @@ const GizaGround = {
             for(let i=0;i<26;i++){
                 const a=x+n(110)-35,b=y+8+n(18);
                 A.hl(a,b,2+n(10),n(2)?'#f3c389':'#db9c5e');
+            }
+        }
+    },
+
+    // The wash comes out of the northern cut. Its gravel banks disappear
+    // under both graded roads, so both crossings still read as driveable.
+    quarry(A, L) {
+        const R=rng('quarry wash'), n=m=>Math.floor(R()*m), banks=[];
+        for(let j=16;j<L.H;j++){
+            const x=4670+Math.sin(j*.29)*76+Math.sin(j*.68)*27;
+            banks[j]=[x-65-n(17),x+51+n(25)];
+        }
+        this.gravel(A,banks,n);
+        // Fan-shaped scree below the limestone outcrops. The marks are
+        // flat gravel, leaving the player's footing clear all the way up.
+        for(let i=65;i<64+GizaRoad.tiles;i++){
+            let j=1;
+            while(j<L.H && L.get(i,j)===T.ROCK)j++;
+            const x=i*TILE, y=j*TILE;
+            for(let k=0;k<11;k++){
+                const a=x+n(68)-14,b=y+Math.floor(R()*R()*105);
+                A.ell(a,b,9+n(22),2+n(6),n(2)?'#eebd7d':'#efc389');
+                A.hl(a,b+1,3+n(11),'#ffe6af');
+                if(!n(3))this.chip(A,a,b,1+n(3));
+                if(!n(9))this.slab(A,a,b,12+n(14),4+n(5),n);
+            }
+        }
+        // Heavy crawler tread left in an arc behind the parked excavator.
+        for(let t=0;t<154;t+=5)for(const side of [-1,1]){
+            const x=4340+t, y=1338+side*13+Math.round(t*t/185);
+            if(n(8)){
+                const d=Math.round(t/23);
+                A.line(x+d,y-3,x-d,y+3,'#d39660').line(x+2+d,y-3,x+2-d,y+3,'#ffe1a3');
+            }
+        }
+    },
+
+    // Chipped lime on the vehicle routes. Break the centre line before
+    // each junction and place a short stop bar on the entering side.
+    laneMarks(A,L){
+        const R=rng('haul road'),n=m=>Math.floor(m*R());
+        function stripe(x,y,vertical,w){
+            const dx=vertical?0:1,dy=vertical?1:0;
+            for(let i=0;i<w;i++){
+                const u=x+i*dx,v=y+i*dy;
+                if(!n(17))continue;
+                A.px(u-dy,v-dx,n(4)?'#fff1c0':'#f8d898').px(u,v,'#ffe6ad');
+                A.px(u+dy,v+dx,n(4)?'#d69255':'#edbc80');
+            }
+        }
+        for(const [x,y,u,v] of L.publicRoads){
+            const vert=x===u, length=(u-x+v-y)*TILE;
+            for(let t=56;t<length-56;t+=40){
+                const a=x*TILE+(vert?0:t),b=y*TILE+(vert?t:0);
+                if(!vert && L.publicRoads.some(([i,j,k,l])=>i===k && y>=j && y<=l && Math.abs(i*TILE-a-9)<48))continue;
+                stripe(a,b,vert,17+n(4));
+            }
+            if(vert){
+                if(y===38||y===52)stripe(x*TILE+3,y*TILE+43,false,21);
+                if(v===38||v===52)stripe(x*TILE-24,v*TILE-43,false,21);
             }
         }
     },
@@ -333,6 +395,10 @@ const GizaGround = {
                 else banks[j][1]=(i+1)*TILE;
             }
         }
+        this.gravel(A,banks,n);
+    },
+
+    gravel(A,banks,n) {
         const bank=(row,side,t)=>{
             const v=banks[row][side],u=(banks[row+(t<0?-1:1)]||banks[row])[side];
             return v+(u-v)*Math.abs(t);
@@ -598,7 +664,8 @@ const GizaGround = {
             for(let u=start;u<end;){
                 let w=36+n(69);
                 if(end-u-w<27)w=end-u;
-                const h=j<10?48+Math.round(vnoise(u,j,147,29)*47)+n(15):15+n(8);
+                const high=j<10 || (u>=64*TILE && u<(64+GizaRoad.tiles)*TILE && j<32);
+                const h=high?48+Math.round(vnoise(u,j,147,29)*47)+n(15):15+n(8);
                 face(u,(j+1)*TILE-2+n(4),w,h);
                 u+=w;
             }

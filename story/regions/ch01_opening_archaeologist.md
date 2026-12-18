@@ -1,13 +1,13 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Playable in the pixel build, P0.68.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
+**Playable in the pixel build, P0.69.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js`, `giza_secrets.js` and the night shift files coordinated by `giza_night.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
 | Act | I (prologue) |
 | Background | Archaeologist only (no other background can visit this area) |
 | Biome | The desert plateau and dig camp on the western edge of the Giza necropolis, with the pyramids on the skyline |
-| Size | 94 × 70 tiles on the surface |
+| Size | 209 × 70 tiles on the surface |
 | Main / side hours | 1–1.5 / 1.5–2 |
 | Time | **One night.** The story clock runs from 20:30 to 04:40 (an in-game minute every 2 real seconds while you play). Resting at the fire or the camp bed skips an hour, or straight to midnight |
 | Revisit | No (it's the opening). Giza returns in Ch14. After the chapter ends you can keep exploring the camp |
@@ -65,6 +65,10 @@ Abdallah shields the lantern with his hand. The first moving light and a short n
 At the gate the first lead points up the main road and left to Miriam’s tent. Check the desk or follow another lead. The objective changes with the evidence and decisions already recorded. The player can recall guidance with T, open the map with M and switch to the shuttle view with Space. Only ordinary leads belong on the main trail.
 
 The dorm, mess and workers’ fire sit west of the main road. The dig gate controls the fenced northern yard. The east road serves the trailer and Trench A. The watchtower has a public approach. Six shuttle stops connect the workers’ camp, main gate, Trench A, Ministry Post, south checkpoint and tomb road. The caravan yard has access to the rail halt.
+
+The supply truck takes the northern road across the plateau. Ask at either sign for a ride between Main Road and Trench Road. A person walking that stretch passes a stone carrier, the weigh station, a water stop, a parked excavator and a limestone arch. The southern road connects Farouk’s checkpoint to the Ministry Post. Turn south at the second crossing for the tomb. Both roads are open to foot traffic. Nothing on either road is required to advance the investigation.
+
+The shuttle and the supply truck wait twenty seconds before setting out again. A passenger who names a destination leaves at once. On an empty run the men step down for a short exchange, climb back in and wait for passengers. On a booked run the stop clock starts after the arrival scene.
 
 Three guards watch the motor pool, dispatch yard and film store. A fixed camera covers the receiver. Keep their attention inside the marked staff areas. A pebble can turn a guard. Ordinary footsteps and public lights are safe. Reading private files in the site office and trailer is a deliberate choice. Only Lena’s midnight search turns the yard around Miriam’s tent into a watched space. Keep the roads clear even then. The payroll ledger, tent, trench, find store and main exits keep their story conditions.
 

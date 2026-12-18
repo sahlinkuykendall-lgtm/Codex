@@ -176,8 +176,8 @@
     }
     // Lettered pegs replace overlapping place labels. Pins sit in their
     // natural spots where possible. Short leader lines separate close sites.
-    function shuttle(a,x,y) {
-        a.r(x-4,y-4,9,9,navy).r(x-3,y-3,7,7,mint).r(x-2,y-2,5,5,jade).hl(x-1,y-1,3,cream);
+    function shuttle(a,x,y,cart=false) {
+        a.r(x-4,y-4,9,9,navy).r(x-3,y-3,7,7,cart?red:mint).r(x-2,y-2,5,5,cart?copper:jade).hl(x-1,y-1,3,cream);
     }
     function star(a,x,y) {
         for(const d of [1.3,1]) {
@@ -190,7 +190,7 @@
         }
         gem(a,x,y,1,copper);
     }
-    function pins(a,x,y,w,h,seen,player,target,time,stops,goal) {
+    function pins(a,x,y,w,h,seen,player,target,time,stops,goal,offset) {
         const occupied=[player];
         function place([u,v]){
             let q;
@@ -207,55 +207,57 @@
         }
         if(goal)goal=place(goal);
         if(target)target=place(target);
-        stops=stops.map(place);
+        stops=stops.map(p=>[...place(p),p[2]]);
         const pegs=seen.map(p=>place([round((w-1)*p.x/Game.maps.ch1.pw),round((h-1)*p.y/Game.maps.ch1.ph)]));
         pegs.forEach(([px,py],i)=>{
             const u=x+px,v=y+py;
             cut(a,u-5,v-5,11,11,deep,jade);
-            print(a,String.fromCharCode(65+i),u,v-7,cream,'center',small);
+            print(a,String.fromCharCode(65+offset+i),u,v-7,cream,'center',small);
         });
-        for (const [u,v] of stops) shuttle(a,x+u,y+v);
+        for (const [u,v,cart] of stops) shuttle(a,x+u,y+v,cart);
         if(target) pin(a,x+target[0],y+target[1],true);
         pin(a,x+player[0],y+player[1],false,time);
         if(goal){a.ell(x+goal[0],y+goal[1],7,7,deep);star(a,x+goal[0],y+goal[1]);}
     }
-    function places(a,x,y,w,h,seen,task) {
-        let top=y;
-        const n=seen.length, spare=h-n*13;
-        const areaName=Game.placeName().replace(/^THE /,'');
-        if(spare>=59) {
-            horizon(a,x,y,w,min(51,floor(spare*.45))); top+=min(51,floor(spare*.45))+4;
-            print(a,fit(areaName,w,small),x,top,gleam,'left',small);
-            top+=17;
+    function places(a,map,x,y,w,h,seen,task) {
+        // Put the index beneath the map so the long east road remains legible.
+        // Page the index and its lettered pins together, keeping all stops visible.
+        const cols=max(1,min(5,floor(w/120))),cw=floor(w/cols);
+        if(!seen.length && w>=370 && h>=50) {
+            const artW=min(150,floor(w*.32)),artH=min(h-3,62);
+            horizon(a,x,y,artW,artH);
+            x+=artW+10;w-=artW+10;
         }
-        if(task && y+h-top-n*13>=46){
-            let lines=Txt.wrap(task.summary||task.text,w,small);
-            if(lines.length*11+21>y+h-top-n*13)lines=Txt.wrap(task.text,w,small);
-            if(lines.length*11+21<=y+h-top-n*13) {
-                if(task.main)star(a,x+4,top+6);else gem(a,x+4,top+6,4,red);
-                print(a,task.main?'MAIN GOAL':'TRACKING',x+14,top,mint,'left',small); top+=14;
-                for(const s of lines) {print(a,s,x,top,cream,'left',small);top+=11;}
-                top+=6;
-            }
+        const lines=task?Txt.wrap(task.summary||task.text,w,small):[];
+        const intro=lines.length*12+4;
+        if(lines.length && h>=intro+(seen.length?36:0)) {
+            lines.forEach((s,i)=>print(a,s,x,y+i*12,cream,'left',small));
+            y+=intro; h-=intro;
         }
-        if(!n) {
-            if(y+h-top>=31)Txt.wrap('Landmarks appear as you explore.',w,small).forEach((s,i)=>print(a,s,x,top+i*12,muted,'left',small));
-            return;
+        if(!seen.length){
+            if(h>=13)print(a,fit('Landmarks appear as you explore.',w,small),x,y,muted,'left',small);
+            return {items:[],offset:0};
         }
-        if(y+h-top-n*12>=19) {
-            a.hl(x,top,w,line);
-            print(a,'LANDMARKS',x,top+3,mint,'left',small);top+=18;
-        }
-        const row=min(15,floor((y+h-top)/n)), f=row>=13?font:row>=10?small:'bold 8px Arial, "DejaVu Sans", sans-serif';
-        seen.forEach((p,i)=>{
-            const ty=top+row*i,base=ty+floor((row-13)/2);
-            if(row>=11) a.r(x,ty,14,row-1,jade);
-            print(a,String.fromCharCode(65+i),x+7,base,row>=11?mint:gold,'center',f);
-            const name=p.name.replace(/^THE /,'');
-            const left=w<125?14:19;
-            const type=Txt.width(name,f)<=w-left?f:Txt.width(name,slim)<=w-left?slim:'bold 8px Arial, "DejaVu Sans", sans-serif';
-            print(a,fit(name,w-left,type),x+left,base,paper,'left',type);
+        const rows=max(1,floor((h-16)/14)),size=cols*rows;
+        map.localPages=ceil(seen.length/size);
+        map.localPage=min(map.localPage||0,map.localPages-1);
+        const offset=map.localPage*size,items=seen.slice(offset,offset+size);
+        print(a,'LANDMARKS',x,y,mint,'left',small);
+        const page=map.localPages>1?'◄   '+(map.localPage+1)+' / '+map.localPages+'   ►':'';
+        if(page)print(a,page,x+w,y,gleam,'right',small);
+        const last=x+w-(page?Txt.width(page,small)+8:0);
+        a.hl(x+77,y+6,max(0,last-x-77),line);
+        y+=16;
+        const row=min(19,floor((h-16)/ceil(items.length/cols)));
+        items.forEach((p,i)=>{
+            const u=x+cw*(i%cols),v=y+floor(i/cols)*row+floor((row-13)/2);
+            cut(a,u,v,13,13,jade,blue);
+            print(a,String.fromCharCode(65+offset+i),u+6,v,mint,'center',small);
+            const name=p.name.replace(/^THE /,'').toLowerCase().replace(/(^| )\w/g,ch=>ch.toUpperCase());
+            const type=Txt.width(name,small)<=cw-20?small:slim;
+            print(a,fit(name,cw-20,type),u+17,v,paper,'left',type);
         });
+        return {items,offset};
     }
 
     // Water and land use the original coordinates. A stippled shore, a band
@@ -352,13 +354,21 @@
         lines.forEach((ln,i)=>print(a,ln,x,y+47+i*gap,paper,'left',f));
     }
 
-    function connections(a,map,x,y,w,h,ix,iy,iw,ih){
-        const {stations,nodes,links}=GizaTransit.network;
+    function connections(a,map,x,y,w,h,ix,iy,iw,ih,headY){
+        const {stations,nodes,links,cart}=GizaTransit.network;
         const [px,py]=Game.outdoorPos(),m=Game.maps.ch1;
         const at=(u,v)=>[x+round(u*(w-1)/m.pw),y+round(v*(h-1)/m.ph)];
         const pts=nodes.map(([u,v])=>at(u,v)),[sx,sy]=at(px,py);
-        const [near]=stations.map((_,i)=>i).sort((i,j)=>Math.hypot(nodes[i][0]-px,nodes[i][1]-py)-
-            Math.hypot(nodes[j][0]-px,nodes[j][1]-py));
+        const platforms=nodes.slice(0,stations.length).concat(cart);
+        const distance=([u,v])=>Math.hypot(u-px,v-py);
+        const near=platforms.reduce((best,p,i)=>distance(p)<distance(platforms[best])?i:best,0);
+        const truck=m.ents.find(e=>e.route?.id==='cart').route;
+        const cargo=cart.map(([u,v])=>at(u,v)),labels=stations.concat(truck.names);
+        if(w>=364){
+            const d=abs(truck.b-truck.a);
+            const eta='A–B   '+round(d/moveSpeed(false))+'s walk  /  '+ceil(d/truck.v+.35)+'s ride';
+            print(a,eta,x+w/2+13,headY,cream,'center',small);
+        }
         a.r(x,y,w,h,'#141b376b');
         for(const r of [2,1]){
             for(const [u,v] of links){
@@ -366,51 +376,66 @@
                 a.r(min(ax,bx)-r,min(ay,by)-r,abs(ax-bx)+1+2*r,abs(ay-by)+1+2*r,r===2?navy:mint);
             }
         }
-        const compressed=ih<160;
-        const row=min(24,floor((ih-(compressed?20:36))/stations.length));
-        const first=iy+(compressed?17:23),type=iw<130?small:font;
-        print(a,'CREW SHUTTLE',ix+2,iy+1,gleam,'left',type);
-        if(!compressed)a.hl(ix+1,iy+17,iw-2,line);
+        // The supply truck shares the northern road. Offset its dashes so
+        // both lines survive at maximum zoom and point back to the platforms.
+        const [[left,cy],[right]]=cargo,track=cy+4;
+        a.r(left-1,track-2,right-left+3,5,navy);
+        for(let u=left;u<right;u+=8)a.r(u,track-1,min(5,right-u),3,red);
+        const stops=pts.slice(0,stations.length);
+        for(const [u,v] of cargo) {
+            a.r(u-2,v-13,5,track-v+15,navy).vl(u,v-13,track-v+14,red);
+            a.r(u-1,v-1,3,3,cream);
+            stops.push([u,v-13]);
+        }
         function marker(i,u,v){
-            const col=i===near?gleam:mint;
-            a.ell(u,v,7,7,black).ell(u,v,6,6,col);
-            print(a,i+1,u,v-6,navy,'center',small);
+            const bus=i<stations.length;
+            const col=i===near?gleam:bus?mint:red;
+            if(bus)a.ell(u,v,7,7,black).ell(u,v,6,6,col);
+            else cut(a,u-7,v-7,15,15,black,col);
+            print(a,bus?i+1:String.fromCharCode(65+i-stations.length),u,v-6,navy,'center',small);
         }
-        const atStop=pts.slice(0,stations.length).some(([u,v])=>Math.hypot(u-sx,v-sy)<11);
-        if(atStop)a.ell(...pts[near],10,10,cream).ell(...pts[near],9,9,navy);
+        if(stops.some(([u,v])=>Math.hypot(u-sx,v-sy)<12))
+            a.ell(...stops[near],10,10,cream).ell(...stops[near],9,9,navy);
         else pin(a,sx,sy,false,map.t);
-        for(let i=0;i<stations.length;i++){
-            marker(i,...pts[i]);
-            const t=first+row*i;
-            if(i===near)cut(a,ix,t,iw,row,copper,blue);
-            marker(i,ix+9,t+floor(row/2));
-            print(a,fit(stations[i],iw-21,type),ix+20,t+floor(row/2)-6,i===near?gleam:cream,'left',type);
+        stops.forEach(([u,v],i)=>marker(i,u,v));
+        const cw=floor(iw/3),head=ih<58?0:14,row=min(24,floor((ih-head)/3));
+        const type=cw<125?small:font;
+        if(head) {
+            print(a,'CREW SHUTTLE',ix+3,iy,mint,'left',type);
+            print(a,cw<79?'TRUCK':'SUPPLY TRUCK',ix+2*cw+3,iy,red,'left',cw<100?slim:type);
         }
-        const bottom=first+row*stations.length;
-        if(iy+ih-bottom>17)print(a,'Gold = nearest stop',ix+2,bottom+4,gleam,'left',small);
-        if(iy+ih-bottom>44) {
-            print(a,'Face a teal sign.',ix+2,bottom+19,muted,'left',small);
-            print(a,'Space to ride free.',ix+2,bottom+31,cream,'left',small);
-        }
+        a.vl(ix+2*cw-4,iy+1,row*3+head-2,line);
+        labels.forEach((name,i)=>{
+            const u=ix+floor(i/3)*cw,v=iy+head+(i%3)*row;
+            if(i===near)cut(a,u,v,cw-6,row,copper,blue);
+            marker(i,u+9,v+floor(row/2));
+            const f=Txt.width(name,type)<=cw-24?type:slim;
+            if(Txt.width(name,f)>cw-24)name=['Workers','Gate','Trench A','Ministry',cw<91?'S. post':'S. checkpoint','Tomb rd.','Main rd.','Trench rd.'][i];
+            print(a,fit(name,cw-24,f),u+19,v+floor(row/2)-6,i===near?gleam:cream,'left',f);
+        });
+        const end=iy+head+3*row;
+        print(a,cw<86?'Nearest':'Gold = nearest',ix+2*cw+4,end-ceil(row/2)-6,gleam,'left',slim);
     }
     function mapDraw(g,map) {
-        const a=pa(g),W=Game.VW,H=Game.VH,compact=H<225||W<360,edge=compact?7:13;
+        const a=pa(g),W=Game.VW,H=Game.VH;
         const far=Game.set.motion?!!map.level:map.zoom>=.5;
+        const compact=far?H<225||W<360:H<250||W<400,edge=compact?7:13;
         const transit=!far && map.shuttleView;
         const seen=Game.maps.ch1.places.filter(p=>Game.seen[p.id]);
         a.r(0,0,W,H,black);
         cut(a,2,2,W-4,H-4,copper,navy);
         const y=compact?23:34,bottom=H-(compact?21:29),height=bottom-y;
         const ratio=far?1.21:Game.camp.W/Game.camp.H;
-        const w=min(round(height*ratio),W-edge*2-(compact?121:155)),h=round(w/ratio);
-        const x=edge+2,top=y+floor((height-h)/2);
+        const w=far?min(round(height*ratio),W-edge*2-(compact?121:155)):W-edge*2-4;
+        const h=far?round(w/ratio):min(round(w/ratio),max(36,height-(height<122?52:68)));
+        const x=edge+2,top=far?y+floor((height-h)/2):y;
         const ix=x+w+(compact?9:14),iw=W-ix-edge;
         compass(a,edge+9,compact?12:16,compact?7:10);
         const objective=!far && !transit && GizaObjective.current();
         const headY=compact?6:10;
-        print(a,far?'EGYPT':transit?'GIZA  /  ROUTES':objective?'GIZA':'GIZA   /   DIG CAMP',edge+25,headY,gleam);
-        const count=seen.length+' / '+Game.maps.ch1.places.length+(objective && W<410?' found':' places found');
-        print(a,far?'Region '+(map.sel+1)+' / '+map.list().length:transit?GizaTransit.network.stations.length+' stops · Free':count,W-edge-2,headY,mint,'right');
+        print(a,far?'EGYPT':transit?(W<243?'ROUTES':'GIZA  /  ROUTES'):objective||W<260?'GIZA':'GIZA   /   DIG CAMP',edge+25,headY,gleam);
+        const count=seen.length+' / '+Game.maps.ch1.places.length+(W<240?'':objective && W<410?' found':' places found');
+        print(a,far?'Region '+(map.sel+1)+' / '+map.list().length:transit?(GizaTransit.network.stations.length+GizaTransit.network.cart.length)+' stops · Free':count,W-edge-2,headY,mint,'right');
         if(objective){
             const goalW=W-2*edge-94-Txt.width(count);
             const name=Txt.width(objective.title,small)<=goalW?objective.title:objective.label||objective.title;
@@ -424,7 +449,8 @@
             destination(a,region,ix,y,iw,height);
         } else if(transit) {
             g.drawImage(campSheet(w,h),x,top);
-            connections(a,map,x,top,w,h,ix,y,iw,height);
+            connections(a,map,x,top,w,h,x,y+h+6,w,height-h-6,headY);
+            if(W>=410) print(a,W>=467?'Face a stop sign and press Space.':'Space at a sign to ride.',x,H-(compact?16:21),cream,'left',small);
         } else {
             const [px,py]=Game.outdoorPos(),m=Game.maps.ch1;
             const at=(u,v)=>[round(u*(w-1)/m.pw),round(v*(h-1)/m.ph)];
@@ -432,27 +458,29 @@
             const t=manual && Game.map.outdoor && Tracker.id ? Tracker.target() : null;
             const target=t&&Number.isFinite(t.x+t.y)?at(t.x,t.y):null;
             g.drawImage(campSheet(w,h),x,top);
-            const stops=m.ents.filter(e=>e.stop?.id==='shuttle').map(e=>at(e.x,e.y));
+            const stops=m.ents.filter(e=>e.stop).map(e=>[...at(e.x+e.w/2,e.y+e.d),e.stop.id==='cart']);
             const player=at(px,py);
             const goal=objective && Number.isFinite(objective.x)&&Number.isFinite(objective.y)?at(objective.x,objective.y):null;
-            pins(a,x,top,w,h,seen,player,target,map.t,stops,goal);
-            if(stops.length){
-                if(W>460){
-                    const p=edge+(target?102:53);
-                    shuttle(a,p,H-15);print(a,'Stop',p+10,H-21,cream,'left',small);
-                }
+            const task=manual?Story.s.tasks.find(t=>t.id===Tracker.id):{text:objective.detail,summary:objective.summary};
+            const {items,offset}=places(a,map,x,y+h+6,w,height-h-6,seen,task);
+            pins(a,x,top,w,h,items,player,target,map.t,stops,goal,offset);
+            if(W>(target?470:421)) {
+                const p=edge+(target?102:53),fy=H-(compact?10:15);
+                shuttle(a,p,fy);print(a,'Shuttle',p+8,fy-6,cream,'left',small);
+                shuttle(a,p+57,fy,true);print(a,'Truck',p+65,fy-6,cream,'left',small);
             }
-            places(a,ix,y,iw,height,seen,manual?Story.s.tasks.find(t=>t.id===Tracker.id):{main:true,text:objective.detail||objective.label||objective.title,summary:objective.summary});
-            pin(a,edge+7,H-(compact?10:15));
-            print(a,'You',edge+17,H-(compact?16:21),cream,'left',small);
-            if(target) {
+            if(W>=275) {
+                pin(a,edge+7,H-(compact?10:15));
+                print(a,'You',edge+17,H-(compact?16:21),cream,'left',small);
+            }
+            if(target && W>=332) {
                 pin(a,edge+54,H-(compact?10:15),true);
                 print(a,'Task',edge+64,H-(compact?16:21),cream,'left',small);
             }
         }
         chartFrame(a,x,top,w,h);
-        keys(a,W-edge-2,H-(compact?16:21),far?[['◄ ►','Region'],['ESC','Back'],['M','Close']]:transit?
-            [['SPACE','Camp map'],['M','Egypt'],['ESC','Back']]:[['SPACE',compact?'Bus':'Shuttle routes'],['M','Egypt'],['ESC','Close']]);
+        keys(a,W-edge-2,H-(compact?16:21),W<240&&!far?[['SPACE',transit?'Map':'Routes'],['M','Egypt']]:far?[['◄ ►','Region'],['ESC','Back'],['M','Close']]:transit?
+            [['SPACE',compact?'Map':'Camp map'],['M','Egypt'],['ESC','Back']]:[['SPACE','Routes'],['M','Egypt'],['ESC','Close']]);
     }
 
 
@@ -607,7 +635,7 @@
         }
     }
     function phoneDraw(g,phone){
-        const a=pa(g),W=Game.VW,H=Game.VH,compact=H<225||W<360;
+        const a=pa(g),W=Game.VW,H=Game.VH,compact=H<250||W<400;
         const w=min(W-(compact?21:54),467),h=min(H-(compact?9:20),353);
         const x=(W-w)>>1,y=(H-h)>>1,inset=compact?6:9;
         const X=x+inset,Y=y+inset,sw=w-inset*2;

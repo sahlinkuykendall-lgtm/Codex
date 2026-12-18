@@ -199,7 +199,7 @@ const GizaWeather = (() => {
                 const v=(1-hypot(dx,dy)/(TILE*range))*volume;
                 if(v>amp){pick=name;amp=v;side=dx/(TILE*4);}
             };
-            if(!off)consider('motor',65,27.5,9,.05);
+            if(!off)consider('motor',65+GizaRoad.tiles,27.5,9,.05);
             for(const r of routes)if(!r.wait)consider('engine',r.x/TILE,r.y/TILE,7,.032);
             consider('fire',16.5,30.5,8,.045);
             consider('water',8.5,16.5,8,.028);
@@ -258,11 +258,17 @@ const GizaWeather = (() => {
     function prepare(m){
         hush();
         camp=m;elapsed=0;wave=null;
+        // Leave room for the latest front (52s), its slowest sweep
+        // (79 px/s), the longest tail (32s) and the last airborne grains.
+        // Keep its actual speed and the first storm at the gate unchanged.
+        period=max(132,Math.ceil(52+(m.pw+350)/79+32));
         // Bake these once with the rest of the map so the first gust
         // never interrupts movement to generate three noise textures.
         if(!Game.set.motion)for(let i=0;i<3;i++)plume(i);
+        const windbreaks=['ow_shelter','d_gearstor','d_truck1','d_truck2','d_tarp',
+            'road_shade_north','road_shade_south','road_scale','road_scale_south'];
         walls=m.doors.map(d=>d.b).filter(Boolean)
-            .concat(m.ents.filter(e=>['ow_shelter','d_gearstor','d_truck1','d_truck2','d_tarp'].includes(e.id)));
+            .concat(m.ents.filter(e=>windbreaks.includes(e.id)));
         routes=m.ents.filter(e=>e.route).map(e=>e.route);
         clue=World.addEnt(m,{x:round(40.75*TILE),y:round(41.8*TILE),w:0,d:0,
             id:'wind_receipt',script:'wind_receipt',label:'Pink fuel docket',spr:peg(),gone:true});
@@ -282,9 +288,9 @@ const GizaWeather = (() => {
     // A front crosses the entire plateau, rather than following the camera.
     // The saved seed fixes its direction, strength and timing on reload. Time
     // also moves indoors, so waiting under canvas is a real way to sit it out.
-    let seed, wave, source=1, duration=24, peak=1, front=0, velocity=92, walls=[];
+    let seed, wave, period, source=1, duration=24, peak=1, front=0, velocity=92, walls=[];
     function forecast(){
-        const cycle=floor(elapsed/132);
+        const cycle=floor(elapsed/period);
         if(wave!==cycle){
             wave=cycle;
             const draw=i=>hash2(seed+31*i,cycle+23);
@@ -294,7 +300,7 @@ const GizaWeather = (() => {
             peak=cycle ? .72+draw(3)*.28 : 1;
         }
         const start=cycle ? 28+hash2(seed,cycle)*24 : 45;
-        front=(elapsed-132*cycle-start)*velocity;
+        front=(elapsed-period*cycle-start)*velocity;
     }
     function direction(){return source;}
     function face(y){

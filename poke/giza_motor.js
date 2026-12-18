@@ -92,7 +92,8 @@ const GizaMotor = (() => {
     function street(g,r){
         const s=r.layover;
         if(!s||r.wait<=0)return;
-        const t=duration*(1-r.wait/s.length);
+        // The crew climb back in at their normal pace, then wait inside.
+        const t=s.length-r.wait;
         if(t<0||t>duration)return;
         const x=r.vertical?15:-6,y=4,a=pa(g);
         if(t>.3&&t<6){
@@ -103,7 +104,7 @@ const GizaMotor = (() => {
     }
     function caption(g,r,cx,cy){
         if(!r.layover || !r.wait || Dlg.active || movie || Math.hypot(r.x-Game.player.x,r.y-Game.player.y)>124)return;
-        const t=duration*(1-r.wait/r.layover.length);
+        const t=r.layover.length-r.wait;
         if(t<1.15||t>5.35)return;
         const s=r.layover.lines[t<3.25?0:1], w=Txt.width(s)+14;
         const x=round(max(3,min(Game.VW-w-3,r.x-cx-w/2))),y=round(r.y-cy-65);

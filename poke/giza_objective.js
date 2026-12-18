@@ -86,6 +86,14 @@ const GizaObjective = (() => {
             else if(dest.person && id==='c1a_lindqvist') cue='Find him by the trailer.';
             if(action) cue=action;
         }
+        // Suggest a ride only when crossing the plateau. Never replace a
+        // nearby interaction or change the actual bearing and story target.
+        if(m.outdoor && !action && abs(dx)>70*TILE && !GizaTransit.riding() && !GizaTransit.mounted()) {
+            const {stations,nodes}=GizaTransit.network;
+            const to=i=>hypot(nodes[i][0]-nav.x,nodes[i][1]-nav.y);
+            const stop=stations.reduce((best,_,i)=>to(i)<to(best)?i:best,0);
+            cue='Shuttle to '+stations[stop]+' · M';
+        }
         const head=['N','NE','E','SE','S','SW','W','NW'][round(4*atan2(dx,-dy)/PI+8)%8];
         const bearing=facing?'Here':dist<TILE?'Nearby':head+'  '+round(dist/TILE)+' m';
         return {title,label,x,y,id,room,nav,markY,detail:cue,summary,bearing,facing,near,action};

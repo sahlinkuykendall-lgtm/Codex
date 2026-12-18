@@ -89,14 +89,14 @@ const GizaShifts = (() => {
         const slate=prop(m,'shift_slate','Shift board',702,958,64,7,84,54,board,{x:33,y:-30,r:48,c:'#ffc56b',flicker:true});
         slate.script='shift_slate';
         World.addSolid(m,slate.x,slate.y,64,7,slate);
-        const markers=[1068,930,813,684].map((y,i)=>prop(m,'shift_light_'+i,null,2376,y,10,4,30,44,marker,
+        const markers=[1068,930,813,684].map((y,i)=>prop(m,'shift_light_'+i,null,GizaRoad.east(2376),y,10,4,30,44,marker,
             {x:0,y:-27,r:75,c:'#76ffe3',flicker:true}));
-        const tent=prop(m,'shift_rest','Crew canteen',2185,868,70,12,90,64,rest,
+        const tent=prop(m,'shift_rest','Crew canteen',GizaRoad.east(2185),868,70,12,90,64,rest,
             {x:0,y:-32,r:69,c:'#ffca79',flicker:true});
         tent.script='shift_rest';
         World.addSolid(m,tent.x,tent.y,70,12,tent);
         const look={skin:3,head:'bandana',headCol:CLOTH.sand,top:CLOTH.nile,legs:CLOTH.ochre,face:'tache'};
-        const hand=World.addEnt(m,{id:'shift_porter',label:'Canteen porter',script:'shift_rest',x:2130,y:873,
+        const hand=World.addEnt(m,{id:'shift_porter',label:'Canteen porter',script:'shift_rest',x:GizaRoad.east(2130),y:873,
             w:0,d:0,sortY:873,ghost:true,person:{sheet:personSheet(look),dir:DIR.right,frame:0}});
         m.people.push(hand);
         m.shift={tent,markers,hand};

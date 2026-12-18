@@ -8,7 +8,7 @@ const GizaIncidents = (() => {
         flame='#fa6238', shade='#28183872';
     const locations=[
         {key:'rail',x:824,y:1464,from:clockAt(20,50),to:clockAt(21,50),label:'Slipping case'},
-        {key:'fare',x:1440,y:1625,from:clockAt(22,10),to:clockAt(23,35),label:'Southbound luggage'},
+        {key:'fare',x:GizaRoad.booth(1440),y:1625,from:clockAt(22,10),to:clockAt(23,35),label:'Southbound luggage'},
         {key:'fire',x:623,y:1041,from:clockAt(0,50),to:clockAt(2,20),label:'Ticket copies'},
         {key:'ash',x:623,y:1041,from:clockAt(2,20),to:Infinity,label:'Cold embers'}
     ];

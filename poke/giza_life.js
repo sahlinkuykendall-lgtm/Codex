@@ -240,7 +240,8 @@ const GizaLife = (() => {
         ['rail',428,550,1348,25,7.2],
         ['well',825,965,1050,24,5.9],
         ['stores',1515,1662,1012,28,4.1],
-        ['walk',2450,2630,1297,19,2.8],
+        ['walk',3970,4250,1145,18,1.4],
+        ['walk',GizaRoad.east(2450),GizaRoad.east(2630),1297,19,2.8],
     ];
     // At a break, finish this trip first. A carrier unloading at the far
     // end starts back empty-handed. Phase only advances during free play.
@@ -295,8 +296,8 @@ const GizaLife = (() => {
             }
         }
         if (visible(1707,1439)) add(1707,1439,camel('gate',floor(t*6)%96,true),true);
-        if (visible(2712,1152)) {
-            const i=vis.findIndex(e=>e.label==='Camel' && e.x===2712);
+        if (visible(GizaRoad.east(2712),1152)) {
+            const i=vis.findIndex(e=>e.label==='Camel' && e.x===GizaRoad.east(2712));
             if (i>=0) vis[i]={ ...vis[i], spr:camel('rest',floor(t*6)%96,false), life:true, camel:true };
         }
         const pose = (job,x,y,left,rate,offset) => {
@@ -308,9 +309,9 @@ const GizaLife = (() => {
         if(visible(555,943))GizaShifts.fire(vis,555,943,t,serving);
 
         // The Rais promises two men and a lamp only once payroll is settled.
-        if (cx+w>2368 && cy+h>650 && cx<2558 && cy<750 && c1aHelped() && !sflag('trenchA')) {
-            pose('pick',2447,715,false,15,0);
-            pose('lamp',2499,711,true,8,4);
+        if (cx+w>GizaRoad.east(2368) && cy+h>650 && cx<GizaRoad.east(2558) && cy<750 && c1aHelped() && !sflag('trenchA')) {
+            pose('pick',GizaRoad.east(2447),715,false,15,0);
+            pose('lamp',GizaRoad.east(2499),711,true,8,4);
         }
     }
     return { populate };

@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.69 — 2026-12-17 — (branch `chatgbt-version`) The eastern roads
+
+- Extended the Giza surface from 94 × 70 to 209 × 70 tiles. The buildings and people retain their scale. The western camp keeps its short opening walk. Trench A, the watchtower and Ministry Post now lie across the plateau.
+- The two eastbound roads meet at two intermediate junctions. Farouk works the first crossing and the second heads to the tomb. Look for the weigh station, the limestone arch and two places to refill a canteen.
+- The supply truck runs between Main Road and Trench Road. That crossing now takes 45 seconds on foot at a normal pace or about 14 seconds by truck in clear weather. You can call it from either sign. Choose a destination at any of the six crew shuttle stops.
+- The truck and shuttle wait 20 seconds before pulling away on their own. Boarding ends the wait. Salih and Ibrahim finish their conversation and climb back aboard at their usual pace. After a passenger arrival, the full wait starts when the scene ends or is skipped.
+- Press M and then Space to see both services. The route map shows the closest platform and the travel times. The survey sheets, Miriam’s wall map, objective guidance, guard posts, wildlife and workers follow the new geography.
+- Older Giza saves relocate the player, parked mare and active distraction once. The new roads add no mandatory errands. Tested all 30 directed shuttle journeys, both directions by truck and on foot, unattended stops, early exits, gate restrictions and all eight departure outcomes.
+
 ## POKE-STYLE P0.68 — 2026-12-17 — (branch `chatgbt-version`) The empty seat
 
 - Chapter 1-A. The gate clerk kept a carbon copy of a shuttle booking. Compare two signatures and inspect the heel cast by the main gate. Choose a working theory and revise it as evidence comes in. J opens the casebook with 49 evidence records and 72 possible connections across runs.

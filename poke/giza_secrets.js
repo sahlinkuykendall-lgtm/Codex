@@ -44,7 +44,7 @@ const GizaSecrets = (() => {
             ],
         },
         light: {
-            title: 'The silent bell', start: [42.2, 36.7], end: [80.5, 10.1], color: '#594983',
+            title: 'The silent bell', start: [42.2, 36.7], end: [80.5 + GizaRoad.tiles, 10.1], color: '#594983',
             holder: 'Violet envelope', label: 'Bell wire', place: 'TOWER', bearing: 'West leg',
             hint: 'Violet paper on the east road', target: 'Wire west of the watchtower',
             clue: 'Follow the east road, turn north up the west side of Trench A and check the wire just west of the watchtower.',
@@ -227,45 +227,60 @@ const GizaSecrets = (() => {
     }
     function drawMap(g, A, k) {
         const q = sheets[k], L = Game.camp, ink = '#472e26', red = '#b32619', pen = '#8c623b';
-        const scale=Math.min(156/L.W,116/L.H), X=x=>10+Math.floor(x*scale), Y=y=>25+Math.floor(y*scale);
         const R = rng('walking-map');
         A.r(0,0,296,166,ink).r(1,1,294,164,'#bd854b').r(3,3,290,160,'#f5d99a').hl(3,3,289,'#fff2cd');
         for(let j=0;j<700;j++) A.hl(5+R()*283,5+R()*155,1+R()*3,'rgba(155,88,41,.14)');
         A.r(8,7,280,14,q.color);
         Txt.draw(g, 'GIZA   /   ' + q.title.toUpperCase(), 13,9,{col:'#fff5dc'});
         miniText(A, 'M. HALE   0' + (keys.indexOf(k)+1), 231,11,'#fff7d0');
-        A.r(9,24,158,118,ink).r(10,25,156,116,'#ffe6ae');
-        for (let x=0;x<L.W;x++) for (let y=0;y<L.H;y++) {
-            const t=L.get(x,y), u=X(x), v=Y(y);
-            if(t===T.ROCK) {
-                A.r(u,v,2,2,'#d8b57b').px(u,v,'#c79961');
-                if(L.get(x,y+1)!==T.ROCK) A.hl(u,v+1,2,pen);
-            } else if(t===T.WATER) A.r(u,v,2,2,'#57a9ae');
-            else if(t===T.PATH || t===T.RAIL) A.r(u,v,2,2,t===T.RAIL?pen:'#bf8a54');
-            else if(t===T.DIG || t===T.YARD) A.r(u,v,2,2,'#e4bf82');
-            else if(R()<.06) A.px(u,v,'#dcbb80');
+        // One scale drawing for the whole road and a closer field sketch
+        // around the find. Project the player and markers on both sheets.
+        const east=x=>x+GizaRoad.tiles;
+        function panel(top,h,scale,left,north,detail) {
+            const X=x=>10+Math.floor((x-left)*scale), Y=y=>top+Math.floor((y-north)*scale);
+            A.r(9,top-1,158,h+2,ink).r(10,top,156,h,'#ffe6ae');
+            g.save();g.beginPath();g.rect(10,top,156,h);g.clip();
+            for(let x=Math.floor(left);x<Math.min(L.W,left+156/scale);x++)
+                for(let y=Math.floor(north);y<Math.min(L.H,north+h/scale);y++) {
+                    const t=L.get(x,y), u=X(x), v=Y(y), w=Math.max(1,X(x+1)-u), d=Math.max(1,Y(y+1)-v);
+                    if(t===T.ROCK) {
+                        A.r(u,v,w,d,'#d8b57b').px(u,v,'#c79961');
+                        if(y+1<L.H && L.get(x,y+1)!==T.ROCK) A.hl(u,v+d-1,w,pen);
+                    } else if(t===T.WATER) A.r(u,v,w,d,'#57a9ae');
+                    else if(t===T.PATH || t===T.RAIL || t===T.ROAD) A.r(u,v,w,d,t===T.PATH?'#bf8a54':pen);
+                    else if(t===T.DIG || t===T.YARD) A.r(u,v,w,d,'#e4bf82');
+                    else if(R()<.06) A.px(u,v,'#dcbb80');
+                }
+            for(const [id,x,y,w,d] of L.things) {
+                if(!['tent_bldg','fl_toolshed','fl_digshed','c1m_hanatent','fl_trailer','dorm_bldg','foreman_bldg','fl_ministry_post','ow_ruins','ow_wreck','c1p_tower','fl_guard_booth','trench','ow_shelter'].includes(id)) continue;
+                const width=Math.max(1,X(x+w)-X(x)),height=Math.max(1,Y(y+d)-Y(y));
+                A.r(X(x),Y(y),width,height,pen).hl(X(x),Y(y),width,ink);
+                if(width>2 && height>2) A.r(X(x)+1,Y(y)+1,width-2,height-2,'#f5cd89');
+            }
+            const labels=detail?[['OASIS',9,8],['DIG',39,10],['TOWER',east(82),4],['CAMP',12,27],['TENT',33,21],['RAIL',9,40],['RUINS',23,35],['WRECK',10,55],['TRENCH A',east(75),21]]
+                :[['CAMP',25,16],['EAST ROAD',110,39],['POST',east(78),58]];
+            for(const [label,x,y] of labels) {
+                if(Y(y)<top+1 || Y(y)>top+h-6 || X(x)<11+label.length*2 || X(x)>165-label.length*2) continue;
+                miniText(A,label,X(x),Y(y),label===q.place?red:ink,true);
+            }
+            const mark=(pos,col,crossed)=>{
+                const x=X(pos[0]),y=Y(pos[1]);
+                A.ell(x,y,5,5,'#fff4c6');
+                if(crossed) for(let i=0;i<2;i++) A.line(x-3+i,y-3,x+3+i,y+3,col).line(x-3+i,y+3,x+3+i,y-3,col);
+                else A.ell(x,y,4,4,col).ell(x,y,2,2,'#fff4c6');
+            };
+            if(q.start) mark(q.start,q.color,false);
+            mark(q.end,red,true);
+            if(Game.map.outdoor) {
+                const x=X(Game.player.x/TILE), y=Y(Game.player.y/TILE);
+                A.ell(x,y,2,2,'#fff4c6').ell(x,y,1,1,'#153790');
+            }
+            g.restore();
         }
-        for(const [id,x,y,w,h] of L.things) {
-            if(!['tent_bldg','fl_toolshed','fl_digshed','c1m_hanatent','fl_trailer','dorm_bldg','foreman_bldg','fl_ministry_post','ow_ruins','ow_wreck','c1p_tower','fl_guard_booth','trench','ow_shelter'].includes(id)) continue;
-            A.r(X(x),Y(y),X(x+w)-X(x),Y(y+h)-Y(y),pen).r(X(x),Y(y),X(x+w)-X(x)-1,Y(y+h)-Y(y)-1,'#f5cd89').hl(X(x),Y(y),X(x+w)-X(x)-1,ink);
-        }
-        for(const [label,x,y] of [['OASIS',9,8],['DIG',39,10],['TOWER',82,5],['CAMP',12,27],['TENT',33,21],['RAIL',12,40],['RUINS',23,35],['WRECK',10,54],['POST',70,51],['A',82,21]]) {
-            miniText(A,label,X(x),Y(y),label===q.place?red:ink,true);
-        }
-        A.line(111,35,115,26,ink).line(115,26,119,35,ink).vl(115,27,12,ink);
-        miniText(A,'N',122,29,ink);
-        const mark = (pos, col, crossed) => {
-            const x=X(pos[0]), y=Y(pos[1]);
-            A.ell(x,y,5,5,'#fff4c6');
-            if(crossed) for (let i=0;i<2;i++) A.line(x-3+i,y-3,x+3+i,y+3,col).line(x-3+i,y+3,x+3+i,y-3,col);
-            else A.ell(x,y,4,4,col).ell(x,y,2,2,'#fff4c6');
-        };
-        if(q.start) mark(q.start,q.color,false);
-        mark(q.end,red,true);
-        if(Game.map.outdoor) {
-            const x=X(Game.player.x/TILE), y=Y(Game.player.y/TILE);
-            A.ell(x,y,2,2,'#fff4c6').ell(x,y,1,1,'#153790');
-        }
+        panel(25,53,156/L.W,0,0,false);
+        panel(81,60,2,Math.min(L.W-78,Math.max(0,q.end[0]-39)),Math.min(L.H-30,Math.max(0,q.end[1]-15)),true);
+        A.line(84,36,88,27,ink).line(88,27,92,36,ink).vl(88,28,12,ink);
+        miniText(A,'N',95,30,ink);
         g.save(); g.translate(178,25); sketch(A,k); g.restore();
         miniText(A,q.place,231,100,q.color,true);
         Txt.draw(g,q.bearing,231,110,{col:ink,align:'center'});
