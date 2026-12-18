@@ -40,15 +40,23 @@ const ITEM_INFO = {
     "Miriam's keys": { key: 1, desc: 'Miriam\'s key ring: the dig gate, the trenches, the shaft. Not the find store: she kept that key on her.' },
     "Miriam's notebook page": { key: 1, desc: '"Osiris Shaft, level 3. The niche was behind the plaster. I have put it somewhere safer. The find store key is in B, under the red stake. Owl, eye, serpent, lion. I opened it once. I closed it again. Don\'t."' },
     'Find-store key (MAG)': { key: 1, desc: 'A small brass key on a cardboard tag marked MAG: magazine, the find store.' },
-    'The Codex': { key: 1, desc: 'A leather-bound papyrus codex, Late Antique, in Miriam\'s green scarf. Greek, with hieroglyph-like marks beside some lines.' },
-    "Miriam's note": { key: 1, desc: '"Whoever finds this: don\'t give it to Vasse. Take it to Father Bishoy, Café El-Fishawy, Cairo, Thursday. M."' },
+    'The Codex': { key: 1, desc: 'A leather-bound papyrus codex, Late Antique, in Miriam\'s green scarf. A Greek list. Four names. Two boats. Five strokes in the second column.' },
+    "Miriam's note": { key: 1, desc: '"Don\'t give it to Vasse. Take it to Father Bishoy, Café El-Fishawy, Cairo, Thursday night. Ask him who paid for the fifth fare. Miriam"' },
     'Bronze seal of Petamun': { key: 1, desc: 'A bronze seal the size of your palm, green with age: ΠΕΤΑΜΟΥΝ in Greek, and an ibis.' },
     'Conservation wax': { key: 1, desc: 'Hana\'s dark wax. "For anything you need to close again without anyone knowing." Slit a seal cleanly and this closes it again, so nobody can tell it was opened.' },
     'Coupling pin': { desc: 'A greased coupling pin wrapped in newspaper. Uncle Hamid\'s supply line needs one.' },
     'Photos: the midnight visitors': { key: 1, desc: 'Eleven frames on your phone: the woman in charge, her two men, and the car\'s plate, diplomatic green.' },
     "Lena Brandt's card": { key: 1, desc: 'LENA BRANDT · SECURITY · VASSE FOUNDATION, GENEVA. A phone number, nothing else.' },
-    "Vasse's card": { key: 1, desc: 'CONRAD VASSE, WITH COMPLIMENTS. It came with five thousand pounds.' },
+    "Vasse's card": { key: 1, desc: 'CONRAD VASSE, WITH COMPLIMENTS. An invitation to dinner in Cairo.' },
     'Half-burned papers': { key: 1, desc: 'From Lindqvist\'s burn bin: Vasse Foundation transfer slips, and an email. "Dr. Hale\'s cooperation is no longer required."' },
+    'Signed payroll release': { key:1, desc:'A carbon signed by you and Peter. The Foundation emergency fund covered six thousand pounds in back wages.' },
+    'Countersigned inventory': { key:1, desc:'Two people witnessed the broken wax seal and signed the register.' },
+    'Ministry case number': { key:1, desc:'An official filing. The number is visible to every duty officer.' },
+    'Private custody receipt': { key:1, desc:'Amira holds the other copy. No location entered in the Ministry system.' },
+    'Signed fare receipt': { key:1, desc:'The driver confirms the Foundation paid for a ride. No research advance.' },
+    "Farouk's gate slip": {key:1, desc:'The night guard recorded the plate of the search party’s vehicle.'},
+    'Numbered statements': {key:1, desc:'Eight witnesses described the discovery. Only the crew know which number belongs to whom.'},
+    'Witness statements': {key:1, desc:'The original statements. Only the volunteers gave permission to publish their names.'},
     'Mint Tea': { desc: 'A glass of mint tea, poured from a height, with foam on it. Saber would approve.' },
 };
 
@@ -80,14 +88,14 @@ function relGet(who) { return Story.s.rel[who] || 0; }
 function rel(who, delta, quiet) {
     const r = Story.s.rel;
     r[who] = Math.max(-100, Math.min(100, (r[who] || 0) + delta));
-    if (!quiet && Math.abs(delta) >= 10) storyNotice((REL_NAMES[who] || who) + (delta > 0 ? ' will remember that.' : ' won\'t forget that.'));
+    if (!area().giza && !quiet && Math.abs(delta) >= 10) storyNotice((REL_NAMES[who] || who) + (delta > 0 ? ' will remember that.' : ' won\'t forget that.'));
 }
 function relTier(v) { return v <= -50 ? 'Hostile' : v <= -10 ? 'Cold' : v < 20 ? 'Neutral' : v < 50 ? 'Warm' : v < 80 ? 'Trusted' : 'Bonded'; }
 function repGet(f) { return Story.s.rep[f] || 0; }
 function rep(f, delta, quiet) {
     const r = Story.s.rep;
     r[f] = Math.max(-100, Math.min(100, (r[f] || 0) + delta));
-    if (!quiet && Math.abs(delta) >= 10) storyNotice((REP_NAMES[f] || f) + ' took note.');
+    if (!area().giza && !quiet && Math.abs(delta) >= 10) storyNotice((REP_NAMES[f] || f) + ' took note.');
 }
 
 // ---- skills (step 6 builds skills and levels; until then XP is kept for them) ----

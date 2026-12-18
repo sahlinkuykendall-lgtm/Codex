@@ -4,8 +4,7 @@ Every side quest in the game, by chapter. **Built from the region files**: if yo
 change a quest, edit the region file, then regenerate this index. The full summaries live
 in the region files.
 
-**Total: 141 side quests.** At about 30–60 minutes each, plus jobs, collectibles and
-optional tombs, that's the 30–60 hour side-content target.
+**149 entries in the campaign index.** Giza has 15 playable side quests. Private invitations are deliberately outside the quest count. Later regional entries describe planned work.
 
 **ID format:** `SQ-<chapter>-<number>`. `SQ-01A…01D` are the background openings.
 `-M` marks a main-adjacent auto-quest, and `-W` is the Weighing.
@@ -40,6 +39,10 @@ _Source: `regions/ch01_opening_archaeologist.md`_
 | SQ-01A-09 | Pharaoh's Lentils | The fossil pavement | Excavation XP, lore |
 | SQ-01A-10 | The Lamp at the Tomb | The old woman at the sheikh's tomb (night only) | Keepers +5. The first Keeper shrine tile (shrine travel in later chapters) |
 | SQ-01A-11 | The Looters' Pit | The workers' cemetery | An amulet, or Ministry +3 |
+| SQ-01A-12 | The blue cup | Blue paper on the main road | A working tap for the crew or emergency water |
+| SQ-01A-13 | Behind the camera | Red envelope by the rails | Give Salma Fahmy credit with the crew or at the museum |
+| SQ-01A-14 | The silent bell | Violet envelope at the east turn | Show Farouk the cut or let Hana follow it |
+| SQ-01A-15 | A place at the table | Three survey rubbings | Leave directions for the next arrival or carry Miriam’s route around the checkpoint |
 
 ## CH1-C — MARSA TARFA, RED SEA COAST (Fixer opening)
 _Source: `regions/ch01_opening_fixer.md`_

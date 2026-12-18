@@ -2,17 +2,17 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Last updated 2026-10-10, at P0.61.
+sections at the end of every step. Branch edition updated 2026-12-17 for P0.63.
 
 ---
 
 ## 1. The owner's requirements (standing rules)
 
 **How to work**
-- Work on the branch **`poke-style`** (repo `sahlinkuykendall-lgtm/Codex`). Commit and push
-  after every step: `git push -u origin poke-style`. **Never open a pull request** unless asked.
+- This edition lives on **`chatgbt-version`** (repo `sahlinkuykendall-lgtm/Codex`). Commit and push
+  after every step: `git push -u origin chatgbt-version`. **Never open a pull request** unless asked.
 - **Every update:** a `POKE-STYLE P0.x` entry at the top of `UPDATE_LOG.md`, a bump of the
-  title (`POKE-STYLE BUILD  P0.xx` in `poke/ui.js`) and of every `?v=N` in `poke.html`.
+  title (`POKE-STYLE BUILD  P0.xx` in `poke/giza_title.js`) and of every `?v=N` in `poke.html`.
   (Docs-only changes don't bump the version.)
 - The owner **tests along the way**. After each step, tell them plainly what was done and
   what to try, then ask before starting the next step. When they say "do all the rest of
@@ -28,12 +28,8 @@ sections at the end of every step. Last updated 2026-10-10, at P0.61.
 - **Don't reuse characters** unless the bible says they're in both stories. Each chapter uses
   only its own named cast; everyone else is a nameless local with a new look (don't reuse a
   named character's look for a stranger either).
-- **Starter maps match each other:** every Chapter 1 opening is about the same size (Giza and
-  Saqqara are ~80×58 tiles) and has about the same amount to do (Giza: 11 side quests, Saqqara:
-  9, plus jobs and 3–5 secrets each). Follow the bible first; **where the bible has fewer
-  missions, add some of your own**, as long as they don't conflict with the story or the bible
-  (no new named characters, nothing that changes a beat, a flag or what someone knows). Mark
-  added ones as additions in the plan.
+- P0.63 revises the Archaeologist’s story, new game flow and shared menus. The owner invited changes to the later campaign and wants four endings. Preserve the Egyptian mystery, build in substantial optional scenes and keep missed invitations invisible. A failed optional job can have lasting consequences. Every critical path needs an alternative.
+- Giza has 15 tracked side quests, four new illustrated survey maps and unlisted opportunities. Its numbers do not prescribe other maps.
 - Easter eggs are allowed when the owner asks for them (the sphinx one is in `poke/ch1b_egg.js`).
 - No copyrighted music or lyrics: write original tunes "in the spirit of" instead.
 
@@ -41,7 +37,7 @@ sections at the end of every step. Last updated 2026-10-10, at P0.61.
 - **Crisp pixel art only:** flat colours, a light edge toward the sun (upper left), a dark edge
   away, a 1-px outline. No blur, smoothing or noisy gradients.
 - **Don't change Giza's look** unless the change is meant for Giza: `poke_look.js` must show
-  Giza's **33 views identical**.
+  Giza’s 33 views identical for unrelated future work. P0.63 deliberately changes them.
 - **Every map gets water and food** (a well or tap, water jars where people work, food).
 - **Every building you can see has an inside**, unless the story locks it (then say why).
 - The owner dislikes busy patterns: **no harsh stripes** (field tiles are flat colour with
@@ -102,6 +98,7 @@ See `poke/README.md` for the file-by-file table. The essentials:
 
 ```
 node tools/poke_checks/poke_audit.js          # every scene, script, room and area; must be clean
+node tools/poke_checks/poke_giza_choices.js   # all eight departure records and private meetings
 node tools/poke_checks/poke_playthrough.js    # Giza start to finish; errors []
 node tools/poke_checks/poke_inspector.js      # Saqqara with each exit, save/load, speed
 node tools/poke_checks/poke_fixer.js          # Marsa Tarfa with each exit, save/load, speed
@@ -218,9 +215,10 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
   Said (80×58; new tiles `T.CANAL`, `T.PAVE`, `T.LOT`), the cast, beat 1, the phone's STORY tab
   (`storyFile`), French as a skill, ships passing in the Canal (`c1dShips`), the free ferry. Playable.
 
+- **P0.62.** The experimental branch restaged the Archaeologist’s dig camp. The previous playable version remains available at commit `a300faa`.
+- **P0.63.** Shared arrival, character creation, pause and options screens. Level 1-A adds dialogue portraits, active work shifts, moving scenery, a camera and shaft sequence, a revised investigation, secret places and eight outcomes at departure. The Inspector, Fixer and Journalist keep their existing maps and quests. The Journalist still has an incomplete opening.
+- **Data.** The existing local save key and legacy appearances remain readable. `c1_handoff` is captured only at the departure. Free exploration may change current state afterwards. No chapter currently imports that record. The full campaign uses four archive endings. The Book's cost is settled separately.
+
 ## 6. What's next
 
-1. **The Journalist's opening, Chapter 1-D (Port Said):** step 1 is done (P0.61). Next: step 2,
-   beat 2, following the paper at the shipping agent's (buyer, clerk or delivery; the forms
-   minigame). Waiting on the owner's go-ahead.
-2. Then Chapter 2, Cairo, where the four backgrounds meet.
+No build beyond Chapter 1 is included here. The Journalist still needs the continuation at the shipping agent. Before connecting a playable Cairo, implement migration for legacy Giza exits, the optional private visits and the alternate sources of critical evidence described in `03_CHOICES_AND_FLAGS.md`. The four final archive outcomes belong to Chapter 14.

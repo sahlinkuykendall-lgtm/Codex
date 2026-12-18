@@ -1,9 +1,8 @@
 // ============================================================
 // THE CODEX OF GIZA — POKE STYLE: CHAPTER 1-A SCENES (poke/ch1_scenes.js)
 // The Archaeologist's night at the Giza dig camp
-// (story/regions/ch01_opening_archaeologist.md), ported from the 3D build's
-// ch1a_story.js: the same scenes, words and choices, with the 3D calls
-// swapped for the poke engine (poke/story.js).
+// (story/regions/ch01_opening_archaeologist.md), adapted from the 3D build's
+// ch1a_story.js with the P0.63 branching Giza story.
 //   gameState.funds          → money() / storyPay()
 //   gameState.inventory      → hasItem() / pocket() / dropItem()
 //   bpFind('sherd').qty      → Game.bag['Painted sherd']
@@ -29,48 +28,54 @@ function storyOnEnter(room) {
 // ============================================================
 scene('scene1_start', {
     speaker: 'System',
-    text: () => `Half past eight at night. The taxi from Cairo drops you at the camp gate and is gone before the dust settles.\n\nTo the east, the pyramids stand against the city glow, bigger than photographs ever let them be. Around you: tents, work lamps, the smell of a charcoal fire and diesel. Somewhere a radio is playing Umm Kulthum.\n\nAn old man in a white galabeya is waiting at the gate with a lantern, as if he has been standing there for four days.`,
+    text: `Wednesday, 8:30 p.m. The taxi from Cairo drops you at the camp gate. The driver waits until somebody raises a lantern before he turns the car around.\n\nBehind the tents, the pyramids still hold a little of the city light. Half a dozen men sit by a charcoal fire. A radio plays. Nobody is eating.\n\nAn old man in a white galabeya steps into the road. In one hand he holds the lantern. In the other, a pair of mud-caked boots.`,
     choices: [{ text: 'Walk up to him.', nextScene: 'c1a_arr1' }],
 });
 scene('c1a_arr1', {
     speaker: R,
-    text: () => `"${PC.doctor}? Ahlan wa sahlan. Welcome. I am Abdallah, the rais, the foreman. Twenty-six seasons at Giza. My father before me, and his father, from Quft."\n\nHe looks at you for a long moment, the lantern steady.\n\n"Before anybody tells you anything else, I will tell you one thing. Doctor Miriam did not leave for family reasons."`,
+    text: () => `"` + PC.doctor + `? Abdallah. I run the crews." He offers you his wrist to shake. Both his hands are full.\n\n"These belong to Doctor Miriam. I clean them for her on Wednesdays. Last week she asked me to leave the mud on."\n\nHe tips one boot toward the light. White plaster is packed into the tread.\n\n"Four days ago they told me she went home to her family. Someone wanted me to wash these this morning."`,
     choices: [
-        { text: '"What makes you so sure?"', onSelect: () => rel('abdallah', 5, true), nextScene: 'c1a_arr_why' },
-        { text: '"Family reasons is what the Ministry told me."', nextScene: 'c1a_arr_why' },
-        { text: '"It\'s late. Can this wait until the morning?"', onSelect: () => rel('abdallah', -5, true), nextScene: 'c1a_arr_late' },
+        { text: '"What makes you so sure she didn’t go home?"', onSelect: () => { sflag('first_word','trust'); rel('abdallah',5,true); }, nextScene:'c1a_arr_why' },
+        { text: '"The Ministry told me the same thing. Who asked you to wash them?"', onSelect: () => sflag('first_word','office'), nextScene:'c1a_arr_why' },
+        { text: '"Can this wait until morning?"', onSelect: () => { sflag('first_word','late'); rel('abdallah',-5,true); }, nextScene:'c1a_arr_late' },
     ],
 });
 scene('c1a_arr_late', {
     speaker: R,
-    text: `"It has waited four days." He doesn't move. "One more minute will not kill it."`,
-    choices: [{ text: '"Go on, then."', nextScene: 'c1a_arr_why' }],
+    text: `He starts to hand you the boots. "Of course. You can be the one who tells the men."\n\nThe music cuts out. Someone by the fire has turned the radio off.`,
+    choices: [{ text: '"I’m listening."', nextScene: 'c1a_arr_why' }],
 });
 scene('c1a_arr_why', {
     speaker: R,
-    text: `"She left her tea on the table and her boots by the door. Twenty years I know her. She does not go anywhere without her boots."\n\n"Doctor Lindqvist, the deputy, he will tell you about family. Hana will tell you about the finds. I will tell you the truth, when you ask me for it."\n\nHe lowers the lantern. "Also: the men are owed eleven days of wages."`,
+    text: () => (sflag('first_word') === 'office'
+        ? `"Peter Lindqvist. Your deputy. He even brought me a brush. Twenty-six seasons at Giza and that man has never once noticed my tools."`
+        : `"Her passport went with her. Her tea is still on the desk. I can believe she meant to leave. I can’t believe she meant to stay gone."`) +
+        `\n\nHe lowers the lantern. "Hana was with her that last night. If you want the truth, ask her before you tell her what you’ve heard."\n\n"One more thing. Forty men here have worked eleven days without pay. You’re the director now. I need something I can tell them."`,
     choices: [
-        { text: '"Eleven days? Why?"', nextScene: 'c1a_arr_wages' },
-        { text: '"Where do I sleep?"', nextScene: 'c1a_arr_tent' },
+        { text: '"Eleven days? Show me the figures."', onSelect: () => sflag('asked_wages',true), nextScene:'c1a_arr_wages' },
+        { text: '"Where do I sleep? I’ll come to the fire."', nextScene:'c1a_arr_tent' },
     ],
 });
 scene('c1a_arr_wages', {
     speaker: R,
-    text: `"Doctor Lindqvist says Friday. He said Friday last Friday." A shrug with forty men in it. "They are good men. They will not leave. But they will not dig for promises either. Come to the fire when you have seen your tent. We will talk about it."`,
-    choices: [{ text: '"I will."', onSelect: () => rel('abdallah', 3, true), nextScene: 'c1a_arr_tent' }],
+    text: `He angles the lantern under a folded sheet. Forty thumbprints, with an amount beside each one. The last column is blank.\n\n"Six thousand pounds short. Peter says Friday. Last Friday, he said Friday too."\n\nHe lets you photograph the sheet. "Now there are two copies."`,
+    choices: [{ text: '"I’ll bring this to the fire."', onSelect: () => {
+        rel('abdallah',3,true); sflag('roll_photo',true);
+        storyNote('A copy of the pay sheet','Forty thumbprints. The account is 6,000 EGP short. The Rais let me photograph it at the gate. I can use it to demand a signed payment from Lindqvist.');
+    }, nextScene:'c1a_arr_tent' }],
 });
 scene('c1a_arr_tent', {
     speaker: R,
-    text: () => `"You sleep in the director's tent, the big one behind me. Her things are still inside. Nobody has touched them. I made sure."\n\nHe turns toward the fire, then stops.\n\n"One more thing, ${PC.honor}. At night, if you hear a car on the east road, do not go and say hello."`,
-    choices: [{ text: 'Watch him walk back to the fire.', onSelect: () => {
+    text: () => `"The big tent up the road. Miriam’s." He sets the boots down, thinks better of it and picks them up again. "I’ll put these back by her door."\n\nA pair of lights moves along the ridge. He shields his lantern with his palm until they’re gone.\n\n"If a car comes up the east road tonight, ` + PC.honor + `, let it pass."`,
+    choices: [{ text: 'Watch him walk back toward the fire.', onSelect: () => {
         sflag('met_rais', true);
-        storyNote('Rais Abdallah', 'The foreman. From Quft, like his father and grandfather. Says Miriam "did not leave for family reasons": she left her boots. The men are owed eleven days of wages. He\'ll talk at the workers\' fire.');
-        storyNote('Chapter 1: The Giza Dig Camp', 'You have been hired to take over the Giza Western Field Survey. Its director, Dr. Miriam Hale, "left for family reasons" four days ago.');
+        storyNote('Rais Abdallah', 'The foreman showed me plaster in Miriam’s boots.' + (sflag('first_word') === 'office' ? ' Peter asked him to wash them today.' : '') + ' Forty men are owed eleven days of wages. Meet him at the fire west of camp.');
+        storyNote('Chapter 1: The Giza Dig Camp', 'The Ministry hired me to replace Dr. Miriam Hale. Four days ago, she supposedly left for family reasons. Hana saw her that night.');
         Story.s.tasks.push(
-            { id: 'tent', text: 'Look around Miriam\'s tent (just north of the gate).', done: false },
-            { id: 'lindqvist', text: 'Meet Dr. Lindqvist, the deputy, at the site trailer (east).', done: false },
-            { id: 'hana', text: 'Meet Hana, the conservator (by the director\'s tent).', done: false },
-            { id: 'wages', text: 'Talk to the Rais about the wages at the workers\' fire (west).', done: false });
+            { id:'tent', text:'Look around Miriam’s tent, north of the gate.', done:false },
+            { id:'lindqvist', text:'Meet Dr. Lindqvist at the site trailer, east of camp.', done:false },
+            { id:'hana', text:'Ask Hana about Miriam at the conservation table.', done:false },
+            { id:'wages', text:'Talk to the Rais about the wages at the workers’ fire, west of camp.', done:false });
         storyNotice('New tasks: see TASKS in the menu (Esc).');
         Game.raisLeaves();
     } }],
@@ -83,9 +88,12 @@ STORY_SCRIPTS.c1a_hana = 'c1a_hana';
 function c1aMetHana() { if (!sflag('met_hana')) { sflag('met_hana', true); taskDone('hana'); } }
 scene('c1a_hana', {
     speaker: 'Hana',
-    text: () => sflag('met_hana')
-        ? `Hana looks up from a tray of pot sherds under a lamp. "${PC.doctor}."`
-        : `A young woman at a folding table under a work lamp, gluing a pot back together with the patience of a surgeon. She doesn't stop.\n\n"You're the replacement." A beat. "Sorry. That sounded... I'm Hana. Conservation. I was Miriam's student, before I was her staff. I'm not being very professional this week."`,
+    text: () => {
+        if (!sflag('met_hana')) return `"Hold that." A woman in a pink headscarf puts a curved piece of pottery into your palm. She tests a second fragment against the break. A painted line runs cleanly across both.\n\n"Good. You’ve got a steady hand. I’m Hana Mostafa. Conservation." She takes the pieces back. "Have they given you her tent already?"`;
+        if (sflag('page_copy') === 'hana') return `Hana slides a tray of sherds over the copy of Miriam’s page. "If they ask, we spent the evening arguing about pottery."`;
+        if (sflag('page_copy') === 'redacted') return `Hana is marking supplies off her list. The box of lamp oil is still sealed. She has no reason to open it till morning.`;
+        return `Hana looks up from her work. "` + PC.doctor + `."`;
+    },
     get choices() {
         const c = [];
         if (!sflag('hana_miriam')) c.push({ text: '"What was Miriam like, the last week?"', nextScene: 'c1a_hana_miriam' });
@@ -100,6 +108,7 @@ scene('c1a_hana', {
                 startDialogue('c1a_hana_done');
             } });
         }
+        if (sflag('desk_photo') && !sflag('hana_card')) c.push({text:'Show her the writing on the gala card.', nextScene:'c1a_hana_card'});
         if (sflag('injured')) c.push({ text: '"Hana, have you got a first-aid kit?"', nextScene: 'c1a_hana_aid' });
         if (hasItem('Faience amulet (Eye of Horus)')) c.push({ text: 'Show her the Eye of Horus from the looters\' pit.', nextScene: 'c1a_hana_amulet' });
         c.push({ text: '"Goodnight, Hana."', onSelect: c1aMetHana });
@@ -108,13 +117,24 @@ scene('c1a_hana', {
 });
 scene('c1a_hana_miriam', {
     speaker: 'Hana',
-    text: `She finally puts the glue down.\n\n"Scared. Miriam's never scared. She stopped sleeping. She kept saying 'it isn't ours to keep', about what, she wouldn't say."\n\n"The night she left, I saw her go into the find store with something wrapped in her scarf. The green one. She came out without it. Then the car came, and in the morning she was gone."`,
-    choices: [{ text: '"The find store is locked. Lindqvist says the key is lost."', onSelect: () => { sflag('hana_miriam', true); c1aMetHana(); storyNote('Hana', 'Miriam\'s student. The night Miriam left, Hana saw her take something wrapped in her green scarf INTO the find store, and come out without it.'); }, nextScene: 'c1a_hana_key' }],
+    text: `"On her last night she held a pot up to my ear and asked if I could hear the sea. She used to do that when I was a student. It means somebody’s listening."\n\n"She walked into the find store with a bundle under her arm. I knew the green scarf. I stitched the corner for her. When she came out, both hands were empty."\n\nHana turns the lamp down. "I’d like to know what happened between that door and the car."`,
+    choices: [{ text: () => sflag('mag_key') ? '"I found the brass key in the spoil."' : sflag('lq_key') ? '"Lindqvist says the key is lost."' : '"Where would she leave the key?"', onSelect: () => { sflag('hana_miriam', true); c1aMetHana(); storyNote('Hana', 'Miriam\'s student. The night Miriam left, Hana saw her take something wrapped in her green scarf INTO the find store, and come out without it.'); }, nextScene: 'c1a_hana_key' }],
 });
 scene('c1a_hana_key', {
     speaker: 'Hana',
-    text: `"Lost." Hana smiles for the first time. "Miriam never lost anything in her life. If the key's gone, she put it somewhere. She'd put it in the ground. That's the only place she trusted."`,
-    choices: [{ text: '"In the ground."' }],
+    text: () => sflag('mag_key')
+        ? `"Of course she buried it." Hana turns the tag over. "MAG. Use the small door on the east side. Check the seal before you touch it."`
+        : `"When she wanted to hide my birthday present she buried it and gave me a grid reference." Hana smiles. "Check her field notes. Look where she dug after everyone else went home."`,
+    choices: [{ text: 'Thank Hana.' }],
+});
+scene('c1a_hana_card', {
+    speaker:'Hana',
+    text: `"Never again." She turns the phone sideways. "Look at the pressure marks below it. She kept her carbon paper on that desk."\n\nThrough the glare you can make out three reversed letters. MAG.\n\n"That’s our old abbreviation for the magazine. The find store. Look, the slip number too. I signed that one. Trench B. We dumped the spoil by the sieve under a red stake."`,
+    choices:[{text:'Ask Hana to mark the heap on your survey.', onSelect:()=>{
+        c1aMetHana(); sflag('hana_card',true); rel('hana',4,true);
+        storyNote('Pressure marks','Hana picked out MAG on the gala card. We traced the backfill slip number to Trench B. The red stake marks its spoil at the sieve.');
+        if (!sflag('mag_key')) task('storekey','Hana identified the Trench B spoil. Sift the heap under the red stake inside the north gate.');
+    }}],
 });
 scene('c1a_hana_q', {
     speaker: 'Hana',
@@ -185,7 +205,7 @@ function storyFrame(dt) {
         Toast.show('Torches at Miriam\'s tent. Three people are searching it.', 5);
         task('lena', 'Someone is searching Miriam\'s tent. Get to its door without stepping into their torchlight, or walk up and face them.');
     }
-    if (ev === 'searching' && s.clock >= (sflag('lena_until') || 1e9)) c1aLenaLeave(true);
+    if (ev === 'searching' && (s.clock >= (sflag('lena_until') || 1e9) || s.clock >= CLOCK_END)) c1aLenaLeave(true);
     Train.update(dt);
     storySync();
 }
@@ -236,7 +256,7 @@ scene('c1a_rais', {
     speaker: R,
     text: () => {
         const p = sflag('payroll');
-        if (!p) return `The Rais pours you tea without asking. "So. The wages."`;
+        if (!p) return sflag('first_word') === 'late' ? `"Morning already?" he asks. Then he hands you a glass of tea. "Sit. We’ve both had a long day."` : sflag('roll_photo') ? `He taps your phone. "You have the figures. Look around the fire. Now you have the faces."` : `He pours a second glass of tea. "You came. Good. Let’s talk about the wages."`;
         if (p === 'confront_pending') return `"Doctor Lindqvist is in his trailer," the Rais says, not looking up from the fire. "He is always in his trailer."`;
         if (p === 'delayed') return `The Rais nods at you: polite, no more. Around the fire the men don't look up.`;
         return `The Rais makes room for you by the fire. "Sit, ${PC.honor}. Tea?"`;
@@ -244,10 +264,11 @@ scene('c1a_rais', {
     get choices() {
         const c = [], p = sflag('payroll');
         if (hasItem('Glass plate photograph') && !sflag('rais_photo')) c.push({ text: 'Show him the glass plate photograph from 1926.', nextScene: 'c1a_rais_photo' });
+        if (p === 'confront_pending') c.push({text:'"What if I cover the shortfall or ask them to wait?"',nextScene:'c1a_pay'});
         if (!p || p === 'delayed') c.push({ text: p === 'delayed' ? '"About the wages. I\'ve thought again."' : '"Tell me about the wages."', nextScene: 'c1a_pay' });
         if (!sflag('rais_miriam')) c.push({ text: '"What do you think happened to Miriam?"', nextScene: 'c1a_rais_miriam' });
         if (sflag('gate_open')) c.push({ text: '"Tell me about the trenches."', nextScene: 'c1a_rais_trenches' });
-        if (!sflag('mina')) c.push({ text: '"You look like a man with two worries, not one."', nextScene: 'c1a_mina' });
+        if (!sflag('mina') || sflag('mina') === 'declined') c.push({ text: '"You look like a man with two worries, not one."', nextScene: 'c1a_mina' });
         else if (sflag('mina') === 'open') c.push({ text: '"About Mina\'s debt."', nextScene: 'c1a_mina_resolve' });
         if (sflag('injured')) c.push({ text: '"Is there a first-aid kit?"', nextScene: 'c1a_rais_aid' });
         c.push({ text: 'Drink your tea. "Later, Rais."' });
@@ -265,17 +286,19 @@ scene('c1a_pay', {
             if (money() < 6000) { startDialogue('c1a_pay_cant'); return; }
             storyPay(-6000, 'The men\'s wages');
             const was = sflag('payroll');
+            if (was === 'delayed') sflag('pay_late', true);
             sflag('payroll', 'paid');
-            rel('abdallah', was === 'delayed' ? 10 : 15); rel('workmen', was === 'delayed' ? 20 : 25, true);
+            rel('abdallah', sflag('pay_late') ? 10 : 15); rel('workmen', sflag('pay_late') ? 20 : 25, true);
             gateOpen();
             startDialogue('c1a_pay_paid');
         } });
-        if (sflag('payroll') !== 'delayed') c.push({ text: '"Lindqvist is going to explain where that money went."', onSelect: () => {
+        if (sflag('payroll') !== 'confront_pending') c.push({ text: '"Lindqvist is going to explain where that money went."', onSelect: () => {
+            if (sflag('payroll') === 'delayed') sflag('pay_late', true);
             sflag('payroll', 'confront_pending');
             task('wages', 'Confront Dr. Lindqvist about the missing wages (his site trailer, east).');
             startDialogue('c1a_pay_confront');
         } });
-        if (!sflag('payroll')) c.push({ text: '"They\'ll have to wait a few more days."', onSelect: () => {
+        if (!sflag('payroll') || (sflag('payroll') === 'confront_pending' && !sflag('pay_late'))) c.push({ text: '"They\'ll have to wait a few more days."', onSelect: () => {
             sflag('payroll', 'delayed'); rel('abdallah', -10); rel('workmen', -20, true); gateOpen();
             startDialogue('c1a_pay_delay');
         } });
@@ -283,11 +306,13 @@ scene('c1a_pay', {
         return c;
     },
 });
-scene('c1a_pay_cant', { speaker: R, text: `He glances at your wallet and, kindly, away. "No. That is not your burden. Talk to the deputy."`, choices: [{ text: 'Back.', nextScene: 'c1a_pay' }] });
+scene('c1a_pay_cant', {speaker:R, text:`"Please put your wallet away. If Peter has the money, we’ll get it out of him. If he hasn’t, I’ll still let you through the gate."`, choices:[{text:'Back.', nextScene:'c1a_pay'}]});
 scene('c1a_pay_paid', {
-    speaker: R,
-    text: `He counts it twice, the way you count money that isn't yours, and stands. Around the fire the talk stops, then starts again louder.\n\nSomeone laughs. Someone says your name wrong and three people correct him.\n\n"Tomorrow they dig for you," the Rais says. He unhooks a ring of keys from his belt. "Her keys. The dig gate, the trenches, the shaft. All but one: the find store. She kept that key on her. It is not on the ring."`,
-    choices: [{ text: 'Take the keys.', onSelect: c1aKeysNote }],
+    speaker:R,
+    text: () => (sflag('pay_late') ? `"You came back." Abdallah passes the notes around the fire. Gamal checks the amount twice. "I’ll bring the lamp," he says. The others let him speak for himself.`
+        : `He counts the money twice. Someone laughs and gets your name wrong. Three people correct him.\n\nGamal puts his share in his sock. "If you’re going to A tonight, I’ll bring a lamp."`) +
+        (hasItem("Miriam's keys") ? '' : `\n\nAbdallah unhooks a key ring. "The gate, the sheds, the shaft. One’s missing. Miriam kept the find-store key separate."`),
+    choices:[{text:()=>hasItem("Miriam's keys")?'Thank the crew.':'Take the keys.', onSelect:c1aKeysNote}],
 });
 scene('c1a_pay_confront', {
     speaker: R,
@@ -296,14 +321,19 @@ scene('c1a_pay_confront', {
 });
 scene('c1a_pay_delay', {
     speaker: R,
-    text: () => `He is quiet for a while. Then he unhooks a ring of keys from his belt and puts it in your hand.\n\n"The dig gate. The trenches. The shaft. All but the find store: she kept that key on her.\n\nThe gate is yours, ${PC.doctor}. The men are not. Tomorrow you dig alone."`,
+    text: () => `He is quiet for a while. Then he unhooks a ring of keys from his belt and puts it in your hand.\n\n"The dig gate. The trenches. The shaft. All but the find store: she kept that key on her.\n\nThe gate is yours, ${PC.doctor}. The men decide for themselves. Tonight, you dig alone."`,
     choices: [{ text: 'Take the keys.', onSelect: c1aKeysNote }],
 });
 function c1aKeysNote() {
+    if (!sflag('pay_notice')) {
+        sflag('pay_notice',true);
+        storyNotice('The crew will remember what you did tonight.');
+    }
+    if (hasItem("Miriam's keys")) return;
     pocket("Miriam's keys");
     storyNote('The keys', 'Miriam\'s key ring: the dig gate, the trenches, the shaft. The find-store key is missing: she kept it on her. Her survey has three trenches: A (east of camp, past the trailer), B and C (inside the dig zone). The dig shed inside the gate has the records.');
     storyNotice('The dig zone gate is open.');
-    task('trenches', 'Look at Miriam\'s three trenches: A (east, past the trailer), B and C (inside the dig zone, north). Her records are in the dig shed.');
+    if (!sflag('mag_key')) task('trenches', 'Look at Miriam\'s three trenches: A (east, past the trailer), B and C (inside the dig zone, north). Her records are in the dig shed.');
 }
 scene('c1a_rais_miriam', {
     speaker: R,
@@ -336,7 +366,7 @@ scene('c1a_mina_resolve', {
     get choices() {
         const c = [];
         if (money() >= 1500) c.push({ text: 'Give him 1,500 EGP for Mina. (−1,500 EGP)', onSelect: () => { storyPay(-1500, 'Mina\'s debt'); c1aMinaDone('paid'); } });
-        if (sflag('darts_won')) c.push({ text: '"Take the darts winnings. The stable owner lost his bet anyway."', onSelect: () => c1aMinaDone('darts') });
+        if (sflag('darts_won') && money() >= 1500) c.push({ text: 'Give Mina 1,500 EGP of the darts prize. Let him settle it himself.', onSelect: () => { storyPay(-1500,'Mina’s share of the prize'); sflag('mina_prize',true); rel('workmen',3,true); c1aMinaDone('darts'); } });
         c.push({ text: '"Not yet."' });
         return c;
     },
@@ -348,7 +378,7 @@ function c1aMinaDone(how) {
 }
 scene('c1a_mina_thanks', {
     speaker: R,
-    text: `He takes it with both hands and doesn't say thank you. He says your name, properly, the way people from Quft say the names of people they owe.\n\n"My cousins in Quft keep every paper our family ever touched. One day you will need a paper. You will have it."`,
+    text: () => sflag('mina_prize') ? `Mina counts out the notes himself. The stable owner stamps his receipt. When he comes back to the fire the men shuffle up to make a space. Abdallah leaves it to his son to tell them how he paid.` : `He takes it with both hands and doesn't say thank you. He says your name, properly, the way people from Quft say the names of people they owe.\n\n"My cousins in Quft keep every paper our family ever touched. One day you will need a paper. You will have it."`,
     choices: [{ text: 'Finish your tea.' }],
 });
 
@@ -365,6 +395,8 @@ scene('c1a_lindqvist', {
     get choices() {
         const c = [], p = sflag('payroll');
         if (p === 'confront_pending') c.push({ text: '"The payroll is six thousand short. Where did the money go?"', nextScene: 'c1a_lq_confront' });
+        if (sflag('first_word') === 'office' && !sflag('boots_explained'))
+            c.push({text:'"Why did you want the plaster washed off her boots?"',nextScene:'c1a_boots'});
         // before the payroll is settled at the Rais's fire he can only dodge (the confrontation goes through the Rais)
         if (!sflag('lq_wages') && (!p || p === 'delayed')) c.push({ text: '"The Rais says the men haven\'t been paid in eleven days."', onSelect: () => sflag('lq_wages', true), nextScene: 'c1a_lq_wages' });
         if (!sflag('lq_mother')) c.push({ text: '"Her mother? Miriam\'s mother died years ago. It\'s in her file."', onSelect: () => { sflag('lq_mother', true); rel('lindqvist', -5, true); }, nextScene: 'c1a_lq_mother' });
@@ -374,6 +406,20 @@ scene('c1a_lindqvist', {
         // whatever you say, you've met him now
         return c.map(ch => Object.assign({}, ch, { onSelect: () => { c1aMetLq(); if (ch.onSelect) ch.onSelect(); } }));
     },
+});
+scene('c1a_boots', {
+    speaker: 'Dr. Lindqvist',
+    text: `"You know what happens when you carry plaster back to the dormitory? You leave a trail." He stares down at the floor.\n\n"I gave the Foundation a list of everyone who went down that shaft. She was the only name on it. If they saw the boots, they’d know I’d left out the man who carried her ladder."`,
+    choices: [
+        {text:'"Keep his name off it. Show me what you sent."',onSelect:()=>{
+            sflag('boots_explained','protected'); rel('lindqvist',6,true);
+            storyNote('The missing porter','Peter kept a porter off the list he sent to Geneva. If I ask him to sign for the emergency fund, he’ll know why I need a second record.');
+        }},
+        {text:'"I’ll ask the crew. You’ve said enough."',onSelect:()=>{
+            sflag('boots_explained','crew'); rel('workmen',4,true);
+            storyNote('The missing porter','Peter said Miriam went down alone. Somebody carried her ladder. The crew can check his story.');
+        }},
+    ],
 });
 scene('c1a_lq_mother', {
     speaker: 'Dr. Lindqvist',
@@ -410,17 +456,31 @@ scene('c1a_lq_key', {
 });
 scene('c1a_lq_confront', {
     speaker: 'Dr. Lindqvist',
-    text: `He opens his mouth to say Friday and doesn't.\n\n"The Foundation pays the season. Not the university: the Foundation. All of it, since spring. And when Miriam left, the transfers stopped, and they told me they'd resume when the season was... secured. Their word."\n\nHe opens a drawer: an envelope, fat, rubber-banded. "Emergency float. It's theirs. I wasn't supposed to touch it."`,
-    choices: [{ text: '"Pay the men with it. Tonight."', onSelect: () => {
-        sflag('payroll', 'confronted'); sflag('vasse_named', true); c1aMetLq();
-        rel('lindqvist', -15); rel('abdallah', 10); rel('workmen', 20, true); gateOpen();
-        storyNote('The payroll', 'Lindqvist paid the men from the Vasse Foundation\'s "emergency float". The Foundation has paid for the whole season since spring, and stopped paying when Miriam left.');
-    }, nextScene: 'c1a_lq_paid' }],
+    text: () => (sflag('ledger_seen') ? `You put a finger on the line where the university payments stop. Peter closes the door and asks Abdallah to come in.` : `Abdallah catches up with you at the steps. Peter starts to say Friday. When he sees who’s behind you, he unlocks the bottom drawer.`) +
+        `\n\n"Since April, Vasse has covered the whole season. The last transfer went to the fuel supplier. We were already a week behind on wages. The day Miriam disappeared, Geneva froze the account."\n\nA bundle of notes lands on the desk. "Six thousand. For getting the Foundation’s people off site in an emergency. What do I call this?"`,
+    get choices() {
+        const c = [{text:'"Pay the men with it. Tonight."',onSelect:()=>c1aFloat(false)}];
+        if (sflag('boat_note') || sflag('roll_photo') || sflag('ledger_seen') || sflag('boots_explained') || sflag('lindqvist_papers'))
+            c.push({text:'"Sign the release with me. We’ll both answer for it."',onSelect:()=>c1aFloat(true)});
+        c.push({text:'"Leave it in the drawer. I’ll talk to Abdallah again."'});
+        return c;
+    },
 });
+function c1aFloat(signed) {
+    if (sflag('payroll') !== 'confront_pending') return;
+    sflag('payroll','confronted'); sflag('lq_receipt',signed); sflag('vasse_named',true); c1aMetLq();
+    rel('lindqvist',signed ? 5 : -15); rel('abdallah',10); rel('workmen',20,true); gateOpen();
+    if (signed) pocket('Signed payroll release',1,true);
+    storyNote('The payroll',signed ? 'Peter and I signed for the emergency cash. The crew has been paid. Our signatures tie both of us to the withdrawal.' : 'Peter used the emergency float for wages. He warned me that he would put my name on the withdrawal.');
+    startDialogue('c1a_lq_paid');
+}
 scene('c1a_lq_paid', {
-    speaker: 'Dr. Lindqvist',
-    text: `He counts it out for the Rais with his hands shaking. At the door he catches your sleeve.\n\n"They'll know I did this. I'll tell them it was you. I'm sorry. I'm telling you so it isn't a surprise."\n\nThe Rais hands you Miriam's key ring on the way out. "All but the find store," he says. "She kept that one on her."`,
-    choices: [{ text: 'Take the keys.', onSelect: c1aKeysNote }],
+    speaker:'Dr. Lindqvist',
+    text: () => (sflag('lq_receipt') ?
+        `You sign first. Peter takes his glasses off to read your signature, then puts his name beside yours. Abdallah counts the cash.\n\n"Take the carbon," Peter says. "There’s a driver on the road. If he offers you money, ask him how much he’s already put against your name."` :
+        `Abdallah counts the money. Peter waits until he’s on the steps.\n\n"I’ll have to say you ordered it." His pen is already moving. "I’m sorry. I wanted you to know before they ask you."`) +
+        (hasItem("Miriam's keys") ? `\n\nOutside, Abdallah tells you he’ll send two men to Trench A.` : `\n\nAt the steps Abdallah hands you Miriam’s keys. "One’s missing. She kept the find-store key herself."`),
+    choices:[{text:()=>hasItem("Miriam's keys")?'Catch up with Abdallah.':'Take the keys.',onSelect:c1aKeysNote}],
 });
 
 // ============================================================
@@ -434,7 +494,9 @@ scene('c1a_farouk', {
         : `An old guard on a plastic chair outside the booth, a shotgun older than you across his knees and a transistor radio on the ground. He doesn't get up.\n\n"Masa' el-kheir. You are the new doctor." It isn't a question.`,
     get choices() {
         const c = [];
-        if (!sflag('farouk_car')) c.push({ text: '"The Rais says you saw a car, the night Miriam left."', nextScene: 'c1a_farouk_car' });
+        if (!sflag('farouk_car')) c.push({ text: sflag('rais_miriam') ? '"The Rais says you saw a car the night Miriam left."' : '"Did a car come for Miriam four nights ago?"', nextScene: 'c1a_farouk_car' });
+        if (sflag('route_light') === 'farouk' && !sflag('farouk_bribed'))
+            c.push({text:'Show him exactly where the bell wire was cut.',nextScene:'c1a_farouk_wire'});
         if (sflag('farouk_car') && !sflag('farouk_bribed')) {
             if (hasItem('Mint Tea')) c.push({ text: 'Offer him a glass of Saber\'s mint tea.', onSelect: () => { dropItem('Mint Tea'); c1aFaroukBribe('tea'); } });
             c.push({ text: money() >= 500 ? '"For your trouble." (500 EGP)' : '"For your trouble." (you don\'t have 500 EGP)', onSelect: () => { if (money() < 500) return; storyPay(-500, 'For Uncle Farouk'); c1aFaroukBribe('money'); } });
@@ -443,25 +505,35 @@ scene('c1a_farouk', {
         return c;
     },
 });
+scene('c1a_farouk_wire', {
+    speaker:'Uncle Farouk',
+    text:`He takes the wire between a thumb and a hard yellow nail. "Good clean cut. And I spent all week blaming that dog."\n\nHe hangs a brass key on a nail inside the booth. "The causeway gate. I'll let you through. If you need me tonight, lift your hand. I'll be watching."`,
+    choices:[{text:'Agree on a signal.',onSelect:()=>{
+        sflag('met_farouk',true); sflag('farouk_bribed',true); sflag('farouk_favor','wire'); rel('farouk',15);
+        storyNote('The causeway key','I showed Farouk the cut wire. He offered the key, and we agreed on a signal.');
+    },nextScene:'c1a_farouk'}],
+});
 scene('c1a_farouk_car', {
     speaker: 'Uncle Farouk',
-    text: `He considers you a while.\n\n"A black Land Cruiser. Big. Came in without lights, left without lights. In the back seat, a woman sat like an old woman at a funeral: straight, hands in her lap. Doctor Miriam got in by herself. Nobody pushed."\n\n"And the other car. Also black. It comes at midnight. Twice this week. They walk around her tent with torches. They do not see me. Nobody sees the ghafir."`,
+    text: () => `He takes the battery cover off his radio. Inside, three vehicle numbers are written in pencil.\n\n"Four nights ago, a black Land Cruiser. A woman sitting very straight in the back. Miriam opened the door herself. I know what I saw. I don’t know what she was afraid of."\n\n` +
+        (sflag('lena_event') ? `He taps the next number. "Midnight. Different plate. Those people come to search her tent. They never ask about the woman who collected her."` :
+          `"Twice since then, another Cruiser. Different plate. Midnight both times. They go straight to her tent. I’d turn your lamp out before they get here."`),
     choices: [{ text: '"Midnight."', onSelect: () => {
-        sflag('farouk_car', true); sflag('met_farouk', true); sflag('warned_midnight', true); taskDone('farouk');
+        sflag('farouk_car', true); sflag('met_farouk', true); if (!sflag('lena_event')) sflag('warned_midnight', true); taskDone('farouk');
         storyNote('Uncle Farouk', 'The night guard. The night Miriam left, a black Land Cruiser came without lights; a woman sat in the back "like an old woman at a funeral". Miriam got in by herself.\n\nANOTHER black car comes at MIDNIGHT and searches her tent with torches. (The fire and her camp bed let you wait.)');
         if (!sflag('lena_event')) task('midnight', 'A black car comes to Miriam\'s tent at midnight. Be there (the fire or her camp bed let you wait).');
     }, nextScene: 'c1a_farouk' }],
 });
-function c1aFaroukBribe(how) { sflag('farouk_bribed', true); rel('farouk', 15); startDialogue(how === 'tea' ? 'c1a_farouk_tea' : 'c1a_farouk_money'); }
+function c1aFaroukBribe(how) { sflag('farouk_favor',how); sflag('farouk_bribed', true); rel('farouk', 15); startDialogue(how === 'tea' ? 'c1a_farouk_tea' : 'c1a_farouk_money'); }
 scene('c1a_farouk_tea', {
     speaker: 'Uncle Farouk',
     text: `He drinks it in three careful sips and nods at the foam. "Saber made this. No, you made this. Saber taught you." Something in his face settles.\n\n"The old gate on the causeway road. I have the key. If you ever need to go into the shaft at night and the gate is... difficult, you ask Farouk."`,
-    choices: [{ text: '"I\'ll remember."', onSelect: () => storyNote('Uncle Farouk', 'He has the key to the old causeway gate. "If you ever need to go into the shaft at night, ask Farouk."') }],
+    choices: [{ text: '"I\'ll remember."', onSelect: () => storyNote('The causeway key', 'He has the key to the old causeway gate. "If you ever need to go into the shaft at night, ask Farouk."') }],
 });
 scene('c1a_farouk_money', {
     speaker: 'Uncle Farouk',
     text: `The notes disappear into his galabeya without him appearing to move.\n\n"The old gate on the causeway road. I have the key. One day, maybe, you need it."`,
-    choices: [{ text: '"Maybe."', onSelect: () => storyNote('Uncle Farouk', 'He has the key to the old causeway gate, and now he owes you.') }],
+    choices: [{ text: '"Maybe."', onSelect: () => storyNote('The causeway key', 'He has the key to the old causeway gate, and now he owes you.') }],
 });
 
 // ============================================================
@@ -488,16 +560,37 @@ scene('c1a_trenchA', {
         ];
     },
 });
+function c1aKeepPage(how) {
+    if (sflag('trenchA')) return;
+    sflag('trenchA', true); sflag('page_copy',how);
+    pocket("Miriam's notebook page");
+    const journal = 'The empty niche was on level 3. Miriam moved its contents to the find store. The MAG key is under the red stake in the Trench B spoil by the sieve. The older seal is up on the approach. Owl, eye, serpent, lion.';
+    const where = {
+        private:'I have the only copy.',
+        hana:'Hana has a photograph. She circled the number on the backfill slip. It will save time at the sieve.',
+        redacted:'I hid the original behind the lamp oil and kept a field copy with the locations omitted. My journal uses our survey shorthand.',
+    };
+    storyNote("Miriam's notebook page (Trench A)",journal + '\n\n' + where[how]);
+    if (how === 'hana') { rel('hana',6,true); storyNotice('Hana marked the right sieve tray. You can sort it together.'); }
+    if (how === 'redacted') { clockAdvance(10); skillXP('investigation',15); storyNotice('The original is safe in Hana’s stores.'); }
+    if (!sflag('mag_key')) task('storekey','Sift the Trench B spoil under the red stake at the sieve, inside the dig zone.');
+    if (!sflag('petamun_seal')) task('seal','(Optional) The old seal at the foot of the cliff. Owl, eye, serpent, lion.');
+}
 scene('c1a_trenchA_find', {
-    speaker: 'System',
-    text: `A hand's depth down, where no season's work would ever put it: a zip-lock bag, folded twice. Inside, one page torn from a field notebook, in Miriam's quick square hand:\n\n"If you are reading this, you think like me. God help you.\n\nOsiris Shaft, level 3. The niche was behind the plaster. I have put it somewhere safer. The find store key is in B, under the red stake. Trench B spoil went to the heaps by the sieve.\n\nThere is an older seal on the shaft approach. Owl, eye, serpent, lion. I opened it once. I closed it again. Don't.\n\nM.H."`,
-    choices: [{ text: 'Fold the page into your pocket.', onSelect: () => {
-        sflag('trenchA', true); pocket("Miriam's notebook page");
-        storyNote("Miriam's notebook page (Trench A)", '"Osiris Shaft, level 3. The niche was behind the plaster. I have put it somewhere safer. The find store key is in B, under the red stake. Trench B spoil went to the heaps by the sieve.\n\nThere is an older seal on the shaft approach. Owl, eye, serpent, lion. I opened it once. I closed it again. Don\'t."');
-        if (!sflag('mag_key')) task('storekey', 'The find-store key is in Trench B\'s spoil, under the red stake: the heaps by the sieve in the dig zone.');
-        task('seal', '(Optional) The older seal on the shaft approach, at the foot of the cliff. Owl, eye, serpent, lion.');
-    } }],
+    speaker:'System',
+    text: () => `Your trowel catches the corner of a plastic bag. The page inside has a torn edge and a thumbprint in white plaster.\n\n"Level 3. I broke through the plaster. The jar was still there. I wish I could put it back."\n\n"I moved what was inside to the find store. I buried the key in B’s spoil after the last shift. Red stake, beside the sieve."\n\n"Older seal on the approach. Owl, eye, serpent, lion. I opened it once. I closed it again. Please leave it closed. M."` +
+        (sflag('shaft_seen') ? `\n\nThe thumbprint fits the gap you saw in the broken plaster.` : '') +
+        (sflag('mag_key') ? `\n\nThe brass tag in your pocket has left a green mark on your fingers.` : ''),
+    get choices() {
+        const c=[{text:'Fold the page into your pocket. Keep it private.', onSelect:()=>c1aKeepPage('private')}];
+        if (sflag('met_hana')) {
+            c.push({text:'Fold it away after sending Hana a photo of both sides.',onSelect:()=>c1aKeepPage('hana')});
+            c.push({text:'Fold a coded copy. Hide the original in Hana’s lamp supplies. (10 min)',onSelect:()=>c1aKeepPage('redacted')});
+        }
+        return c;
+    },
 });
+
 scene('c1a_digshed', {
     speaker: 'System',
     text: () => sflag('gate_open')
@@ -522,13 +615,28 @@ scene('c1a_trenchC', {
 // the sieve by the spoil heaps: Trench B's spoil hides the key
 scene('c1a_sieve', {
     speaker: 'System',
-    text: () => sflag('trenchB_known') || sflag('trenchA')
+    text: () => sflag('trenchB_known') || sflag('trenchA') || sflag('hana_card')
         ? (sflag('mag_key') ? `The sieve on its trestles. Trench B's heap is sifted flat; the red stake lies on top of it.` : `The spoil heaps. One is fresher than the rest, the sand still dark: Trench B's spoil, carted here on the 14th. A red stake leans out of the top of it.`)
         : `A sieve frame on trestles beside the spoil heaps: cast-off earth, never properly sifted.`,
     get choices() {
         const c = [], left = 3 - (sflag('sieve_runs') || 0);
-        if ((sflag('trenchB_known') || sflag('trenchA')) && !sflag('mag_key'))
-            c.push({ text: 'Sift the heap under the red stake. (minigame, about 30 minutes)', onSelect: () => playMinigame('sieve', { key: true }, r => { if (r.left) return; clockAdvance(30); c1aSievePay(r); startDialogue(r.key ? 'c1a_sieve_key' : 'c1a_sieve_none'); }) });
+        if ((sflag('trenchB_known') || sflag('trenchA') || sflag('hana_card')) && !sflag('mag_key')) {
+            c.push({text:'Sift the heap under the red stake. (minigame, 30 min)', onSelect:()=>playMinigame('sieve',{key:true},r=>{
+                if (r.left) return;
+                clockAdvance(30);
+                if (r.key) c1aSievePay(r);
+                else sflag('sieve_retry',true);
+                startDialogue(r.key?'c1a_sieve_key':'c1a_sieve_none');
+            })});
+            const help = sflag('page_copy') === 'hana' || sflag('hana_card');
+            c.push({text:help ? 'Use Hana’s tray number. Sort the spoil together. (15 min, no fee)' : 'Check each tray by hand. (60 min, no fee)', onSelect:()=>{
+                if (sflag('mag_key')) return;
+                sflag('key_sort',help?'hana':'hand');
+                clockAdvance(help?15:60);
+                startDialogue('c1a_sieve_key');
+            }});
+        }
+
         if (left > 0) c.push({ text: 'Sift one of the old heaps. (' + left + ' left, about 20 minutes)', onSelect: () => playMinigame('sieve', {}, r => { if (r.left) return; sflag('sieve_runs', 4 - left); clockAdvance(20); c1aSievePay(r); }) });
         c.push({ text: c.length ? 'Not now.' : 'Leave it.' });
         return c;
@@ -538,7 +646,10 @@ scene('c1a_sieve', {
 function c1aSievePay(r) { if (r.bagged) skillXP('excavation', r.bagged.length * 10); if (r.earned) storyPay(Math.round(r.earned * (sflag('hana_valuation') ? 1.2 : 1)), 'Sieve finds' + (sflag('hana_valuation') ? ' (Hana\'s valuation)' : '')); }
 scene('c1a_sieve_key', {
     speaker: 'System',
-    text: `A small brass key on a cardboard tag, green with earth. MAG. Magazine. The find store. Miriam put it in the ground, the only place she trusted.`,
+    text: () => (sflag('key_sort') === 'hana' ? `Hana points to the seam of the third tray. "Look where the sand’s still damp." A green stain comes away on her glove.` :
+        sflag('key_sort') === 'hand' ? `You spread the spoil on a blanket, handful by handful. By the time your knees go numb there’s a small hard lump in the hem.` :
+        `One last shake. Something hits the frame with a sound like a spoon on a teacup.`) +
+        `\n\nA little brass key with three letters on a stained tag. MAG. Magazine. The find store.`,
     choices: [{ text: 'Pocket the key.', onSelect: () => {
         sflag('mag_key', true); pocket('Find-store key (MAG)'); taskDone('storekey'); taskDone('trenches');
         storyNote('The find-store key', 'A small brass key on a cardboard tag marked MAG: magazine, the find store. It was in Trench B\'s spoil, under Miriam\'s red stake. The find store is the steel-doored shed on the east side of the dig zone.');
@@ -551,32 +662,55 @@ scene('c1a_sieve_none', { speaker: 'System', text: `Something glinted under the 
 // THE FIND STORE — where the Codex is (beat 6)
 // ============================================================
 STORY_SCRIPTS.fl_toolshed = 'c1a_store';
+// A convoy needs a witness and independent corroboration. No item is
+// necessary for the other three routes, including after a failed search.
+function c1aSupport() {
+    const f = Story.s.flags;
+    const crew = c1aHelped() || f.mina === 'done' || f.hamid_fee === 'crew' || f.route_water === 'share' || f.route_plate === 'crew' || f.seat_copy === 'private' || f.porter_spoke === 'private';
+    const hana = f.hana_q === 'done' || f.hana_card || f.page_copy === 'hana' || f.lena_log === 'hana' || f.route_light === 'hana' || f.seat_copy === 'hana';
+    const paper = f.lq_receipt || f.camp_record || f.lena_log || f.lena_photos || f.farouk_plate || f.lindqvist_papers || f.route_plate === 'museum' || f.boat_note || f.freight_copy === 'amount';
+    return { crew, hana, paper, convoy: !!((crew && hana) || ((crew || hana) && paper)) };
+}
 scene('c1a_store', {
     speaker: 'System',
     text: () => sflag('codex') ? `The find store, its door pulled to. You've taken what Miriam hid here.`
-        : sflag('mag_key')
-            ? `The find store: a steel-doored magazine against the rock, padlocked, and across the hasp a Ministry seal: a strip of paper, a blob of red wax, the Ministry's stamp. The brass key is warm from your pocket.`
-            : `The find store: a steel-doored magazine against the rock. A padlock, and across the hasp a Ministry seal of paper and red wax. Lindqvist says the key is lost.\n\nMiriam never lost anything in her life.`,
+        : !sflag('mag_key') ? `A strip of Ministry paper spans the hasp of a steel door. Red wax. A brass padlock.\n\nSomewhere on this site there's a key for it.`
+        : `The key fits. The Ministry seal will tear the moment you turn it. Past this door you'll have to decide how to leave Giza.` +
+          (c1aSupport().convoy ? `\n\nYou've got people willing to vouch for you. If this goes badly, the crew can get a minibus here.` :
+          `\n\nSomewhere over by the fire a spoon strikes the rim of a glass. You still have time to go back.`),
     get choices() {
         if (sflag('codex') || !sflag('mag_key')) return [{ text: 'Leave it.' }];
-        return [
-            { text: hasItem('Conservation wax') ? 'Slit the seal cleanly along the paper. (Hana\'s wax will close it again.)' : 'Slit the seal cleanly along the paper, so it can be closed again.', onSelect: () => { sflag('seal_clean', true); startDialogue('c1a_store_in'); } },
-            { text: 'Break the seal. It\'s your site now.', onSelect: () => { sflag('seal_clean', false); startDialogue('c1a_store_in'); } },
-            { text: 'Not yet.' },
+        const support = c1aSupport(), c = [
+            { text: hasItem('Conservation wax') ? "Slit the seal. Hana's wax will close it again." : 'Slit the seal along the paper.', onSelect: () => { sflag('seal_clean', true); startDialogue('c1a_store_in'); } },
+            { text: "Break the seal. It's your site now.", onSelect: () => { sflag('seal_clean', false); startDialogue('c1a_store_in'); } },
         ];
+        if (support.hana || support.crew) c.push({
+            text: 'Have ' + (support.hana ? 'Hana' : 'Abdallah') + ' witness the opening and sign the inventory.',
+            onSelect: () => {
+                const who = support.hana ? 'Hana' : 'Abdallah';
+                sflag('store_witness',who); sflag('seal_clean',false);
+                pocket('Countersigned inventory',1,true);
+                storyNote('A second signature', who + ' kept the carbon copy of the find store inventory. We both signed at ' + clockStr() + '.');
+            }, nextScene:'c1a_store_in'
+        });
+        c.push({text:'Leave the seal intact. Finish up around camp first.'});
+        return c;
     },
 });
 scene('c1a_store_in', {
     speaker: 'System',
-    text: `Inside, it smells of dust and cardboard and old stone. Shelves of finds boxes to the ceiling, every one labelled in Miriam's square capitals, every one exactly where the register says it should be.\n\nExcept one. On the floor, in the corner, a crate that isn't on any shelf, marked in fresh pen: LATE PERIOD POTTERY, SHERDS.\n\nUnder the sherds, wrapped in a green scarf: something the size of a large book.`,
+    text: () => (sflag('store_witness') ? sflag('store_witness') + ` signs beside your name. You hear the thin snap of the wax as the door swings in.\n\n` : '') +
+        `The boxes go all the way to the ceiling. Everything is in its place except a crate on the floor. LATE PERIOD POTTERY, SHERDS. The ink has bled into the wood.` +
+        (sflag('hana_card') ? `\n\nYou recognise the green thread before you lift the first sherd. Hana was right.` : '') +
+        `\n\nAt the bottom, wrapped in a green scarf, is a parcel the size of a book.`,
     choices: [{ text: 'Unwrap it.', nextScene: 'c1a_codex' }],
 });
 scene('c1a_codex', {
     speaker: 'System',
-    text: `A book. Not a scroll: a book, a codex, leaves of papyrus folded and stitched into a quire, in a cover of dark leather with a long wrap-around flap and a thong to tie it shut. You have seen exactly this shape once, in a museum case in Cairo: the Nag Hammadi codices, buried in a jar in the fourth century.\n\nYou open the flap with one finger. The first page is Greek, a list, a careful hand. Beside certain lines, small marks that are not Greek at all. Hieroglyphs, or something that wants to be.\n\nTucked inside the cover, a note on modern paper:\n\n"Whoever finds this: don't give it to Vasse. Take it to Father Bishoy, Café El-Fishawy, Cairo, Thursday. M."`,
+    text: `The scarf comes loose. A dark leather cover, a long flap, linen thread through the folds of the papyrus. It's a codex. The last time you saw a binding like this there was an inch of glass between you and it.\n\nYou open the flap. A list in Greek. Four names, two little boats. In a second column, five strokes. You count the names again.\n\nTucked inside the cover is a note on the back of a petrol receipt.\n\n"Don't give it to Vasse. Take it to Father Bishoy. Café El-Fishawy, Cairo. Thursday night.\n\nI thought I was looking for the man who saved the books. Ask him who paid for the fifth fare.\n\nMiriam"`,
     choices: [{ text: 'Wrap it back in the scarf.', onSelect: () => {
         sflag('codex', true); pocket('The Codex'); pocket("Miriam's note", 1, true); taskDone('store');
-        storyNote('The Codex', 'A leather-bound papyrus codex, Late Antique, like the Nag Hammadi books. Greek, with hieroglyph-like marks beside some lines. Miriam hid it in the find store in a crate of "Late Period sherds".\n\nHer note: "Don\'t give it to Vasse. Take it to Father Bishoy, Café El-Fishawy, Cairo, Thursday."');
+        storyNote('The Codex', 'A leather-bound papyrus codex, Late Antique, like the Nag Hammadi books. Four names. Two boats. Five fares in a second column. Miriam hid it in the find store in a crate of "Late Period sherds".\n\nHer note: "Don\'t give it to Vasse. Take it to Father Bishoy, Café El-Fishawy, Cairo, Thursday."');
         if (sflag('seal_clean') && hasItem('Conservation wax')) startDialogue('c1a_store_reseal');
         else startDialogue('c1a_headlights');
     } }],
@@ -632,7 +766,13 @@ scene('puzzle_glyph_fail', {
     choices: [{ text: 'Step back and breathe.', onSelect: () => storyNote('The old seal', 'A wrong stone fires a cedar dart. It grazed your leg. Hana has a first-aid kit.') }],
 });
 // Hana patches the dart graze
-scene('c1a_hana_aid', { speaker: 'Hana', text: `She has you sit on a crate under the lamp and cleans the cut with a professional's lack of sympathy.\n\n"Cedar. Old cedar." She holds up the splinter she's pulled out, interested despite herself. "Where on earth did you get shot with an antique?"`, choices: [{ text: '"Long story."', onSelect: () => { healInjury('Hana cleaned and bound it'); rel('hana', 4, true); } }] });
+scene('c1a_hana_aid', {
+    speaker:'Hana',
+    text:()=>sflag('injured') === 'head' ?
+        `"Look at me. Now follow my finger." She cleans the cut at your hairline and wraps the ice from the sample cooler in a towel.\n\n"I'll get somebody to stay with you. You're seeing a doctor in Cairo."` :
+        `She has you sit on a crate under the lamp and cleans the cut.\n\n"Cedar. Old cedar." She holds up the splinter she's pulled out. "Where on earth did you get shot with an antique?"`,
+    choices:[{text:'Thank her.',onSelect:()=>{healInjury('Hana cleaned and bound the cut');rel('hana',4,true);}}],
+});
 
 // ============================================================
 // THE MIDNIGHT CAR (beat 5)
@@ -646,12 +786,20 @@ function c1aLenaLeave(missed) {
 scene('c1a_lena', {
     speaker: 'System',
     text: `Three people with torches, working through Miriam's tent the way professionals do: quickly, quietly, putting everything back almost where it was. Two men in dark jackets. The one giving orders is a tall woman with cropped fair hair, who never raises her voice.\n\nNobody has seen you yet.`,
-    choices: [
+    get choices() { const c = [
         { text: 'Stay in the shadows and listen.', nextScene: 'c1a_lena_listen' },
         { text: 'Photograph them from the dark.', nextScene: 'c1a_lena_photo' },
         { text: 'Slip into the back of the tent while they\'re busy, and see what they\'ve found.', nextScene: 'c1a_lena_slip' },
         { text: 'Step into the light. "Can I help you with something?"', nextScene: 'c1a_lena_confront' },
-    ],
+        ];
+        if (sflag('farouk_bribed')) c.push({
+            text:'Signal Farouk to write down the plate while you listen.',
+            onSelect:()=>{ sflag('farouk_plate',true); pocket("Farouk's gate slip",1,true);
+                storyNote("Farouk's gate slip","At my signal Farouk copied the number of the search party's Land Cruiser out of his gate book."); },
+            nextScene:'c1a_lena_listen'
+        });
+        return c;
+    },
 });
 scene('c1a_lena_listen', {
     speaker: 'The Woman in Black',
@@ -668,9 +816,9 @@ scene('c1a_lena_confront', {
     text: () => `The torches swing onto you. The two men move apart, the way people move who expect trouble. The woman doesn't move at all.\n\n"${PC.doctor}." She knows your name. "Lena Brandt. Security, Vasse Foundation. The Foundation funds this site. We're recovering property belonging to our client."\n\nShe holds out a card between two fingers.` +
         (Bosta.near() ? `\n\nAt your heel, every hair on Bosta's back is standing up, and she is making a sound like an engine that doesn't want to start. The woman looks at the dog, not at you, for a long moment.` : ''),
     choices: [
-        { text: '"Get out of my camp."', onSelect: () => { rel('lena', 5, true); sflag('met_lena', true); }, nextScene: 'c1a_lena_out' },
-        { text: '"What property?"', onSelect: () => sflag('met_lena', true), nextScene: 'c1a_lena_book' },
-        { text: 'Take the card. Say nothing.', onSelect: () => { sflag('met_lena', true); pocket("Lena Brandt's card"); rel('lena', 3, true); }, nextScene: 'c1a_lena_out' },
+        { text: '"Get out of my camp."', onSelect: () => { rel('lena', 5, true); sflag('met_lena', true); sflag('vasse_named',true); }, nextScene: 'c1a_lena_out' },
+        { text: '"What property?"', onSelect: () => { sflag('met_lena', true); sflag('vasse_named',true); }, nextScene: 'c1a_lena_book' },
+        { text: 'Take the card. Say nothing.', onSelect: () => { sflag('met_lena', true); sflag('vasse_named',true); pocket("Lena Brandt's card"); rel('lena', 3, true); }, nextScene: 'c1a_lena_out' },
     ],
 });
 scene('c1a_lena_book', {
@@ -692,7 +840,7 @@ scene('c1a_lena_slip', {
 // leave it, and everything else you need, where it was. You wake at the workers' fire an hour and a half later.
 function c1aKnockedOut() {
     sflag('lena_knocked', true);
-    if (hasItem("Miriam's notebook page")) sflag('lena_has_page', true);
+    if (hasItem("Miriam's notebook page")) sflag(sflag('page_copy') === 'redacted' ? 'lena_decoy' : 'lena_has_page', true);
     let took = Math.min(1000, money());                                            // what's in a wallet, not the bank,
     if (sflag('payroll') !== 'paid') took = Math.min(took, Math.max(0, money() - 6000));   // and never so much you can't pay the men
     if (took > 0) { sflag('lena_took_cash', took); Story.s.money -= took; }
@@ -708,11 +856,13 @@ function c1aKnockedOut() {
 }
 scene('c1a_woke', {
     speaker: R,
-    text: () => `Firelight. A glass of tea being held against your lips. The Rais's face, very close, very calm.\n\n"Farouk found you behind the director's tent. They were gone. They left you by our fire: polite people." He puts the glass in your hand. "They went through your pockets."` +
+    text: () => `Firelight. A glass of tea being held against your lips. The Rais's face, very close, very calm.\n\n"Farouk found you behind the director's tent. He carried you over here himself." He puts the glass in your hand. "They went through your pockets."` +
         (sflag('lena_took_cash') ? `\n\nYour wallet is still there, ${sflag('lena_took_cash').toLocaleString('en')} pounds lighter: thieves, anyone would say.` : '') +
+        (sflag('lena_decoy') ? `\n\nThe copy with the locations cut out has been folded the wrong way. You almost laugh. The original is still behind the lamp oil.` : '') +
         (sflag('lena_has_page') ? ` Miriam's notebook page is still folded in your shirt pocket, but it's been unfolded and folded again, the wrong way. They photographed it. Now they know what you know.` : ''),
     choices: [{ text: 'Drink the tea.', onSelect: () => {
         storyNote('The midnight car', 'You tried to slip into Miriam\'s tent behind the searchers and were knocked out. You woke by the workers\' fire an hour and a half later.' + (sflag('lena_took_cash') ? ' They took ' + sflag('lena_took_cash').toLocaleString('en') + ' EGP, to look like thieves.' : '') + (sflag('lena_has_page') ? ' They photographed Miriam\'s notebook page and left it: whoever they work for now knows about the shaft and the find store.' : ''));
+        if (sflag('lena_decoy')) storyNote('The copy', 'They searched my pockets. The shaft and store locations stayed hidden behind Hana\'s lamp oil.');
         rel('abdallah', 3, true);
         if (sflag('lena_took_cash')) Toast.show('−' + sflag('lena_took_cash').toLocaleString('en') + ' EGP   Gone from your wallet');
     } }],
@@ -722,61 +872,140 @@ scene('c1a_woke', {
 // THE WAY OUT — the exit choice (beat 8) and the chapter-end card (beat 9)
 // ============================================================
 scene('c1a_headlights', {
-    speaker: 'System',
-    text: () => `You step out into the night with the Codex against your chest, and stop.\n\nHeadlights. On the road in, coming fast. Across the camp, the light is on in Lindqvist's trailer, and through the window you can see him on the phone, one hand over his eyes.\n\nHe called someone.` +
-        (sflag('lena_event') === 'gone' || sflag('lena_event') === 'searching' ? '' : `\n\n(The black car Farouk talked about. Early.)`),
-    choices: [
-        { text: 'Out through the old quarry on foot, now, to the Cairo road. Nobody sees you go.', onSelect: () => c1aExit('quiet') },
-        { text: 'Call the Ministry: ask for Dr. Amira Sayed, Miriam\'s friend. Make it official.', onSelect: () => c1aExit('legal') },
-        { text: 'Walk out to meet the car. Lindqvist said the Foundation would "look after" you.', onSelect: () => c1aExit('deal') },
-    ],
+    speaker:'System',
+    text:()=> `Two white bars of light climb the store door. You drop the key. By the time you pick it up, a black Mercedes has stopped at the gate.` +
+        (sflag('lena_event') === 'searching' ? `\n\nThe torches at Miriam's tent are still moving. A second team?` :
+         sflag('lena_event') === 'coming' ? `\n\nBehind it, a four-wheel drive is making for the tents.` :
+         sflag('lena_event') === 'gone' ? `\n\nThe people who searched the tent came in a four-wheel drive. This is a different car.` :
+         sflag('farouk_car') ? `\n\nFarouk told you to watch for a Land Cruiser. This is a different car.` : '') +
+        `\n\nA text from Lindqvist. "I called you a car. You can thank me later." The driver gets out with a Vasse Foundation placard. Your name is on it.` +
+        (sflag('van_warning') ? `\n\nTarek got the time right to the minute.` : '') +
+        (sflag('called_amira') ? `\n\nYou promised Amira the first call.` : '') +
+        (c1aSupport().convoy ? `\n\nA message comes in from the crew. "Minibus? We can be there in ten."` : ''),
+    get choices() {
+        const c = [
+            {text:'Slip through the quarry to the Cairo road.', nextScene:'c1a_exit_quiet'},
+            {text:'Call the Ministry. Ask for Dr. Amira Sayed.',nextScene:'c1a_exit_legal'},
+            {text:'Go to meet the car. Hear what Vasse is offering.',nextScene:'c1a_exit_deal'},
+        ];
+        if (c1aSupport().convoy) c.push({text:'Leave together. Call the crew’s minibus.',nextScene:'c1a_exit_convoy'});
+        return c;
+    },
 });
-function c1aExit(kind) {
-    sflag('c1_exit', kind);
-    if (sflag('lena_event') !== 'gone') { sflag('lena_event', 'gone'); storySync(); }
-    if (kind === 'legal') { rel('amira', 15); rep('ministry', 10); }
-    if (kind === 'deal') { rep('vasse', 10); storyPay(5000, 'An "advance" from the Foundation'); pocket("Vasse's card", 1, true); }
-    startDialogue('c1a_exit_' + kind);
+function c1aPart(label,kind,last) {
+    return {text:label,onSelect:()=>c1aChapterEnd(kind,last)};
 }
 scene('c1a_exit_quiet', {
-    speaker: 'System',
-    text: `You take nothing but your pack and the book. Past the dark dormitory, past the last lamp, out between the pale blocks of the old quarry where the ancient masons cut the pyramids' stone.\n\nBehind you, the headlights sweep the camp and stop at Miriam's tent.\n\nBy two in the morning you're on the Cairo road with your thumb out and the lights of Giza behind you. A truck full of watermelons stops. The driver asks no questions, which in Egypt is its own kind of kindness.\n\nNobody knows you have it.`,
-    choices: [{ text: 'Ride to Cairo.', onSelect: () => c1aChapterEnd() }],
+    speaker:'System',
+    text:()=> (sflag('farouk_bribed') ? `Farouk sees you over the top of his newspaper. A key turns in the old causeway gate. He goes right on reading.` :
+        `You follow the quarry wall until the crunch of your boots gives way to the soft slap of tarmac.`) +
+        (sflag('route_lamp')==='carry' ? ` Miriam's sketch gets you round the checkpoint at the last bend.` : '') +
+        `\n\nA truck slows. The driver offers you half a watermelon and a lift. On the seat between you, the Ministry's appeal for information about Miriam crackles over the radio.\n\nThe driver taps his phone. "They take messages. You don't have to give a name."`,
+    choices:[
+        c1aPart('Ride in silence. Keep the discovery to yourself.','quiet','ghost'),
+        c1aPart('Send Amira an anonymous warning about the camp.','quiet','signal'),
+    ],
 });
 scene('c1a_exit_legal', {
-    speaker: 'Dr. Amira Sayed',
-    text: () => `She answers on the second ring, wide awake.\n\n"Sayed." You tell her. The silence afterwards is long enough to hear her breathing change.\n\n"Stay exactly where you are. Don't give it to anyone, especially not anyone from my own building. I'm coming myself. Forty minutes."\n\nShe makes it in thirty-one, in a dusty Hyundai, still in her house clothes. The headlights on the road in see her Ministry badge in their beams, and turn back.\n\nAmira looks at the Codex in the scarf for a long time without touching it. Then at you.\n\n"Miriam's scarf," she says. "Right. ${PC.doctor}, you're coming to Cairo."`,
-    choices: [{ text: 'Get in the car.', onSelect: () => c1aChapterEnd() }],
+    speaker:'Dr. Amira Sayed',
+    text:()=> (sflag('called_amira') ? `"You kept your promise." ` + (sflag('amira_brief')==='name' ? `This time you give her more than a name.` :
+         sflag('amira_papers') ? `You can hear the page turn in her notebook. "I'm still looking at the words from that email."` : `"Tell me what happened after we spoke."`)
+        : `You find the emergency number on your permit. The duty officer puts you through. "Sayed speaking." You get as far as the green scarf before she interrupts.\n\n"Miriam wore it to my wedding."`) +
+        `\n\nThirty-one minutes later a dusty Hyundai noses between you and the Mercedes. Amira has a receipt book in one hand and her phone in the other.` +
+        (sflag('store_witness') ? ` She checks the signature beside yours. "Good. Another witness."` : '') +
+        `\n\n"We can file now. You'll have a case number and everyone on night duty will know exactly where we are. Or we both sign, one copy each, and I keep mine off the system."`,
+    choices:[
+        c1aPart('File the discovery now. Get a case number.','legal','file'),
+        c1aPart('Sign both copies. Keep the receipt private.','legal','custody'),
+    ],
 });
 scene('c1a_exit_deal', {
-    speaker: 'System',
-    text: `The car is a black Mercedes, not a Land Cruiser. The driver gets out and opens the back door for you like a hotel doorman.\n\n"Dr. Lindqvist said you might need a lift," he says, in perfect English. "The Foundation looks after its people." There's an envelope on the back seat with your name on it. Five thousand pounds, and a card: CONRAD VASSE, WITH COMPLIMENTS.\n\nThe Codex is at the bottom of your pack, under your dirty shirts. The driver doesn't ask about your pack.\n\nNot yet.`,
-    choices: [{ text: 'Ride to Cairo.', onSelect: () => c1aChapterEnd() }],
+    speaker:'System',
+    text:()=> `The driver opens the rear door. "The Foundation would like to invite you to dinner." An envelope on the seat contains five thousand pounds and a card with Conrad Vasse's name on it.\n\nHe turns over a voucher. ADVANCE FOR FIELD RESEARCH. "I just need a signature."` +
+        (sflag('lq_receipt') ? `\n\nIt's the same account number Lindqvist used for the payroll.` : '') +
+        `\n\n"And if I only want a lift?"\n\nThe driver checks his mirror. "Then it's my turn to sign."`,
+    choices:[
+        c1aPart('Ride with them. Accept the 5,000 EGP advance and dinner.','deal','advance'),
+        c1aPart('Decline the money. Get a receipt for the ride.','deal','receipt'),
+    ],
 });
-function c1aChapterEnd() {
-    sflag('ch1_complete', true);
-    for (const t of Story.s.tasks) if (!t.done && ['lena', 'midnight', 'store', 'storekey', 'trenches', 'wages', 'farouk', 'lindqvist', 'tent'].includes(t.id)) taskDone(t.id);
-    Game.save();
-    const f = Story.s.flags, L = [];
-    L.push({ quiet: 'You left on foot through the quarry. Nobody knows you have the Codex.',
-             legal: 'You called Dr. Amira Sayed. The Ministry knows, and so will anyone in the Ministry who talks.',
-             deal: 'You rode out in the Foundation\'s car, with the Codex under your shirts and Vasse\'s envelope in your pocket.' }[f.c1_exit]);
-    L.push({ paid: 'You paid the men\'s wages yourself. Forty men and a foreman from Quft remember that.',
-             confronted: 'You made Lindqvist pay the men with the Foundation\'s money. He told you he\'d say it was you.',
-             delayed: 'You made the men wait for their wages. They dug nothing for you.' }[f.payroll] || 'The wages were never settled.');
-    if (f.lena_overheard) L.push('You heard the woman in black say Vasse\'s name. She doesn\'t know you were there.');
-    else if (f.lena_photos) L.push('You photographed the midnight visitors, and their car\'s plate.');
-    else if (f.met_lena) L.push('You met Lena Brandt face to face. She knows who you are.');
-    else if (f.lena_knocked) L.push('You were knocked out behind Miriam\'s tent.' + (f.lena_has_page ? ' They photographed her notebook page.' : ''));
-    else if (f.lena_missed) L.push('You missed the midnight car. Whoever it was went through Miriam\'s tent.');
-    if (f.farouk_bribed) L.push('Uncle Farouk owes you. He has the key to the old causeway gate.');
-    if (f.petamun_seal) L.push('You opened the old seal and took the bronze seal of Petamun.');
-    if (f.mina === 'done') L.push('You paid off Mina\'s debt. The Rais\'s family in Quft owe you.');
-    if (f.hana_q === 'done') L.push('Hana joined the painted sherds into Thoth\'s ibis, and gave you her wax.');
-    if (f.lindqvist_papers) L.push('You kept Lindqvist\'s half-burned Foundation papers.');
-    if (f.store_resealed) L.push('You resealed the find store with Hana\'s wax. Nobody knows it was opened.');
-    L.push('Secrets of the plateau: ' + (Story.s.secretsN || 0) + ' of ' + SECRETS_1A.length + ' found.' + ((Story.s.secretsN || 0) === SECRETS_1A.length ? ' All of them.' : ''));
-    EndCard.show('END OF CHAPTER ONE', 'THE GIZA DIG CAMP', L, 'Thursday night, Café El-Fishawy, Cairo. Father Bishoy is waiting for someone who isn\'t coming. Chapter Two, Cairo, is being built. Your choices are saved and will carry forward.');
+scene('c1a_exit_convoy', {
+    speaker:'Rais Abdallah',
+    text:()=> `"Everyone getting on that bus has work in the morning. Tell them what we're carrying." You unwrap one corner. The men make room on the bench.` +
+        (c1aSupport().hana ? `\n\nHana puts the time and the condition of the binding on a clean sheet. She passes it down the aisle.` :
+        `\n\nGamal tears a blank page from his time book. By the time it reaches the driver, eight people have described what they saw.`) +
+        (sflag('lena_log') ? ` Lena's signature on the search log goes in the same envelope.` :
+        sflag('camp_record') ? ` You clip your copy of the payroll to the inside cover. It stays private.` : '') +
+        `\n\nA reporter asks who'll go on record. Gamal raises his hand. The man beside him shakes his head. "They've got tomorrow's rota," he says. "So have I," says Gamal.`,
+    choices:[
+        c1aPart('Release only the names of the people who volunteer.','convoy','roster'),
+        c1aPart('Number all the statements. Keep the names on the bus.','convoy','blind'),
+    ],
+});
+const C1A_LAST = {
+    ghost:   "The driver drops you in Cairo. In the space for a passenger's name, he draws a small, perfect melon.",
+    signal:  'On the cab radio Amira repeats your warning word for word. Then she asks the press to stay away from the camp.',
+    file:    'Before Amira has even entered the address, a police courier calls to ask which gate he should use.',
+    custody: 'You keep the book and a private receipt. Amira folds her copy twice, slips it inside her shoe and asks you to drive.',
+    advance: "You owe Vasse a dinner. The driver calls ahead to say the advance has been accepted. A voice asks, 'Both of them?'",
+    receipt: 'You keep the signed fare receipt. Before you fold it the driver asks to photograph it. "My office loses things."',
+    roster:  'The volunteers see their names in print. A new rota comes through. Gamal runs a thumb down the list twice.',
+    blind:   'The driver gets a call demanding names. He gives the caller his own, spells it twice and hangs up.',
+};
+function c1aChapterEnd(kind,last) {
+    if (sflag('ch1_complete')) return;
+    const f=Story.s.flags;
+    f.c1_exit=kind; f.c1_last=last; f.ch1_complete=true;
+    f.c1_search_at_exit=f.lena_event || 'before';
+    if (f.lena_event !== 'gone') { f.lena_event='gone'; storySync(); }
+    if (kind==='legal') {
+        rel('amira',15); rep('ministry',last==='file'?10:4);
+        pocket(last==='file'?'Ministry case number':'Private custody receipt',1,true);
+    }
+    if (kind==='deal') {
+        pocket("Vasse's card",1,true);
+        if (last==='advance') { rep('vasse',10); storyPay(5000,'A research advance from Vasse'); }
+        else pocket('Signed fare receipt',1,true);
+    }
+    if (kind==='convoy') {
+        rel('abdallah',5,true);
+        pocket(last==='blind'?'Numbered statements':'Witness statements',1,true);
+    }
+    const L=[C1A_LAST[last]];
+    L.push({paid:'You paid forty people out of your own pocket.',
+        confronted:'Lindqvist released the wages.'+(f.lq_receipt?' His signature is on your receipt.':' He can still put the blame on you.'),
+        delayed:'The site account is still six thousand pounds short.'}[f.payroll] || 'The payroll is still open.');
+    if (f.lena_log) L.push('Lena signed the search log. '+(f.lena_log==='hana'?'Hana kept a copy.':'You kept the record.'));
+    else if (f.lena_overheard) L.push('You heard the order to watch you.'+(f.farouk_plate?' Farouk got the plate.':''));
+    else if (f.lena_photos) L.push('Your phone holds eleven photographs of the search party.');
+    else if (f.met_lena) L.push('Lena Brandt knows your face.');
+    else if (f.lena_knocked) L.push('The searchers knocked you out.'+(f.lena_has_page?' They copied the notebook page.':f.lena_decoy?' Your edited copy protected the locations.':''));
+    else if (f.lena_missed) L.push("Miriam's tent was searched while you were away.");
+    if (f.called_amira && kind!=='legal') L.push('Amira is still waiting for the call you promised.');
+    if (f.store_witness) L.push(f.store_witness+' signed for the find with you.');
+    if (f.store_resealed) L.push("The seal on the store looks whole again.");
+    if (f.mina==='done') L.push("Mina's debt is settled.");
+    if (f.petamun_seal) L.push('You carry the bronze seal of Petamun.');
+    if (f.lindqvist_papers) L.push("You saved the burned Foundation papers.");
+    if (f.salon_visit) L.push('You have the key to Marwa’s storeroom in Cairo.');
+    if (f.manifest_visit) L.push('You know the freight code for a hotel service lift.');
+    if (f.hana_q==='done') L.push('Hana pieced together the ibis and trusted you with her conservation wax.');
+    if (f.route_water==='share') L.push('The blue tap is running again. The next shift can fill up at the oasis.');
+    if (f.route_plate) L.push(f.route_plate==='crew'?'The crew heard Salma’s name first.':'Salma Fahmy is credited on the museum label.');
+    if (f.route_light) L.push((f.route_light==='hana'?'Hana':'Farouk')+' knows the bell wire was cut.');
+    if (f.route_lamp) L.push(f.route_lamp==='leave'?'Your directions are waiting for the next arrival.':"You have Miriam's original sketch.");
+    L.push('Secrets of the plateau  '+(Story.s.secretsN||0)+' / '+SECRETS_1A.length);
+    storyNote('The road to Cairo', L.join('\n\n'));
+    // Exploring after the card is free play. Keep the departure record
+    // independent of further quest, reputation and inventory changes.
+    for (const t of [...Story.s.tasks]) if (!t.done && ['lena','midnight','store','storekey','trenches','wages','farouk','lindqvist','tent','hana'].includes(t.id)) taskDone(t.id);
+    const record = { clock:Story.s.clock, money:money(), skills:{...Story.s.skills}, bag:{...Game.bag}, relations:{...Story.s.rel}, reputation:{...Story.s.rep} };
+    for (const k of Object.keys(f)) if (['string','boolean','number'].includes(typeof f[k])) record[k]=f[k];
+    f.c1_handoff=record;
+    const saved=Game.save();
+    EndCard.show('END OF CHAPTER ONE','GIZA   /   '+({quiet:'QUARRY ROAD',legal:'THE MINISTRY',deal:'THE FOUNDATION',convoy:'THE WITNESSES'}[kind]),
+        L,'Thursday night. At El-Fishawy, a boy brings out a third chair. Father Bishoy sets down a fifth glass of tea.\n'+
+        (saved?'Departure saved. Cairo is not playable yet.':'Storage unavailable. Leave this game open to keep your progress.'));
 }
 
 // ============================================================
@@ -788,10 +1017,22 @@ Object.assign(STORY_SCRIPTS, {
     for_manifest: 'c1a_office_ledger', for_sams_notes: 'c1a_office_bin',
 });
 scene('c1a_tent_desk', {
-    speaker: 'System',
-    text: `Miriam's desk: a folding table, a laptop with its hard drive taken out (neatly, with the right screwdriver), a mug with a skin of four-day-old tea.\n\nUnder the mug, an invitation card: THE VASSE FOUNDATION REQUESTS THE PLEASURE, a gala at the Egyptian Museum, last spring. On the back, in her hand: "Never again."\n\nAn empty map case, the long kind. Whatever it held, it wasn't a map.`,
-    choices: [{ text: 'Leave everything as it is.', onSelect: () => { if (!sflag('desk_seen')) { sflag('desk_seen', true); sflag('vasse_named', true); storyNote('Miriam\'s desk', 'Her laptop\'s hard drive has been taken out, neatly. A Vasse Foundation gala invitation with "Never again." written on the back.'); } } }],
+    speaker:'System',
+    text:()=> `Four tiny screws sit on a saucer beside Miriam’s open laptop. Someone took the drive out and put every screw somewhere it wouldn’t roll away.\n\nBeneath the cold tea, an invitation to a Vasse Foundation gala in Cairo. On the back Miriam wrote "Never again."` +
+        (sflag('lena_missed') || sflag('lena_overheard') || sflag('lena_photos') || sflag('met_lena') || sflag('lena_knocked')
+            ? `\n\nA fifth screw is caught in a fresh fold in the canvas. Someone lifted the table to check underneath.` : `\n\nUnder the writing, three shallow dents catch the light.`),
+    get choices() {
+        const log = photo => {
+            sflag('desk_seen',true); sflag('vasse_named',true);
+            if (photo) { sflag('desk_photo',true); skillXP('photography',10); storyNotice('Hana works with impressions. Show her the photograph.'); }
+            storyNote('Miriam’s desk','The hard drive was removed carefully. Miriam wrote "Never again" on a Vasse gala invitation.' + (sflag('desk_photo') ? ' I photographed the dents on the back for Hana.' : ''));
+        };
+        const c=[{text:'Leave everything as it is.',onSelect:()=>log(false)}];
+        if (!sflag('desk_photo')) c.push({text:'Photograph the marks in the lamplight for Hana.',onSelect:()=>log(true)});
+        return c;
+    },
 });
+
 scene('c1a_tent_books', {
     speaker: 'System',
     text: `Her books, in a crate on its side: Gardiner's Egyptian Grammar, soft as cloth from use; a Coptic dictionary; Herodotus; and a thin blue volume of Demotic stories in translation, a bookmark halfway through.\n\nThe bookmarked story is about a prince called Setne, who went into an old tomb at Memphis to steal a magic book, and what it cost him.\n\nIn the margin, in pencil: "Coptos. The river. Why always the river?"`,
@@ -819,10 +1060,29 @@ scene('c1a_dorm_tally', {
     choices: [{ text: 'Leave it.' }],
 });
 scene('c1a_office_ledger', {
-    speaker: 'System',
-    text: `The payroll ledger. Every page since spring shows the same line: TRANSFER, VASSE FDN, GENEVA. The university's name stops appearing in April.\n\nThe last transfer came in the day before Miriam left. Nothing since.`,
-    choices: [{ text: 'Close it.', onSelect: () => { if (!sflag('ledger_seen')) { sflag('ledger_seen', true); sflag('vasse_named', true); storyNote('The payroll ledger', 'Since April the Vasse Foundation has paid for the whole season. The transfers stopped the day Miriam left.'); } } }],
+    speaker:'System',
+    text:()=> `Since April every deposit has come from Vasse in Geneva. The last one went straight to the fuel supplier, a day before Miriam left. Beside WAGES the clerk has written HOLD.\n\nForty signatures stand opposite the empty column. There’s a carbon sheet under the page.` +
+        (sflag('camp_record') ? (sflag('camp_record')==='names' ? `\n\nThe signed copy is already in your journal.` : `\n\nYour copy identifies the workers by number.`) : `\n\nA named copy would prove who is owed money. If the Foundation sees it, they’ll know who can testify.`),
+    get choices() {
+        const file = mode=>{
+            sflag('ledger_seen',true); sflag('vasse_named',true);
+            if (mode) {
+                sflag('camp_record',mode); skillXP('investigation',10);
+                if (!sflag('night_invite') && !sflag('ch1_complete'))
+                    storyMessage('Abdallah','If you’re still at the office, bring the figures back to the fire. Younes is one passenger out on the bus count.');
+            }
+            storyNote('The payroll ledger','Vasse froze payments after Miriam left. The last deposit paid for fuel.' + (sflag('camp_record')==='names'?' My signed copy proves which workers were owed wages.':sflag('camp_record')==='numbers'?' My numbered copy protects their identities.':''));
+        };
+        const c=[];
+        if (!sflag('camp_record')) {
+            c.push({text:'Copy the names and signatures. Preserve each claim.',onSelect:()=>file('names')});
+            c.push({text:'Copy the amounts by badge number. Protect the crew.',onSelect:()=>file('numbers')});
+        }
+        c.push({text:'Close it.',onSelect:()=>file(null)});
+        return c;
+    },
 });
+
 scene('c1a_office_bin', {
     speaker: 'System',
     text: () => sflag('saber') === 'told' && !hasItem('Half-burned papers')

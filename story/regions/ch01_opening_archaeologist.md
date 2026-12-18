@@ -1,7 +1,6 @@
 # CH1-A — THE GIZA DIG CAMP (Archaeologist opening)
 
-**Status: built (V4.0.0 → V4.1.0)** in `ch1a_story.js`, with shared state in `story_core.js`.
-This file matches the build. If you change the chapter, change both.
+**Playable in the pixel build, P0.63.** The working scenes live in `poke/ch1_scenes.js`, `ch1_side.js`, `ch1_search.js`, `giza_crew.js` and `giza_secrets.js`. This branch has a new departure record. The earlier 3D version is a separate build.
 
 | | |
 |---|---|
@@ -41,95 +40,35 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
 
 ## MAIN BEATS
 
-1. **Arrival** (20:30). The taxi drops you at the gate. Rais Abdallah meets you with a
-   lantern: *"Doctor Miriam did not leave for family reasons."* The men are owed eleven
-   days of wages. You sleep in the director's tent, where her things are untouched.
-2. **The payroll** (at the Rais's fire). The site account is **6,000 EGP** short. →
-   `payroll`:
-   - **`paid`**: you pay it from your own 8,000. Rais +15, workmen +25.
-   - **`confronted`**: *"Lindqvist is going to explain where that money went."* At his
-     trailer he admits the Vasse Foundation has paid the whole season since spring and
-     stopped when Miriam left. He pays from the Foundation's "emergency float." Lindqvist
-     -15, Rais +10, workmen +20.
-   - **`delayed`**: the men wait. Rais -10, workmen -20. You dig alone. (You can still
-     pay later.)
-
-   **If you ask Lindqvist first** (before the payroll is settled, or while it's `delayed`):
-   *"The Rais says the men haven't been paid in eleven days."* He dodges: *"Friday. The
-   transfer's coming Friday. Geneva is slow."* You can press him, since he said Friday
-   last Friday too: Lindqvist -3 (`lq_wages`), and the Rais repeats "Friday" at the fire.
-   He only tells the truth through the `confronted` route. (Added V4.1.5.)
-
-   Any of these gets you Miriam's key ring and **opens the dig-zone gate**. The find-store
-   key isn't on the ring: *"She kept that key on her."*
-3. **The trenches mean something now:**
-   - **Trench A** (the east trench). A moved survey stake hides a zip-lock bag holding
-     **Miriam's notebook page**: *"Osiris Shaft, level 3. The niche was behind the
-     plaster. I have put it somewhere safer. The find store key is in B, under the red
-     stake — Trench B spoil went to the old field by the village. There is an older seal
-     on the shaft approach. Owl, eye, serpent, lion. I opened it once. I closed it again.
-     Don't."* Digging costs 20 minutes with the men's help, or 45 alone.
-   - **Trench B.** The dig-shed clipboard: *"14th — Trench B backfilled (M.H. alone).
-     Spoil to old field by village ruins. Red stake."* At the old spoil field, sieving the
-     heap under the red stake (**sieve minigame**) turns up a **brass key tagged MAG**,
-     for the find store.
-   - **Trench C.** Miriam's red survey stake by the dig gate, with ⲡⲏⲓ scratched in it
-     (Coptic for "the house"). It lines up with the causeway and the Sphinx. It pays off
-     in Ch2.
-4. **Uncle Farouk** (optional, but it sets up the midnight scene). He saw a black Land
-   Cruiser come without lights the night Miriam left, with a woman in the back "like an
-   old woman at a funeral." Miriam got in by herself. *"The other car comes at
-   midnight."* Give him Saber's mint tea or 500 EGP → `farouk_bribed` (he has the old
-   causeway gate key, which pays off in Ch14).
-5. **The midnight car** (the staged event). At **00:00** on the story clock, a black Land
-   Cruiser drives up the east road (the built car drive-in). When it parks, **Lena Brandt**
-   and two men search Miriam's tent for about 90 minutes of story time.
-   - **Listen from the shadows** (`lena_overheard`): *"She moved it before she left... Mr.
-     Vasse will want the deputy's phone records."*
-   - **Photograph them** (`lena_photos`, with the plate: diplomatic green).
-   - **Confront them** (`met_lena`): *"Lena Brandt. Security, Vasse Foundation... a book.
-     Old. Leather."* She gives you her card.
-   - **Miss it** (`lena_missed`): the tent is gone through.
-6. **The find store** (a steel-doored magazine in the dig zone, with a Ministry paper-and-
-   wax seal on the hasp). With the MAG key:
-   - **Slit the seal cleanly**, or **break it**.
-   - Inside, a crate marked "LATE PERIOD POTTERY — SHERDS" holds, wrapped in Miriam's
-     green scarf, **the Codex**, and her note: *"Don't give it to Vasse. Take it to Father
-     Bishoy — Café El-Fishawy, Cairo, Thursday."*
-   - If you slit the seal and have Hana's wax, you reseal the store (`store_resealed`).
-7. **Optional: the Osiris Shaft and Petamun's seal.**
-   - The survey shaft (the tunnel mouth) goes down to level 3, where Miriam's cut niche is
-     empty.
-   - On the shaft approach is **the old seal** (the glyph-seal minigame). The order is owl,
-     eye, serpent, lion (from the notebook page), and a wrong stone fires a dart.
-   - Behind it, in a small floor niche Miriam missed, is the **bronze seal of Petamun**
-     (`petamun_seal`, a Ch14 key item).
-8. **Headlights** (as soon as you have the Codex). A car on the plateau road, and Lindqvist
-   on the phone in his trailer. **Exit choice** (`c1_exit`):
-   - **Quiet:** out through the old quarry on foot to the Cairo road (a watermelon truck).
-   - **Legal:** call Dr. Amira Sayed. She drives out herself. Amira +15, Ministry +10.
-   - **Deal:** take the Foundation's car. An envelope with 5,000 EGP and a card: CONRAD
-     VASSE — WITH COMPLIMENTS. Vasse +10.
-9. **The chapter-end card** lists the choices that will carry forward. You can then keep
-   exploring the camp, or return to the title.
-
----
+1. **The gate.** A taxi waits for Abdallah’s lantern. Miriam’s boots are full of plaster. Learn who wanted them washed, ask to see the figures, or put off the conversation. Peter’s reason for hiding a porter can be checked beside the fire.
+2. **Eleven days.** The account is 6,000 EGP short. Pay, press Peter for the emergency float, or ask the men to wait. Delay opens the gate and leaves the crew free to refuse. A late payment never grants a second key ring. Even a player with no money can get through. Proof allows a signed release.
+3. **The trench.** With help, Trench A costs 20 minutes. Alone, 45. Follow the page to B’s backfill or ask Hana to read the marks on the invitation. Carry the page, share it with her or hide the original behind lamp oil. Win the sieve game, work through the spoil by hand for an hour or let Hana identify the right tray in 15 minutes. The brass tag says MAG.
+4. **An evening in camp.** At the workers’ fire Hassan folds empty pay envelopes. Ask about it before payday and come back afterwards. Ask Adel about white plaster after questioning Peter. Younes’s private invitation depends on the ledger or the way you covered for Saber. The dispatch tent and freight office exclude one another. A public question can lose both. Each room holds a person, two pieces of local history and a way into Cairo. Neither appears as a missing entry in the quest list.
+5. **Three vehicles.** Four nights ago a woman collected Miriam. Farouk saw her get in voluntarily. A different Land Cruiser returns at midnight to search the tent. The Foundation sends a Mercedes when the book leaves the store. Never assume a player heard Farouk’s account.
+6. **Searchlights.** Listen, photograph, confront, slip inside or miss the search. A favour from Farouk can yield both testimony and a plate. Repair the winch to get a diversion. A paid crew can require a witness log. An ambush costs time and money but leaves the page and keys. A coded copy protects the locations.
+7. **The shaft.** Optional. Three levels lead to an empty niche. Owl, eye, serpent, lion opens the older seal. A mistake can injure you. Rest or ask Hana for help. The bronze seal stays optional.
+8. **The store.** Slit, break or witness the seal. Hana’s wax can hide the cut. A crate of sherds hides a green scarf, a leather codex and a petrol receipt. Four passengers. Five fares. Miriam asks the finder to take the book to Father Bishoy in Cairo on Thursday night.
+9. **Leaving.** Every player can take the quarry road, call Amira or meet the driver. A corroborated account can bring the minibus. Each offers two personal decisions. These routes begin the next chapter under different circumstances. None chooses the fate of the Library.
 
 ## SIDE QUESTS
 
 | ID | Name | Giver | Summary | Outcome |
 |---|---|---|---|---|
-| SQ-01A-01 | The Rais's Son | Rais Abdallah | Mina owes Hagg Sayed, a Nazlet el-Samman stable owner, 1,500 EGP. Pay it, hand over the darts winnings, or **race Hagg Sayed** on his old grey mare at the camp gate (three choices during the race decide it) | Rais +15, and the Qufti family owes you (Ch10). Riding XP |
+| SQ-01A-01 | The Rais's Son | Rais Abdallah | Mina owes Hagg Sayed, a Nazlet el-Samman stable owner, 1,500 EGP. Pay it, let Mina use part of the darts winnings, direct Hamid’s fee to him, or **race Hagg Sayed** on his old grey mare at the camp gate (three choices during the race decide it) | Rais +15, and the Qufti family owes you (Ch10). Riding XP |
 | SQ-01A-02 | Hana's Conservation | Hana | Bring her three painted sherds. The flicks join into an ibis | Hana +15, **conservation wax** (reseals the find store), and **Hana's valuation** (+20% on sieve finds and the sherd set) |
 | SQ-01A-03 | The Tea Boy's Secret | Saber | Pour a perfect glass (**tea minigame**), and he tells you Lindqvist burned papers in the site-office bin | **Half-burned papers**: Vasse transfers, and "Dr. Hale's cooperation is no longer required" (a Radwan proof item in Ch4) |
 | SQ-01A-04 | The Truck of 1926 | Exploration | The Harvard–Boston Expedition truck: a diary in the glovebox (an old woman with a lamp at the shaft, "one of the Keepers"), and **four relics** round it for the detector: a Kodak camera, a trowel, a brass find tag, and a glass-plate photo of the crew with a boy who is the Rais's grandfather | 600 EGP, Ministry +5, and showing the Rais the photo (Rais +12) |
-| SQ-01A-05 | Supply Line Blues | Uncle Hamid | The skip line's coupling pin sheared. There's a spare in the sorted crates | 1,500 EGP, workmen +10 |
+| SQ-01A-05 | Supply Line Blues | Uncle Hamid | The skip line's coupling pin sheared. There's a spare in the sorted crates | Take 1,500 EGP, settle Mina’s debt if open or buy supper for the crew |
 | SQ-01A-06 | Miriam's Caches | The detector | Some of the buried caches are Miriam's (orange survey tape): 1,200 EGP, **her spare phone** (one number: "A.S."), field glasses, her old rucksack (16 space) | Money and gear. **Calling "A.S." from the phone** reaches Amira early (Amira +12, and the legal exit remembers the promise) |
 | SQ-01A-07 | Darts Night | The dartboard | A 200 EGP stake. Beat the Rais's 132 (**darts minigame**) | 2,000 EGP, and a nickname ("Abu Ramy") |
 | SQ-01A-08 | Bosta | The camp dog | Win the camp dog over (ear scratches, dates) and she follows you. Teach her to sit and give a paw | A companion for the night, who barks at the midnight car and growls at Lena |
 | SQ-01A-09 | Pharaoh's Lentils | The fossil pavement | Five nummulite fossils ("the lentils of the pyramid workers", Herodotus) | Excavation XP, lore |
 | SQ-01A-10 | The Lamp at the Tomb | The old woman at the sheikh's tomb (night only) | She knows where Miriam is ("somewhere safe") and gives you a painted tile: a lamp in a doorway, the Keepers' sign | Keepers +5. The first Keeper shrine tile (shrine travel in later chapters) |
 | SQ-01A-11 | The Looters' Pit | The workers' cemetery | Fresh robbers' digging. Take the faience Eye of Horus they missed, or leave it for the Ministry | An amulet, or Ministry +3 |
+| SQ-01A-12 | The blue cup | Blue paper on the main road | Trace the water line to the south bank of the oasis | A working tap for the crew or emergency water |
+| SQ-01A-13 | Behind the camera | Red envelope by the rails | Inspect the tripod foot at the truck | Give Salma Fahmy credit with the crew or at the museum |
+| SQ-01A-14 | The silent bell | Violet envelope at the east turn | Examine the wire under the watchtower | Show Farouk the cut or let Hana follow it |
+| SQ-01A-15 | A place at the table | Three survey rubbings | Align three sheets to find a tin at the ruins | Leave directions for the next arrival or carry Miriam’s route around the checkpoint |
 
 ## PLACES (discovered on first visit; the watchtower reveals them all)
 
@@ -231,5 +170,5 @@ Dr. Miriam Hale, "left for family reasons" four days ago. Nobody at camp believe
   pavement.
 
 ## LEAVING
-Every exit leads to **Ch2 Cairo** (not built yet). The chapter-end card says so. Your choices
-are saved in `gameState.story` and will carry into Ch2.
+
+The end card records the departure and offers free exploration or a return to the title. `Game.story.flags.c1_handoff` freezes the state that a future Cairo chapter should read. The playable story ends here. See [the departure records](../03_CHOICES_AND_FLAGS.md) for the eight approaches and [the Cairo design](ch02_cairo.md) for their consequences.

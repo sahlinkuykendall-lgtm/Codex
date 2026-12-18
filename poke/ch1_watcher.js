@@ -38,7 +38,7 @@ scene('c1a_watcher', {
 });
 scene('c1a_watcher_talk', {
     speaker: 'The Man by the Car',
-    text: `"Sergeant Ashraf Galal. Ministry liaison." He doesn't offer a card, and you don't ask for one. "Routine."\n\n"Routine, at ten at night, outside a dig whose director has disappeared?"\n\nHe shrugs with one shoulder. "Somebody in Cairo wants to know who goes in and out of Dr. Hale's tent. I write it down. That's what I do, Doctor. I write things down."\n\n"Who in Cairo?"\n\n"A colonel. Colonels don't give sergeants reasons." He looks at the end of his cigarette. "He's not a bad man. He's a tired one."`,
+    text: `"Sergeant Ashraf Galal. Ministry liaison." He doesn't offer a card, and you don't ask for one. "Routine."\n\n"Routine, at this hour, outside a dig whose director has disappeared?"\n\nHe shrugs with one shoulder. "Somebody in Cairo wants to know who goes in and out of Dr. Hale's tent. I write it down. That's what I do, Doctor. I write things down."\n\n"Who in Cairo?"\n\n"A colonel. Colonels don't give sergeants reasons." He looks at the end of his cigarette. "He's not a bad man. He's a tired one."`,
     choices: [{ text: '"Then write me down too."', onSelect: () => {
         sflag('c1a_watcher_met', true);
         storyNote('The man in the Ministry car', 'Sergeant Ashraf Galal: Ministry plates, police boots. He writes down who goes in and out of Miriam\'s tent, for "a colonel in Cairo" who is "not a bad man, a tired one." Somebody in the police is watching this camp, and reporting it.');

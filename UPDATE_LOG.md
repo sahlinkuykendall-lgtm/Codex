@@ -12,6 +12,16 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.63 — 2026-12-17 — (branch `chatgbt-version`) The fifth fare
+
+- **Play from `poke.html`.** Choose the Archaeologist for the revised Giza chapter. The other origins keep their existing playable stories.
+- **Opening and menus.** New title, illustrated prologue and origin selection. The four-step character maker includes nine starting looks, 16 editable categories, randomization, rotation, a live portrait and in-world sprites. The field book includes tasks, journal, bag, maps, controls, save feedback and camera motion settings.
+- **Giza.** Twelve people now follow local work routines. Wind catches the tents and palms, and the dig changes with payroll. Revised character movement, gestures, expressive animated portraits, close inspection of finds, framed conversations and a ladder sequence accompany the new story.
+- **Investigation.** Trace the plaster on Miriam’s boots, decide who signs for the wages and who sees the notebook. New ways to find the key, deal with the search party and document the book. Four walking-survey quests bring the total to 15. Unlisted encounters depend on earlier choices.
+- **Departure.** Three reliable ways out and an earned fourth, each with two decisions. A departure record survives saving and later free exploration. No extra payment on revisiting a settled branch.
+- **Campaign design.** Chapters 2–14 now follow the mystery of the fifth fare. Private invitations, disputed credit and changing loyalties affect access. Four final outcomes for the Library. These later chapters are still plans.
+- **Checks.** Added `tools/poke_checks/poke_giza_choices.js` for branching paths, saving, repeat rewards, restricted meetings and free play. The previous story suites still cover all three original departures and other playable areas.
+
 ## POKE-STYLE P0.62 — 2026-12-17 — (branch `chatgbt-version`) A new look for the Archaeologist’s first night at Giza
 
 - The taxi narration opens on an animated view of the pyramids. The scene fades back to the gate when the foreman appears.

@@ -1,5 +1,7 @@
 # THE CODEX OF GIZA — MASTER STORY BIBLE
 
+**Branch edition · P0.63 · 17 December 2026.** The Archaeologist can play through the decision to leave Giza. The regional files from Cairo through the final descent are the story plan. A reference to a future scene or ending in these notes does not mean that scene is playable.
+
 **Status: authoritative.** This replaces the old `MASTER_LORE_BIBLE.md` and `NEW_CHARACTERS.md`.
 Every other file in `story/` hangs off this one. If a region file needs a fact that isn't
 here, add it here first and then reference it.
@@ -10,7 +12,7 @@ here, add it here first and then reference it.
 | `01_CHARACTERS.md` | Every named character: voice, agenda, arc, relationship hooks |
 | `02_FACTIONS.md` | The six factions, reputation tiers, what each unlocks and locks |
 | `03_CHOICES_AND_FLAGS.md` | The master map: every big choice, key small choices, flags and consequences |
-| `04_ENDINGS.md` | 7 endings and their variations, and exactly what decides each |
+| `04_ENDINGS.md` | Four endings and their variations, and exactly what decides each |
 | `05_ECONOMY.md` | Money, prices per region, jobs, shops, property, selling finds |
 | `06_SYSTEMS.md` | Skills, languages, failure states, day/night, food and water, the phone, the Book's pull |
 | `07_ASSETS.md` | Downloaded 3D models: where each goes, budgets, and the per-chapter wishlist |
@@ -70,7 +72,7 @@ figures from before 1950 can be referenced.
 | 323 BC → | Alexander dies. His body is taken to Egypt and buried at Memphis, then in Alexandria (the **Soma**). The tomb has been lost since late antiquity. | Optional side-quest chain: the player can find it (§ Siwa). |
 | c. 246 BC | Ptolemy III builds the **Serapeum** of Alexandria, which houses the "daughter library." | Where the Book ends up by the 3rd century AD. |
 | 272 AD | Emperor Aurelian's war wrecks the Brucheion palace quarter, and much of the great Library is likely lost. | The Hermopolis priests move the Book to the Serapeum for safety (a mistake). |
-| **391 AD** | Bishop Theophilus's followers **destroy the Serapeum**. | **The night the Codex story begins.** The priest-librarian **Petamun** gets about 600 scrolls and one sealed box out through the underground galleries. |
+| **391 AD** | Bishop Theophilus's followers **destroy the Serapeum**. | **The night the Codex story begins.** The priest-librarian **Petamun** and an uncredited crew get about 600 scrolls and one sealed box out through the underground galleries. |
 | **24 Aug 394 AD** | The **last known hieroglyphic inscription** is carved at Philae (the *Graffito of Esmet-Akhom*). | (Fiction:) Esmet-Akhom was one of Petamun's circle. Cut into the stone beside his inscription is a cipher mark, and it's the key to House 6. |
 | c. 395 AD | — | Petamun seals the Codex in the Osiris Shaft at Giza, near the entrance to the final House, and founds **the Keepers of the House of Life**. |
 | 1799–1822 | The French expedition, the Rosetta Stone, and Champollion's decipherment. | The Keepers watch Europeans learn to read what they had kept secret. |
@@ -88,12 +90,17 @@ figures from before 1950 can be referenced.
 **Petamun, called Philon** (fiction) was an Egyptian priest and librarian of the Serapeum.
 He was trained in Greek and could read hieroglyphs, a skill almost nobody alive still had.
 
-On the night the Serapeum fell, he took about **600 scrolls** and **one sealed cedar box**
-out through the temple's underground galleries. Over the next four years, with a handful
-of priests from Hermopolis and Philae, he hid them in **seven Houses**. Each House holds
-part of the scrolls **and the key to the next House**. He did it that way so that no single
-find could give away the whole collection, and so that anyone who reached the end would
-have had to *earn* it, and understand it, by then.
+### The missing fare
+
+On the night the Serapeum fell, a group of readers, carriers and boatmen got about **600 scrolls** and **one sealed cedar box** out through the galleries. Petamun had the keys. In the first retelling he gets all the credit. Let the opening show more people than the voice remembers.
+
+Over the next four years the group sheltered the books in **seven Houses**. Each holds part of the collection and the key to the next. One confiscated cargo could give away one address. The account of how the cargo travelled survives in the margins of Petamun’s Greek index.
+
+**Show the puzzle before explaining it.** In Giza the player can count four names, two boats and five fare marks. In Cairo the first reader pencils *Martha?* next to a correction. In Alexandria a photograph preserves a forked mark. At Hawara a bread receipt turns an expense into the trace of a working day. The reading in Hermopolis remains open to correction at Philae. Give credit to the person who catches the mistake.
+
+**Pay it off in the last House.** Taesis provisioned the journey. Heron took four people across. The stroke pointing back the other way pays Martha’s return crossing with a second record. The people who knew where the books went also knew how to get them back. The player decides what to call the entry in the finished account. The evidence is fictional. It earns no automatic moral reward.
+
+**The present-day rhyme.** Ask who signed the wages, who agreed to have a name printed, whose copy survived a police search and who can correct the catalogue. Keep a debt, a friendship and a grant of consent separate. Being rescued never obliges a witness to go public. An ally who refuses can still bring the player a cup of tea.
 
 | House | Where | Region | What's there | Key to the next |
 |---|---|---|---|---|
@@ -146,8 +153,14 @@ on purpose. Whoever started the journey would have to come back to where it bega
 | Genre | Grounded thriller | Thriller turning into supernatural horror |
 | Strange events | Always deniable: heat, exhaustion, carbon monoxide in tombs, grief, coincidence | Undeniable. The game stops explaining them away |
 | New content | — | You understand animals (ibises, cats, dogs, the hawks of Philae). The dead speak in tombs and give **"echo" quests**. New hidden areas appear, and the Book's pull affects what you see (§ `06_SYSTEMS.md`) |
-| The cost | — | Your **closest bond** (highest-affinity ally) is **Claimed**. In Act III you must find a way to save them, or lose them |
-| Endings | Discovery, Sale, Burial | Scribe, Return, Fire |
+| The cost | — | Your closest eligible ally at Warm or better is **Claimed** at the moment of opening. If nobody qualifies the claim stays empty. In Act III you must find a way to save them, or lose them |
+| Endings | Discovery, Burial, Sale or Fire | Discovery, Burial, Sale or Fire |
+
+### Four endings, many lives
+
+The campaign asks what happens to the archive. It is opened to the public, buried, taken into private ownership or destroyed. Resolve the Book’s price first. The decision to read, return or destroy it changes a life in the room before the last choice. A takeover forces an unpaid Sale. Two independent pledges allow joint stewardship during Discovery. Those events have no separate ending IDs. See [the final actions](04_ENDINGS.md).
+
+Give a missed opportunity the dignity of silence. A player who was never invited hears the ordinary sounds of the market and walks past the house. A second playthrough might take them upstairs for an hour. A person who declined to help may still show up for a funeral. Preserve the cost of an earlier refusal even when another route through the main investigation opens.
 
 Early foreshadowing (before Big Choice 2) must **always be deniable**. For example:
 - An ibis that watches too long.
@@ -164,11 +177,10 @@ probably just a very old scroll.
 - **Conrad Vasse** (Swiss billionaire collector, 71) has a secret terminal diagnosis.
   **Why he wants the Book:** the second spell promises life in death. **What he says in
   public:** his foundation will "rescue" the Library from Egyptian bureaucracy. His
-  foundation part-funded Miriam's survey, which is how he heard about the Codex within
+  foundation covered the season from April through Lindqvist, which is how he heard about the Codex within
   hours.
 - **The Keepers of the House of Life**, led by **Sitt Meret**, have watched the Osiris
-  Shaft for 1,600 years. Miriam's find is their worst nightmare. **They took Miriam**, to
-  protect her or to silence her. Even they aren't sure which.
+  Shaft for 1,600 years. Miriam's find is their worst nightmare. **Miriam got into the first car herself.** The Keepers offered protection. Once she was inside, they decided when she could leave. Lena’s later searches and the Foundation courier are separate operations.
 - **The Gebali network**, Cairo's biggest antiquities-smuggling family, sees the find of
   the millennium and a threat to its 130-year pact with the Keepers.
 - **The Ministry of Tourism and Antiquities** doesn't officially know the Codex exists.
@@ -184,7 +196,7 @@ Full beats are in each `regions/` file. Big choices are in `03_CHOICES_AND_FLAGS
 
 **ACT I — THE CODEX** (about 7–9 hours of main story)
 1. **Opening** (one of four, by background). The Codex reaches you, someone tries to take
-   it, and you leave for Cairo. There's a three-way exit choice.
+   it, and you leave for Cairo. Three approaches are available everywhere. The Giza crew can also arrange a minibus. Each Giza route has two possible outcomes.
 2. **Cairo.** All paths converge at the Café El-Fishawy, where Miriam had an appointment.
    Every faction arrives, Ibrahim steals your bag, and you learn the Codex is a map.
 3. **Alexandria.** House 1, the Serapeum and the sunken harbor. You prove the Codex is real.
@@ -234,8 +246,8 @@ Full beats are in each `regions/` file. Big choices are in `03_CHOICES_AND_FLAGS
 4. **The main story can never break.** Every critical item or piece of information has a
    fallback route (harder, costlier, or through a different person). Missed regions,
    dead allies and hostile factions change *how* you progress, never *whether* you can.
-5. **Endings don't lock before Act II's end.** Big Choice 2 (Ch9) is the first ending
-   lock, and the only obvious one. Later locks are quiet (§ `04_ENDINGS.md`).
+5. **Leave most consequences unannounced.** Use a brief notice on a few promises and public commitments. Keep invitations, closed routes and personal consequences out of completion meters. Only critical evidence needs a fallback. The Book changes the nature of the journey. Both tracks have the same four possible fates for the archive.
+
 6. **The player character speaks.** They're not voiced, but in cinematic conversations
    their chosen line is shown in full as a subtitle. Options are short intents
    ("Lie about the Codex") and the full line plays out. Their personality is whatever the

@@ -11,7 +11,7 @@
 const Game = {
     VW: 480, VH: 270, scale: 3,
     state: 'boot',
-    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, time: 5, sv: 2 },
+    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, motion: 0, time: 5, sv: 2 },
     player: { x: 0, y: 0, dir: 0, frame: 0, anim: 0, name: '', gender: 'm', choices: null, bg: 'archaeologist', egyptian: false, sheet: null },
     maps: {}, map: null,
     journal: [], bag: {}, seen: {}, taken: {}, story: null,
@@ -37,7 +37,7 @@ const Game = {
     save() {
         const p = this.player, out = this.outdoorPos();
         const data = { v: 2, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
-        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); } catch (e) { }
+        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); return true; } catch (e) { return false; }
     },
     load() {
         let d = null;
@@ -59,7 +59,7 @@ const Game = {
         if (this.campFor !== A) { this.camp = A.layout(); this.campFor = A; }
         CampGround.init(this.camp);
         this.maps = { ch1: World.buildCamp(this.camp, A.objects()) };
-        if (A.giza) GizaArt.prepare(this.maps.ch1);
+        if (A.giza) { GizaArt.prepare(this.maps.ch1); GizaBreeze.prepare(this.maps.ch1); GizaSecrets.prepare(this.maps.ch1); GizaCrew.prepare(this.maps.ch1); }
         this._mm = null; Music.radio = null;
         this.journal = []; this.bag = { 'Field journal': 1, 'Letter of appointment': 1 }; this.seen = {}; this.taken = {};
         this.story = Story.fresh(this.player.bg); this.lenaCar = null;
@@ -88,6 +88,7 @@ const Game = {
         r.walkTo = [p.x - 420, p.y - 60]; r.ghost = true; this.arrivalRais = null;
     },
     enter(map) {
+        if (area().giza) GizaLens.enter(this.map, map);
         this.map = map;
         const pl = this.player;
         if (!pl.choices) pl.choices = Object.assign({}, pl.gender === 'f' ? CHOICES_F : CHOICES_M);
@@ -105,6 +106,8 @@ const Game = {
     },
     bagList() {
         const DESC = { 'Field journal': 'Your field journal. Everything you look at goes into it (JOURNAL, in the menu).', 'Letter of appointment': 'The Ministry\'s letter: you are acting director of the Giza Western Field concession, effective immediately.', 'Painted sherd': 'Painted pottery sherds from the surface. Late Period, mostly. Hana will want to see them.', 'Fossil': 'Nummulites: coin-shaped fossils from the limestone the pyramids are built of. Herodotus thought they were the builders\' lentils.' };
+        if (area().giza && sflag('page_copy') === 'redacted')
+            DESC["Miriam's notebook page"] = 'Your field copy omits both locations. The original is behind the lamp oil in Hana’s stores. The glyphs are owl, eye, serpent, lion.';
         const key = k => ITEM_INFO[k] && ITEM_INFO[k].key ? 1 : 0;
         const watch = ['Watch   ' + clockStr(), 'Your watch. It is ' + this.clockText().replace('  ', ', ') + '.' + (this.story && area().watch ? area().watch() : '')];
         return [watch].concat(Object.keys(this.bag).sort((a, b) => key(b) - key(a)).map(k => [(key(k) ? '★ ' : '') + k + (k === 'Canteen' ? '  (' + (sflag('canteen') ?? 3) + '/3)' : this.bag[k] > 1 ? '  ×' + this.bag[k] : ''), (DESC[k] || (ITEM_INFO[k] && ITEM_INFO[k].desc) || '') + (ITEM_USE[k] && k !== 'Canteen' ? '  (SPACE: use it.)' : ''), k]));
@@ -182,6 +185,7 @@ const Game = {
         if (this.state === 'title') { if (!this.fade) Title.update(dt, I); return; }
         if (this.state === 'intro') { if (!this.fade) Intro.update(dt, I); return; }
         if (this.state !== 'play') return;
+        if (area().giza && GizaLens.travelling(I, this.keys)) return;
         if (this.set.time === 4 && !Dlg.active) this.hour = (this.hour + dt / 30) % 24;       // a day in twelve minutes
         else if (this.set.time === 5) this.hour = storyHour();                                 // the light follows the story clock
         Banner.update(dt);
@@ -193,13 +197,16 @@ const Game = {
         needsTutorial();                                   // (once: what water and food do, poke/systems.js)
         area().frame(dt);                                  // the story's timed events, and the world matching the story
         const gz = area().giza;
+        if (gz && Dlg.active) return;
         if (I.menu) { Menu.toggle(); return; }
         if (I.map) { WorldMap.show(0); return; }
         if (gz && Detector.dig) { Detector.update(dt); return; }      // kneeling, digging
         if (gz && I.tool && Detector.toggle()) return;
         if (I.phone) { Phone.toggle(); return; }
         if (I.track) Tracker.flash();                      // T: which way is the tracked task? (poke/tracker.js)
+        const x0 = this.player.x, y0 = this.player.y;
         this.movePlayer(dt);
+        if (gz) GizaArt.stride(this.player.x - x0, this.player.y - y0, dt);
         if (gz) { Detector.update(dt); Bosta.update(dt); }
         this.target = this.findTarget();
         if (I.cam) takePhoto();
@@ -288,6 +295,7 @@ const Game = {
         return best;
     },
     examine(e) {
+        if (area().giza) { GizaArt.examine(e); GizaLens.examine(e); }
         const p = this.player;
         if (e.person) { const dx = p.x - e.x, dy = p.y - e.y; e.person.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? DIR.left : DIR.right) : (dy < 0 ? DIR.up : DIR.down); e.person.frame = 0; }
         Sfx.ok();
@@ -321,6 +329,7 @@ const Game = {
                 P.anim = (P.anim || 0) + 70 * dt / 13; P.frame = [1, 0, 2, 0][Math.floor(P.anim) % 4];
                 continue;
             }
+            if (m.outdoor && area().giza && GizaRoutines.step(e, m, dt)) continue;
             const w = e.wander;
             if (!w || Dlg.active) continue;
             w.t -= dt;
@@ -351,16 +360,17 @@ const Game = {
         if (Phone.open) Phone.draw(g);
         Camera.draw(g, 1 / 60);
         if (Menu.open) Menu.draw(g);
-        if (this.state === 'play' && !Mini.cur) {
-            if (area().giza && !Phone.open && !Menu.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, 1 / 60);
+        if (this.state === 'play' && !Mini.cur && !Menu.open) {
+            if (area().giza && !Phone.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, 1 / 60);
             else { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
         }
         if (WorldMap.open) WorldMap.draw(g);
         if (EndCard.open) EndCard.draw(g);
         if (this.fade) { const t = this.fade.t, a = t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.28; g.fillStyle = 'rgba(0,0,0,' + Math.max(0, Math.min(1, a)).toFixed(2) + ')'; g.fillRect(0, 0, VW, VH); }
+        if (this.state === 'play' && area().giza) GizaLens.ladder(g);
     },
     drawWorld(g) {
-        const VW = this.VW, VH = this.VH, m = this.map, p = this.player, A = pa(g);
+        const VW = this.VW, VH = this.VH, m = this.map, p = this.player, screen = g;
         // camera: on the player, held inside the map (a small room sits in the middle of the screen)
         let cx = m.pw <= VW ? (m.pw - VW) / 2 : Math.max(0, Math.min(m.pw - VW, p.x - VW / 2));
         let cy = m.ph <= VH ? (m.ph - VH) / 2 : Math.max(0, Math.min(m.ph - VH, p.y - 12 - VH / 2));
@@ -368,7 +378,16 @@ const Game = {
         this.cam = [cx, cy];
         const giza = area().giza;
         if (giza && GizaArt.arrival(g, m)) { if (Dlg.active) GizaHud.draw(g); return; }
-        if (giza && m.outdoor) GizaGround.draw(g, cx, cy, VW, VH, m, this.time);
+        if (giza) {
+            ({cx,cy} = GizaLens.frame(m, cx, cy, VW, VH));
+            this.cam = [cx, cy];
+            g = GizaLens.stage(screen);
+        }
+        const A = pa(g);
+        if (giza && m.outdoor) {
+            GizaGround.draw(g, cx, cy, VW, VH, m, this.time);
+            GizaBreeze.ground(g, m, cx, cy, VW, VH, this.time);
+        }
         else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
         if (giza && !m.outdoor) GizaRooms.animate(g, m, cx, cy, this.time);
@@ -383,7 +402,13 @@ const Game = {
         }
         const me = { person: p, x: p.x, y: p.y, sortY: p.y, me: true };
         vis.push(me);
-        if (area().giza) { const coil = m.outdoor && Detector.coil(p); if (coil) vis.push(coil); const dog = Bosta.ent(); if (dog) vis.push(dog); }
+        if (giza) {
+            if (m.outdoor) GizaLife.populate(vis, m, cx, cy, VW, VH, this.time);
+            const coil = m.outdoor && !Detector.dig && Detector.coil(p);
+            if (coil) vis.push(coil);
+            const dog = Bosta.ent();
+            if (dog) vis.push(dog);
+        }
         vis.sort((a, b) => a.sortY - b.sortY);
         // soft shadows first, so they fall on the ground and never across a sprite
         if (giza) GizaArt.shadows(g, vis, cx, cy, m, L);
@@ -404,19 +429,27 @@ const Game = {
         for (const e of vis) {
             if (e.custom) { e.custom(g, cx, cy); continue; }
             if (e.person) {
-                if (giza) { GizaArt.person(g, e, cx, cy); continue; }
+                if (giza) {
+                    GizaArt.person(g, e, cx, cy);
+                    if (m.outdoor && !e.me) GizaRoutines.props(g, e, cx, cy);
+                    continue;
+                }
                 const P = e.person, fr = (e.me ? p.sheet : P.sheet).frames[P.dir][P.frame || 0];
                 A.ell(Math.round(e.x - cx + 1), Math.round(e.y - cy), 7, 2, 'rgba(64,40,24,0.28)');
                 g.drawImage(fr, Math.round(e.x - 16 - cx), Math.round(e.y - 30 - cy));
             } else {
                 const sp = e.spr, c = sp.frames ? sp.frames[Math.floor(this.time * sp.fps) % sp.frames.length] : sp.c;
-                g.drawImage(c, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
+                if (!(giza && m.outdoor && GizaBreeze.sprite(g, e, cx, cy, this.time)))
+                    g.drawImage(c, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
                 if (sp.sparkle) glints.push(e);              // (drawn after the light of the hour, so they show at night too)
             }
         }
         // the light of the hour, and lamps once it's dark
         const LT = m.outdoor ? L : m.dark ? { c: [58, 54, 72], dark: 0.9 } : null;           // outdoors the hour; underground, the dark
-        if (giza) GizaArt.illuminate(g, m, vis, cx, cy, L);
+        if (giza) {
+            if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
+            GizaArt.illuminate(g, m, vis, cx, cy, L);
+        }
         else if (LT && (LT.c[0] < 250 || LT.c[1] < 250)) {
             const tg = this.tintG, TA = pa(tg), L = LT;
             tg.globalCompositeOperation = 'source-over'; tg.fillStyle = 'rgb(' + L.c.join(',') + ')'; tg.fillRect(0, 0, VW, VH);
@@ -459,6 +492,7 @@ const Game = {
             A.r(sx - 1, sy - 1, 3, 3, '#ffffff');
         }
         if (m.outdoor && area().giza) Detector.drawWorld(g, cx, cy);
+        if (giza) { GizaLens.finish(screen, m); g = screen; }
         if (area().overlay) area().overlay(g, cx, cy);        // (the story's own marks on the world: poke/ch1b_tail.js's view cones)
         // name tag over what you're facing, and the door you're near
         if (!Dlg.active && this.set.names) {
@@ -478,7 +512,7 @@ const Game = {
         if (Dlg.active) Dlg.draw(g);
     },
     tag(g, s, x, y) {
-        if (area().giza) return GizaHud.tag(g, s, x, y);
+        if (area().giza) return GizaHud.tag(g, s, ...GizaLens.project(x, y));
         const w = Txt.width(s) + 10, A = pa(g);
         x = Math.round(Math.max(2, Math.min(this.VW - w - 2, x - w / 2))); y = Math.round(Math.max(2, y - 12 + Math.sin(this.time * 4) * 1));
         A.r(x + 1, y, w - 2, 14, '#30302c'); A.r(x, y + 1, w, 12, '#30302c'); A.r(x + 1, y + 1, w - 2, 12, '#f8f8f0');

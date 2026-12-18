@@ -426,6 +426,8 @@ const GizaRooms = (() => {
         const {key, pw: w, ph: h} = m;
         const rand = rng(key), A = pa(m.bg.getContext('2d'));
         switch (key) {
+            // Both dispatch rooms supply their own walls and floors.
+            case 'INT_LANTERN': case 'INT_FREIGHT': break;
             case 'INT_TENT': case 'INT_HANA': case 'INT_MESS':
                 canvasFloor(A, w, h, rand);
                 tent(A, key, w);

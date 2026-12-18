@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Act | I |
+| Act | I · story plan |
 | Biome | The Mediterranean coast city: the corniche, harbors, Greco-Roman ruins, underwater ruins |
 | Size | Large (city and harbor, plus a big underwater zone) |
 | Main / side hours | 2.5 / 5 |
@@ -16,9 +16,22 @@
 The train from Cairo, the sea air, and the long curve of the corniche. The price line comes
 from **Captain Yannis**, whose dive boat is at the Eastern Harbour.
 
-Depending on `c1_exit`/`bc` state, Lena's team is already in town (always, if
-`ch2_reader` = Foundation: *"Vasse is a step ahead"*). Her yacht **Theodora** is anchored
-in the harbor.
+The **Theodora** rides at anchor. When the Foundation read the Codex in Cairo, Lena is already working from a photographic copy. On the other routes her divers are still sounding the harbor when you arrive. She reaches the catacombs either way.
+
+**Dina's window.** At the launch office a woman is speaking into two handsets. She puts one down and the other rings in her hand.
+
+> **Dina**  
+> Five minutes to unload a boat. Twenty to get the same number of people off it as we put on.
+
+She handles the lead from Friday in Cairo. Play one way through her office, according to `ch2_credit`. The sheet covers present-day testimony. The manuscript stays in its case.
+
+| In Cairo | Here in Alexandria |
+|---|---|
+| `byline` | Hoda introduces you by phone and opens her survey room immediately. Before you hang up, a willing witness forwards a second call. The Foundation wants their home address. Take the call at their request or let them speak for themselves. If they agree, their own signed version goes on Hoda's board. |
+| `initials` | Dina turns the harbor log towards you, keeping her palm over the names. Match the short reference to the time on the dispatch record. She calls the witness in private, then waves you onto the crew launch. Hoda gets a verified time and two letters. |
+| `sealed` or no record | Bishoy keeps the private account. Walk the quay with Dina. Stand at the ferry stop marked on the dispatch record and line up the two cranes in the reflection of a ferry window. The crane on the right moves. Dina laughs and shows you the fixed bollard in the foreground. She'll vouch for that sightline herself. |
+
+If nobody agreed to be quoted, use the player's own signature or the dated dispatch record. A failed match goes to the quay walk. No route requires a favor, a sale or someone breaking confidence. Each gives the same sightline to the yacht and Dina's number. If the Archaeologist took the `convoy`, a Giza crew member has already sent a blank inventory form with a line for the person who checked the count. Dina keeps it under the glass. All four backgrounds can do the same work.
 
 ---
 
@@ -40,22 +53,50 @@ in the harbor.
 5. **House 1, part one.** In a dry chamber: **40 scrolls** in jars, lost Greek plays (the
    narration names real lost works, such as lost plays of Sophocles), and **Petamun's first
    letter**. Read in Greek, it tells the story of the night the Serapeum burned.
-   *This is the player's first proof the Codex is real.*
+   *This is the player's first proof the Codex is real.* Photograph the jar labels while the chamber is dry. One has the little fork used in **The Second Column** below.
 6. **The scrolls choice** → `ch3_scrolls`: report to **Dr. Hoda** (Ministry), hide them in
-   a safe place, or sell one to **Sabri** (40,000 EGP).
+   a safe place, or sell one to **Sabri** (40,000 EGP). If sold, the smudge from a thumbprint on the label will identify that same roll in Vasse's vault.
 7. **House 1, part two: the harbor.** Petamun's letter says the key lies *"where the
    lighthouse fell into the sea."* That's a dive at the **Qaitbay Citadel's** underwater
    Pharos blocks and the sunken royal quarter.
    - **Choose a boat** → `ch3_dive_boat`: Yannis (legal, 3,000 EGP), Sabri (cheap,
-     illegal), or Zaki (if `ch1c_zaki_saved`, free).
+     illegal), or Zaki (if `ch1c_zaki_saved`, free). If the player is short, Yannis accepts a shift unloading gear in lieu of the fare. Every skipper signs out at Dina's window.
    - **The dive:** a big underwater zone with colossal statues, sphinxes and granite
      blocks (all real features of the harbor). Currents, bad visibility, and a
      Theodora-launched diver team hunting the same thing.
    - In a sunken Isis shrine: the **bronze star disk**.
 8. **The star disk.** Back on shore, Bishoy (by phone) or Amira reads it: a star map of the
-   Delta sky, pointing northeast to **Tanis**. The Delta microbus unlocks.
+   Delta sky, pointing east to **Tanis**. If both are unavailable, turn the disk over the harbor chart in Dina's office and align the three punched stars. The Delta microbus unlocks.
 
 ---
+
+## The Second Column · The fifth fare
+
+While the launch is being loaded in beat 7, place the photograph next to the Greek index. Drag the right margin across the jar label. The real House cipher has already sent you here. This little fork repeats **beside different titles**. The worn label adds a word the index leaves out. With Greek, read it yourself. Otherwise Dina fetches the retired teacher who comes in every day to complain about the launches.
+
+> **Player**  
+> Heron. Boatman. Four passengers, five fares.
+>
+> **Dina**  
+> Don't you start. I've got one of those out there now.
+
+A deckhand wades back to the quay with an armful of dry clothes. The launch has one fewer person aboard than the pilot reported. Let the player watch him step onto the next boat before deciding how to amend **today's** count. Everybody gets accounted for. Save the details of Heron's label if the player examined it. Walking past it never costs the dive.
+
+| `ch3_manifest` | Spoken line and action | Consequence |
+|---|---|---|
+| `carbon` | *“Both skippers sign. Give the man his own copy.”* Carry the lower sheet across the quay before the second launch leaves. | The yacht's divers get to the shrine first. Approach under the blocks. Keep a blank carbon pair from Dina's pad for the flooded pump house at Tanis. |
+| `radio` | *“Call both boats. Just the count and the time.”* Take the handset and wait for two replies. | Get the first clear pass at the shrine. The yacht hears your call sign and waits over the easy ascent. Leave by the statue line. The launch crews recognize your voice at Tanis. |
+
+Finish this exchange before starting the dive timer. Repeat a missed reply as text or let Dina finish the call. The Foundation's head start, Sabri's leak and any coast guard penalty still apply. The radio carries no witness names or dive coordinates.
+
+### The relief boat
+
+Dina drapes her wet cardigan over the little heater. *“You're on my sleeve,”* she tells a deckhand. He stands up. Watch which way he goes after the dive.
+
+- With **carbon** he carries his signed copy up to the **pilots' loft**. Follow him under the low beam. Lay three years of tracing paper over the same stretch of coast and find a village jetty that vanished from the charts while families were still using it. The pilot lets you take a **blue tracing** for his sister on Manzala.
+- With **radio** he's on the boat that comes for the night operator. Answer the familiar call sign from Dina's handset and ride out to the **floating relay**. Use the direction finder to separate two voices calling from what sounds like one boat. The second voice is the pilot's sister, relaying for fishing families beyond the official service area. Remember her **two short calls**.
+
+The crew changes when you board transport out of Alexandria. On later visits the loft has fresh charts and the relay is out on the breakwater. Each scene belongs to that particular shift. Keep missed scenes out of the journal, including completion totals. The Tanis call and the ordinary harbor jobs run regardless.
 
 ## SIDE QUESTS
 

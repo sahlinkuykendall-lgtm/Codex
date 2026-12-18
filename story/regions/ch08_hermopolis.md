@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Act | II |
+| Act | II · story plan |
 | Biome | The river valley: sugar cane and palms squeezed between the Nile and the desert cliffs, cliff-cut tombs, and a vast desert necropolis |
 | Size | Large |
 | Main / side hours | 2.5 / 4 |
@@ -32,7 +32,7 @@ time that they're standing in **Thoth's own city**.
    hieroglyphic script, with a Coptic gloss beside it: *"Do not read this aloud."*
    **Miriam read it aloud.** A fresh chalk mark beside it is her initials.
    - **Deniable moment (sealed-track safe):** ibises in the cliff roost all turn to face you
-     at once. Kamal laughs: *"They do that when a car goes by."* No car went by.
+     at once. Kamal laughs. *“They do that when a car goes by.”* Dust comes down the vent. A diesel engine starts on the road overhead.
 4. **Finding Miriam.** Deeper in, a **Keeper hall** is set up in a side gallery: lamps,
    cots, prayer mats. **Miriam Hale** is there, gaunt, talking softly to an ibis in a cage.
    Then **Sitt Meret** appears in person for the first time. She's gentle and immovable:
@@ -41,22 +41,54 @@ time that they're standing in **Thoth's own city**.
    - **Negotiate** (needs Keepers ≥ Neutral): give your word you'll consult Sitt Meret
      before opening the last door. Miriam comes with you *in a week*, and `miriam_state`
      stays open. Keepers +10.
-   - **Sneak her out** at night: Keepers -20, and Miriam joins you now (as an ally).
-   - **Let her stay:** she re-enters in Ch13 (and is safer from Vasse).
+   - **Sneak her out** at night if she asks to leave. Keepers -20 and Miriam joins you now. Agree a rendezvous on the platform so a missed patrol gap can be tried again.
+   - **Let her stay.** She keeps a copy of her notes and remains with the Keepers through the Ch11 raid. A successful hiding place brings her back in Ch13. If taken, she needs the rescue there.
 5. **What's in the box.** Miriam (or Sitt Meret, if Miriam stays) tells the **Setne Khamwas
    tale**: Naneferkaptah, the Book, the river that took his wife and son, and Setne who
    stole it and gave it back. Then Petamun's third letter makes it plain: *"The box we
    carried from the burning house is the Book of Thoth, or what the priests of Khemenu
    believed it to be. I have not opened it. I have given it the deepest house but two."*
 6. **House 4.** Speak the **Word of Amun** at a seven-tone door deep in the galleries. It's
-   the Siwa key, or the Bahariya fallback. Inside: **90 scrolls** of medicine (lost works of
+   the Siwa key, or the Bahariya fallback. A companion can answer the second phrase. Alone, wedge the first pedal down with the wooden chock and cross the gallery. A captioned sequence works the same way. Inside are **90 scrolls** of medicine (lost works of
    the Alexandrian anatomists, such as Herophilus, which is real and lost), and the key to
    House 5: *"In the western hills of Thebes, in the tomb the robbers keep."*
-   Miriam or Hagg Mahmoud's history gives it away: **the Gebali family's hidden tomb in
-   Qurna.**
+   Miriam or Hagg Mahmoud's history gives it away. **The Gebali family's hidden tomb in Qurna.** If both are unavailable, Kamal recognizes an old West Bank survey number in the text and circles Qurna on the rail map.
 7. **Vasse's secret** (optional but important) → `ch8_medical_file`. The Foundation paid a
    private Minya clinic to fly in a specialist. Break into its records: **Vasse is dying.**
    This is a Radwan proof item. For the Journalist it becomes a published story (Vasse -20).
+
+## The Second Column · A correction in the margin
+
+In House 4 a physician's treatise has a title slip sewn over a shorter one. The stitching follows the same crooked line as the last Greek entry on the Codex page. At the bottom is a signature. The guess from Cairo is right.
+
+> **Kamal**  
+> Martha, copyist. Here, where we'd expect a date, she put *“I've told him twice.”*
+>
+> **Player**  
+> Told him what?
+>
+> **Kamal**  
+> An excellent question. My director wants the catalogue by breakfast.
+
+Set down the Hawara photograph. With **faces**, match the disputed word to the title of an earlier work on optics. With **backs**, trace the way the pen doubles back at the end of a word on the bread receipt. A torn duplicate in the jar supplies the comparison if the photograph was lost. Each is evidence that she corrected the title. Neither proves who first spotted the error.
+
+Choose the caption on **your own working copy**. It travels with you to Qurna. No live witness, site address or Cairo sheet is circulated.
+
+| `ch8_reading` | What goes on the card | What the player gets to do |
+|---|---|---|
+| `named` | *“Correction probably by Martha, copyist. Leave the question mark in.”* | Kamal makes a tracing of the signature. At Qurna, pick out her hand on a wrapping label and open the dry route for a companion. In Philae someone has dropped the question mark. Put it back or supply the evidence. |
+| `trade` | *“Copyist's correction. Keep her signed slip with it.”* | Kamal makes a tracing of the stitch holes. At Qurna, recognize the same pattern on a wrapping label sketched on the survey plan and find the winding stair. At Philae, put the missing credit back into the entry. |
+
+Either way, **Martha signed the copy**. Keep that certain fact in the journal. If the player walks on, Kamal files the two pieces separately. The ordinary way into Qurna stays open. A free Miriam asks to borrow the pencil and quietly adds Kamal's name to her photograph of the room.
+
+### Kamal's night table
+
+Kamal is packing a single crate of loose study pieces for the morning train. He'll let you work beside him if you brought either study from the Hawara hatch. Spend the evening with what you found.
+
+- The **raking-light photograph** takes you to the **plaster store**. Tilt the lamp until the three faces line up on successive trial casts. The last face has lost an ear. Turn over the cast and find a child's thumbprint in the repair. Kamal lets you keep a **paper profile**.
+- The **knot diagram** takes you up to the **sewing room**. Work the cord back through a discarded binding. The binder used the same loop to count packets of five leaves. Two stitched together look like one. Keep the **sample binding** you made.
+
+Kamal taps the lid with his hammer while the station porter waits. After your first departure for Luxor, the crate travels with the porter. Only the packing straw remains. Kamal still helps with Qurna and the corrected title, and either caption can be chosen with or without the study.
 
 **Leaving:** south to **Ch9 Luxor** by train, road, or the first river boat.
 

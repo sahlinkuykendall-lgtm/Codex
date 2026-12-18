@@ -121,7 +121,7 @@ const BACKGROUNDS = [
         scenes: [
             {
                 cap: 'TODAY',
-                text: 'Today a letter came from the Ministry in Cairo.\n\nThe Giza dig needs a new director, tonight. They are sending you.\n\nThey chose you because you can read a trench like a book: nobody else in this story can run a dig. You read hieroglyphs, and a little French. Your Arabic is a handful of words. It will have to grow.',
+                text: 'A letter from Cairo. The Ministry wants you to take over the Giza dig tonight.\n\nThey sent a map of the trenches, a permit in your name and a number to call with questions.\n\nIt’s Miriam’s number.',
                 draw(g, t, W, H) {
                     const A = pa(g);
                     bgDesk(A, W, H, ['#3a2a1c', '#30221a']);
@@ -141,10 +141,8 @@ const BACKGROUNDS = [
                 cap: 'GIZA  ·  8:30 PM',
                 text: 'Giza, after dark. The plateau above Cairo, where the city stops and the desert begins.\n\nThe taxi leaves you at the gate of the dig and drives away without waiting.\n\nSomebody is coming to meet you, with a lantern.',
                 draw(g, t, W, H) {
-                    const A = pa(g);
-                    drawNightScene(g, t, 0.2);
-                    const x = Math.round(W * 0.5 + t * 10), y = Math.round(H * 0.72);
-                    A.r(x, y, 46, 12, '#e8e8e0'); A.poly([[x + 8, y], [x + 14, y - 8], [x + 32, y - 8], [x + 38, y]], '#e8e8e0'); A.r(x + 15, y - 6, 16, 6, '#384888'); A.r(x, y + 5, 46, 2, '#242228'); A.ell(x + 10, y + 12, 4, 3, '#05060c'); A.ell(x + 36, y + 12, 4, 3, '#05060c'); A.r(x + 44, y + 3, 3, 3, '#ffd070');
+                    GizaTitle.road(g, Game.set.motion === 1 ? 1 : t, W, H - 62, true);
+                    pa(g).r(0,H-62,W,62,'#10142c');
                 },
             },
         ],

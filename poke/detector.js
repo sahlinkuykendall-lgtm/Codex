@@ -137,6 +137,7 @@ const Detector = {
         if (!this.spots.length || this.map !== m) { this.build(m); this.map = m; this.holes = []; }
         for (const s of this.spots) if (sflag('dug_' + s.id) && !this.holes.includes(s.id)) this.addHole(s);
         if (!hasItem('Metal detector')) this.on = false;
+        else if (this.spots.length && !this.left().length) taskDone('detector');
     },
     addHole(s) { this.holes.push(s.id); World.addEnt(Game.maps.ch1, { x: s.x, y: s.y, w: 0, d: 0, spr: Object.assign({}, dugHoleSprite(), {}), sortY: -1e9 + s.y }); },
 
@@ -189,6 +190,7 @@ const Detector = {
         if (D.t < 1.3) return;
         const s = D.s; this.dig = null;
         sflag('dug_' + s.id, true); this.addHole(s); clockAdvance(5);
+        if (!this.left().length) taskDone('detector');
         const junk = !s.reward && !s.reg;
         Dlg.open('System', (junk ? 'You dig. ' : 'You dig, and your fingers find it. ') + s.text + (s.reg ? '\n\nIt belongs to Egypt, not to you. You log it in the site register for the Ministry.' : ''), () => {
             if (s.reward) s.reward();

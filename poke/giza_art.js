@@ -25,6 +25,7 @@ const GizaArt = (() => {
 
     function prepare(m) {
         prints = []; lastStep = null; foot = 1; dissolve = 0;
+        walk = inspecting = partner = null;
         let lamp;
         for (const e of m.ents) {
             if (!e.spr || !e.id) continue;
@@ -60,7 +61,7 @@ const GizaArt = (() => {
 
     // A hand-painted light edge and darker folds across each reusable frame.
     // Work on a private copy of the selected outfit, never the creator sheet.
-    function costume(src, e, blink) {
+    function costume(src, look, dir, blink) {
         let cache = costumes.get(src);
         if (!cache) { cache = []; costumes.set(src, cache); }
         const idx = blink ? 1 : 0;
@@ -82,11 +83,9 @@ const GizaArt = (() => {
             }
         }
         g.putImageData(d, 0, 0);
-        const P = e.person, f = P.frame || 0, dir = P.dir;
-        const look = e.me ? lookFromChoices(Game.player.choices, Game.player.gender)
-            : e.label === 'Rais Abdallah' ? LOOKS.rais : LOOKS[CAST[e.id]];
-        const bob = f ? -1 : 0, y = 10 + bob + (look && look.kid ? 2 : 0);
-        if (look && dir !== DIR.up && !['glasses','monocle','shades','kohl'].includes(look.face)) {
+        const y = 10 + (look.kid ? 2 : 0);
+        if (look?.eyeCol) creatorFace(a, look, dir, 16, y, blink);
+        else if (look && dir !== DIR.up && !['glasses','monocle','shades','kohl'].includes(look.face)) {
             const skin = look.skinCol || SKINS[[2, 4, 6, 8][look.skin || 0]] || SKINS[2];
             for (const side of dir === DIR.down ? [-1, 1] : [dir === DIR.left ? -1 : 1]) {
                 const x = 16 + side * 3;
@@ -96,40 +95,332 @@ const GizaArt = (() => {
             }
         }
         if (look && look.head === 'hat') {
-            a.hl(11, y - 8, 9, '#fff1b0').hl(11, y - 7, 5, '#fdd777');
+            a.hl(11, y - 8, 9, look.headCol?.[0] || '#fff1b0').hl(11, y - 7, 5, look.headCol?.[1] || '#fdd777');
             a.hl(11, y - 4, 11, '#734028').hl(12, y - 3, 9, '#44273a');
-            a.hl(7, y - 2, 9, '#ffe7a2').hl(8, y - 1, 14, '#98532b');
+            a.hl(7, y - 2, 9, look.headCol?.[0] || '#ffe7a2').hl(8, y - 1, 14, look.headCol?.[2] || '#98532b');
             a.r(18, y - 5, 2, 2, '#239797').px(18, y - 5, '#87f8cf');
-        }
-        if (e.me && look.acc === 'satchel') {
-            const x = dir === DIR.right ? 9 : 17;
-            a.r(x, 20 + bob, 6, 6, ink).r(x + 1, 21 + bob, 4, 4, '#ab522c');
-            a.r(x, 21 + bob, 6, 2, '#df8b44').hl(x + 1, 21 + bob, 4, '#ffe69e').px(x + 2, 23 + bob, cream);
         }
         if (look === LOOKS.rais) {
             // The old foreman's embroidered collar and the folds of his galabeya.
             a.hl(13, y - 6, 7, '#fffbda').hl(10, y - 4, 4, '#d9d4cd').hl(15, y - 3, 7, '#fff3c5');
-            a.vl(19, 18 + bob, 10, '#bbb8ce').vl(12, 22 + bob, 6, '#fffaeb');
-            if (dir === DIR.down) a.vl(16, 18 + bob, 5, '#ae6a3f').px(16, 19 + bob, brass).hl(14, 16 + bob, 5, '#d4cbcd');
+            a.vl(19, 18, 10, '#bbb8ce').vl(12, 22, 6, '#fffaeb');
+            if (dir === DIR.down) a.vl(16, 18, 5, '#ae6a3f').px(16, 19, brass).hl(14, 16, 5, '#d4cbcd');
         }
         cache[idx] = c;
         return c;
     }
 
+    // Keep presentation-only state out of saves and action targeting. Sample
+    // the distance actually covered after collision resolution, including a
+    // slide along one axis, so a blocked character doesn't jog on the spot.
+    const motion = new WeakMap();
+    const actorWidth = 44, actorHeight = 40, sole = 36;
+    let walk, inspecting, partner;
+    function stride(dx, dy, dt) {
+        const d = Math.hypot(dx, dy);
+        partner = null; inspecting = null;
+        if (!(d > 0) || !dt || d > 20) {
+            if (walk) walk.moving = false;
+            return;
+        }
+        const run = d / dt > 122;
+        const cycle = (walk && walk.moving && walk.map === Game.map ? walk.cycle : 0) + d / (run ? 59 : 45);
+        walk = { map: Game.map, moving: true, run, cycle: cycle % 1, t: Game.time,
+            sx: Math.sign(dx), sy: Math.sign(dy), facing: Game.player.dir };
+    }
+    function examine(e) {
+        walk = null;
+        partner = e.person ? e : null;
+        inspecting = !e.person && !e.noLook ? { map: Game.map, t: Game.time, low: !!(e.pickup || e.spr && e.spr.flat) } : null;
+    }
+    function makeActor(e) {
+        let look = e.me ? e.person.sheet.look || lookFromChoices(Game.player.choices, Game.player.gender)
+            : e.label === 'Rais Abdallah' ? LOOKS.rais : LOOKS[CAST[e.id]];
+        if (!look && e.id === 'c1a_watcher') look = WATCHER_LOOK;
+        if (!look && e.label === 'Workman') {
+            const index = Game.map.people.filter(q => q.label === 'Workman').indexOf(e);
+            look = LOOKS['worker' + (index + 1)];
+        }
+        return { look: look || {}, timeOffset: e.me ? 1.3 : hash2(round(e.x), round(e.y)) * 9.2, frames: new Map() };
+    }
+
     function actorFrame(e) {
-        const p = e.person;
-        return p.sheet.frames[p.dir][p.frame || 0];
+        const p = e.person, t = Game.time;
+        let actor = motion.get(p.sheet);
+        if (!actor) { actor = makeActor(e); motion.set(p.sheet, actor); }
+        const time = t + actor.timeOffset;
+        const dig = e.me && Detector.dig;
+        const lamp = !!(e.light && (e.label === 'Rais Abdallah' || e.id === 'c1p_oldwoman'));
+        let sx = [0,-1,1,0][p.dir], sy = [1,0,0,-1][p.dir];
+        let action = 'idle', fr = 0;
+        const local = walk && walk.map === Game.map && walk.facing === p.dir;
+        if (dig) {
+            sx = Math.sign(dig.s.x - e.x) || sx || 1;
+            sy = 1; action = 'dig';
+            // Four scoops per second match the existing sound and sand bursts.
+            fr = dig.t < 0.12 || dig.t > 1.2 ? -1 : floor((dig.t * 4 % 1) * 8);
+        } else if (e.me && inspecting && inspecting.map === Game.map && Dlg.active) {
+            sx = sx || 1; sy = 1;
+            const age = t - inspecting.t;
+            action = inspecting.low ? 'kneel' : 'look';
+            fr = age < 0.18 ? 0 : age < 0.34 ? 1 : 2 + (sin(time * 3.6) > 0.7 ? 1 : 0);
+        } else if (e.me && local && !Dlg.active && !Game.fade) {
+            sx = walk.sx; sy = walk.sy;
+            if (walk.moving && t - walk.t < 0.09) {
+                action = walk.run ? 'run' : 'walk';
+                fr = floor(walk.cycle * 12);
+            }
+        } else if (!e.me && p.action && !(Dlg.active && (e === partner || e.label === Dlg.speaker))) {
+            action = p.action;
+            fr = p.pose || 0;
+        } else if (!e.me && (e.walkTo || (!Dlg.active && (e.wander?.v || e.lenaEvent && p.stepping)))) {
+            action = 'walk';
+            fr = floor((p.anim || 0) * 3) % 12;
+        } else if (!e.me && Dlg.active && Dlg.speaker &&
+            (e === partner || e === Game.arrivalRais || e.label === Dlg.speaker) &&
+            Math.hypot(e.x - Game.player.x, e.y - Game.player.y) < 100) {
+            action = 'talk';
+            if (Dlg.shown < Dlg.len()) fr = 1 + (floor(time * 6) % 6);
+        }
+        const blink = !['run','walk'].includes(action) && time % 4.2 < 0.13;
+        const breath = action === 'idle' || action === 'talk' ? (sin(time * 2.15) > 0.45 ? 1 : 0) : 0;
+        const key = [sx, sy, action, fr, +blink, +lamp, breath].join('/');
+        let frame = actor.frames.get(key);
+        if (!frame) {
+            frame = dressPose(e, actor.look, sx, sy, action, fr, blink, lamp, breath);
+            if (actor.frames.size >= 220) actor.frames.delete(actor.frames.keys().next().value);
+            actor.frames.set(key, frame);
+        }
+        return frame;
+    }
+
+    // The creator uses the actual in-game sprite, without changing the
+    // current player or their animation state. The soles sit at (22,36).
+    function preview(sheet, dir = DIR.down, action = 'idle', frame = 0, blink = false) {
+        let actor = motion.get(sheet);
+        if (!actor) {
+            actor = { look: sheet.look, timeOffset: 1.3, frames: new Map() };
+            motion.set(sheet, actor);
+        }
+        const sx = [0,-1,1,0][dir], sy = [1,0,0,-1][dir];
+        const breath = action === 'idle' && frame >= 6 ? 1 : 0;
+        const fr = action === 'idle' ? 0 : Math.floor(frame) % 12;
+        const key = [sx, sy, action, fr, +blink, 0, breath].join('/');
+        if (!actor.frames.has(key)) actor.frames.set(key,
+            dressPose({person:{sheet}}, actor.look, sx, sy, action, fr, blink, false, breath));
+        return actor.frames.get(key);
+    }
+
+    // Each pose is drawn in its own local coordinates. The feet touch y=30.
+    // The torso turns independently of the head for a three-quarter pose.
+    function dressPose(e, L, sx, sy, action, fr, blink, lamp, breath) {
+        const [c, g] = mk(actorWidth, actorHeight), a = pa(g);
+        g.translate(actorWidth / 2 - 16, sole - 30);
+        const carry = action === 'carry', run = action === 'run', moving = run || action === 'walk' || carry && fr > 0;
+        const side = !sy, diagonal = sx && sy;
+        const talk = action === 'talk' && fr > 0, dig = action === 'dig';
+        const inspect = action === 'look' || action === 'kneel';
+        const dir = sy ? (sy > 0 ? DIR.down : DIR.up) : (sx < 0 ? DIR.left : DIR.right);
+        const cloth = L.robe || L.top || CLOTH.khaki, legs = L.legs || CLOTH.brown;
+        const skin = L.skinCol || SKINS[[2,4,6,8][L.skin || 0]] || SKINS[2];
+        const kid = L.kid ? 2 : 0, top = L.robe ? 'robe' : L.topKind;
+        const robe = ['robe','kaftan','kalasiris'].includes(top);
+        const skirt = ['kilt','pleat','skirt','wrap'].includes(L.botKind);
+        const w = (side ? 4 : 5) + (L.wide ? 1 : L.slim && !side ? -1 : 0);
+        const phase = fr * Math.PI / 6, swing = moving ? sin(phase) : 0;
+        const lift = moving ? Math.abs(swing) : 0;
+        const scoop = dig && fr >= 0 ? [4,3,2,0,-2,-3,-1,2][fr] : 0;
+        const crouch = dig ? (fr < 0 ? 3 : 5) : action === 'kneel' ? Math.min(fr * 3, 5) : 0;
+        const height = L.tall && !crouch ? 2 : 0;
+        const bob = crouch + (dig && scoop > 2 ? 1 : 0) - round(lift * (run ? 2 : 1)) - breath - height;
+        const slide = sx * (run ? 2 : dig || inspect ? 2 : moving ? 1 : 0);
+        const chest = 16 + slide, shoulder = 17 + bob + kid;
+        const hip = 24 + Math.min(bob, 3) + kid, near = sx > 0 ? -1 : 1;
+        const src = costume(e.person.sheet.frames[dir][0], L, dir, blink);
+        // Pixel strokes for connected, articulated limbs with a full dark silhouette.
+        function stroke(x, y, u, v, size, color) {
+            const h = size >> 1;
+            for (let j = 0; j < size; j++) for (let i = 0; i < size; i++)
+                a.line(x+i-h, y+j-h, u+i-h, v+j-h, color);
+        }
+        function leg(s) {
+            const front = s === near, reach = s * swing;
+            const flex = moving ? Math.max(0, cos(phase) * s) : 0;
+            const hipX = 16 + (side ? 0 : s * (diagonal ? 1 : 2));
+            const span = (run ? 6 : 4) * (diagonal ? 0.82 : 1);
+            let footX = 16 + round((side ? 0 : diagonal ? 1.6 : 2.5) * s + sx * reach * span);
+            let footY = 29 + round(sy * reach * 1.6 - flex * (run ? 3 : 2) - (run ? lift : 0));
+            let kneeX = round((hipX + footX) / 2 + sx * flex * (run ? 4 : 2));
+            let kneeY = round((hip + footY) / 2) - round(flex * (run ? 2 : 1));
+            if (crouch) {
+                footX = 16 + sx * (front ? -5 : 6); footY = 29;
+                kneeX = 16 + sx * (front ? 0 : 5);
+                kneeY = front ? 29 : 25;
+            }
+            const trouser = legs[front ? 1 : 2], bare = ['shorts','rolled','kilt','pleat','wrap'].includes(L.botKind);
+            const shoe = L.shoeKind === 'barefoot' ? skin[1] : L.shoe || '#4c3020';
+            const toe = footX + sx * (run && reach > 0.3 ? 3 : 2);
+            stroke(hipX, hip, kneeX, kneeY, 5, ink);
+            stroke(kneeX, kneeY, footX, footY-1, 5, ink);
+            stroke(hipX, hip, kneeX, kneeY, 3, trouser);
+            stroke(kneeX, kneeY, footX, footY-1, 3, bare ? skin[front ? 0 : 1] : trouser);
+            if (L.botKind === 'cargo') a.hl(kneeX-1,kneeY-1,2,legs[2]).px(kneeX-1,kneeY-2,legs[0]);
+            if (L.botKind === 'sirwal') a.ell(kneeX, kneeY-1, 2, 2, trouser);
+            if (L.eyeCol) {
+                if (L.botKind === 'jeans') a.hl(kneeX-1,kneeY-1,3,legs[0]).px(kneeX,kneeY-2,legs[2]);
+                if (L.botKind === 'track') a.line(hipX+s,hip,kneeX+s,kneeY,cream).line(kneeX+s,kneeY,footX+s,footY-2,cream);
+                if (L.botKind === 'jodhpurs') a.ell(kneeX,kneeY-1,2,1,legs[1]).hl(kneeX-1,kneeY,3,legs[2]);
+                if (L.botKind === 'rolled') a.hl(kneeX-1,kneeY-1,3,legs[0]).hl(kneeX-1,kneeY-2,3,legs[2]);
+                if (L.botKind === 'shorts') a.hl(kneeX-1,kneeY-1,3,skin[0]);
+            }
+            const x = Math.min(toe, footX)-1, len = 3 + Math.abs(toe - footX);
+            a.r(x-1,footY-1,len+2,3,ink).r(x,footY-1,len,2,shoe);
+            if (L.shoeKind === 'sandals' || L.shoeKind === 'barefoot') a.hl(x,footY-1,len,skin[0]).px(footX,footY-1,shoe);
+            else if (L.shoeKind === 'riding') a.r(footX-1,footY-3,3,3,shoe);
+            if (L.shoeKind === 'sneakers') a.hl(x,footY,len,'#f4eee1');
+            else a.hl(x,footY-1,2,shade(shoe,0.24));
+            if (L.eyeCol && L.shoeKind === 'boots') a.hl(footX-1,footY-2,3,bare ? skin[1] : shoe);
+            if (L.eyeCol && L.shoeKind === 'babouche') a.px(toe+(sx||s)*2,footY-2,shoe);
+        }
+        leg(-near); leg(near);
+
+        function arm(s) {
+            const outside = s === near;
+            const up = talk && s === (lamp ? -1 : near) ? [0,1,2,3,3,2,1][fr] : 0;
+            const raised = inspect && s === near, tool = dig && s === near;
+            const back = run ? 6 : 4;
+            const x = chest + s * (side ? 0 : diagonal && outside ? w - 2 : w+1);
+            let ex = x - round(sx*s*swing*back*.56), ey = shoulder + 3;
+            let hx = x - round(sx*s*swing*back), hy = shoulder + 6 - round(lift * (run ? 3 : 1));
+            if (run) { ex -= sx*2; hx += sx*2; hy -= round(swing*s*-1.5); }
+            if (!sx && moving) { ex += s; hx += s; hy += round(s*swing*(run ? 2 : 1)); }
+            if (lamp && s === 1) { ex=22; ey=21+bob; hx=25; hy=17+bob; }
+            if (carry && !(lamp && s === 1)) {
+                ex = chest + (sx || s) * 3; ey = shoulder + 4;
+                hx = 16 + (sx ? sx * 6 : s * 5); hy = 20;
+            }
+            if (up) { ex += 2*s; ey -= 1; hx = ex + s*up; hy = ey+3-2*up; }
+            if (raised) {
+                ex = chest + sx*3; ey = shoulder+4;
+                hx = chest + sx*(5+fr); hy = shoulder+5-Math.min(7, fr*3);
+            }
+            if (tool) {
+                ex = chest + sx*2; ey = shoulder+3; hx = chest+sx*6; hy = shoulder+2+round(scoop*.6);
+            }
+            const short = top === 'tee' || top === 'football' || top === 'tank';
+            const clothA = cloth[outside ? 1 : 2];
+            stroke(x,shoulder,ex,ey,4,ink); stroke(ex,ey,hx,hy,4,ink);
+            stroke(x,shoulder,ex,ey,2,top === 'tank' ? skin[0] : clothA);
+            stroke(ex,ey,hx,hy,2,short ? skin[1] : clothA);
+            if (top !== 'tank') a.hl(x-1,shoulder-1,2,cloth[0]);
+            if (L.acc === 'bracelets') a.hl(hx-1,hy-2,2,brass);
+            a.r(hx-1,hy-1,2,2,skin[0]).px(hx,hy,skin[1]);
+            if (up >= 2) a.px(hx+s,hy-1,skin[0]).px(hx,hy-2,skin[0]);
+            if (tool) {
+                const u = hx + sx*(6-Math.max(0,scoop)), v = 26+scoop;
+                stroke(hx,hy,u,v,3,ink); a.line(hx,hy,u,v,'#f6b460');
+                a.poly([[u-3,v-2],[u+3,v-2],[u+sx,v+2]],ink);
+                a.hl(u-2,v-2,5,'#94b6cd').hl(u-1,v-1,3,'#e1f2ff').px(u+sx,v,'#ced8de');
+            }
+            if (raised && fr) {
+                const u = hx + sx*2, v = hy-4;
+                stroke(hx,hy,u,v,3,ink); a.line(hx,hy,u,v,brass);
+                a.ell(u,v,4,4,ink).ell(u,v,3,3,'#eba34a').ell(u,v,2,2,'#448c9a');
+                a.hl(u-1,v-1,2,'#ffffff').px(u-1,v,'#b2faff').px(u+1,v+1,'#1c565e');
+            }
+        }
+        arm(-near);
+        // The wind catches the trailing end of the neck scarf.
+        if (L.acc === 'scarf') {
+            const s = -sx || -1, x = chest + s*(w+1), y = shoulder;
+            const tip = x + s*(run ? 10 : moving ? 7 : 5), dy = moving ? round(2*swing) : 2+breath;
+            stroke(x,y,tip,y+dy,4,ink);
+            stroke(x,y,tip,y+dy,2,'#ca3e32'); a.line(x,y-1,tip,y+dy-1,'#ff8a51');
+        }
+        // Preserve the exact selected outfit and the embroidered torso details.
+        const tx = chest - w, ty = shoulder - 1, tw = 2*w;
+        a.r(tx-1,ty,tw+2,9,ink);
+        g.drawImage(src,16-w,16+kid,tw,8,tx,ty,tw,8);
+        if (side) a.r(tx+2,ty+1,4,6,cloth[1]);
+        if (diagonal) a.vl(tx + (sx > 0 ? 0 : tw-1),ty+1,7,cloth[2]);
+        if (top === 'tunic') a.r(tx,ty+7,tw,2,cloth[1]).hl(tx,ty+9,tw,'#ffd774');
+        if (skirt || robe) {
+            const colors = robe ? cloth : legs;
+            const width = w + (moving ? 2 : 1), mx = 16 + (run ? -sx : 0) - round(sx*swing);
+            const bottom = (robe || L.botKind === 'skirt' ? 28 : 26) - round(lift);
+            const h = Math.max(1,bottom - ty - 6);
+            // Cloth flares below the waist. Follow the moving hem with
+            // each embroidered pleat rather than stretching the whole torso.
+            for (let j = 0; j <= h; j++) {
+                const f = j / h;
+                const n = round(w + (width - w) * f), x = round(chest + (mx-chest)*f) - n;
+                const y = bottom - h + j;
+                a.hl(x-1, y, 2*n+2, ink);
+                if (j === h) break;
+                a.hl(x, y, 2*n, colors[j === h-1 ? 2 : 1]).px(x+1, y, colors[0]);
+                for (let i = 2; i < w*2; i += L.stripes || L.botKind === 'pleat' ? 2 : 5)
+                    a.px(x + round(i * n / w), y, colors[2]);
+                if (j === h-1 && (['kilt','pleat'].includes(L.botKind) || top === 'kaftan'))
+                    a.hl(x, y, 2*n, brass);
+                if (L.eyeCol && !robe && L.botKind === 'wrap')
+                    a.px(x + Math.floor(f * n * 2), y, legs[0]);
+            }
+        }
+        // A suspended bag trails the torso by a quarter beat.
+        if (L.acc === 'satchel') {
+            const x = chest + (sx > 0 ? -7 : 1) - round(sx * lift), y = 20 + bob + round(swing);
+            a.r(x,y,7,6,ink).r(x+1,y+1,5,4,'#994524').r(x+1,y+1,5,2,'#db7b39');
+            a.hl(x+1,y+1,4,'#f9b665').r(x+3,y+2,1,2,cream);
+        }
+        if (L.acc === 'journal') {
+            const x = chest + (sx < 0 ? 2 : -7), y = 20 + bob + round(swing);
+            a.r(x,y,6,7,ink).r(x+1,y+1,4,5,'#a42c3f').hl(x+1,y+1,4,cream);
+            a.vl(x+4,y+2,4,'#f6bb65').px(x+2,y+4,brass);
+        }
+        if (L.acc === 'radio' && side) {
+            const x = chest + sx*4;
+            a.r(x-1,ty+3,3,4,ink).vl(x,ty+1,2,ink).hl(x-1,ty+4,2,'#98eee4');
+        }
+        const nod = (talk && fr === 3 ? 1 : 0) + (dig && scoop > 0 ? 1 : 0);
+        const x = chest + sx*(run || dig || diagonal ? 1 : 0), y = bob + nod;
+        g.drawImage(src,0,0,32,17+kid,x-16,y,32,17+kid);
+        if (sy < 0 && ['long','waves','braids','pony','bob','cleo','locs'].includes(L.hairStyle) &&
+            !(L.eyeCol && ['turban','hijab','keffiyeh','nemes'].includes(L.head))) {
+            const pony = L.hairStyle === 'pony', width = pony ? 4 : 13;
+            const n = ['bob','cleo'].includes(L.hairStyle) ? 2 : 4;
+            for (let j = 0; j < n; j++) {
+                const from = pony ? 14 : 10;
+                const wind = round((j+1)*0.3*(swing - sx*0.6));
+                g.drawImage(src, from, 17+kid+j, width, 1, x+from-16+wind, y+17+kid+j, width, 1);
+            }
+        }
+        if (diagonal) {
+            if (sy > 0) {
+                // Turn the features under the brim. Keep the actor's own
+                // spectacles, beard and other facial details in this crop.
+                // An unscaled copy keeps a one-pixel pupil intact even
+                // with tiny lenses on the selected glasses.
+                g.drawImage(src,11,10+kid,11,6,x-5+sx,y+10+kid,11,6);
+                a.vl(x-sx*5,y+11+kid,3,skin[1]).px(x-sx*5,y+11+kid,skin[0]);
+                a.px(x+sx*2,y+13+kid,skin[1]);
+            } else {
+                a.vl(x+sx*6,y+10+kid,4,skin[1]).vl(x+sx*5,y+12+kid,3,skin[0]);
+                a.px(x+sx*6,y+11+kid,ink);
+            }
+        }
+        if (talk && fr%2 && sy >= 0) a.hl(x+sx*4-1,y+14+kid,2,'#83343c');
+        arm(near);
+        if (lamp) {
+            const lx = 25 + round(swing), ly = 19 + bob;
+            a.r(lx-1,ly-4,3,3,ink).px(lx,ly-3,brass).r(lx-3,ly-2,7,8,ink);
+            a.r(lx-2,ly-1,5,5,'#ff8e17').r(lx-1,ly-1,3,4,'#ffeb72').vl(lx,ly,3,'#ffffff');
+            a.hl(lx-2,ly+4,5,brass).hl(lx-1,ly-2,3,cream);
+        }
+        g.setTransform(1,0,0,1,0,0);
+        return c;
     }
     function person(g, e, cx, cy) {
-        const x = round(e.x - cx), y = round(e.y - cy);
-        const blink = !e.person.frame && (Game.time + (e.me ? 1.3 : (e.id || e.label || '').length * 0.79)) % 4.2 < 0.13;
-        g.drawImage(costume(actorFrame(e), e, blink), x - 16, y - 30);
-        if (e.person && e.light && (e.label === 'Rais Abdallah' || e.id === 'c1p_oldwoman')) {
-            const a = pa(g), sx = x + 9, sy = y - 12 + (e.person.frame ? -1 : 0);
-            a.r(sx - 1, sy - 5, 3, 3, ink).px(sx, sy - 4, brass).r(sx - 3, sy - 3, 7, 8, ink);
-            a.r(sx - 2, sy - 2, 5, 5, '#ff8e17').r(sx - 1, sy - 2, 3, 4, '#ffeb72').vl(sx, sy - 1, 3, '#ffffff');
-            a.hl(sx - 2, sy + 3, 5, brass).hl(sx - 1, sy - 3, 3, cream);
-        }
+        g.drawImage(actorFrame(e), round(e.x - cx) - actorWidth/2, round(e.y - cy) - sole);
     }
 
     // Cast the actual silhouette onto the ground, so trunks, foliage and
@@ -179,7 +470,7 @@ const GizaArt = (() => {
             const sp = e.spr;
             if (!e.person && (!sp || e.custom || sp.flat || sp.noShadow || sp.thin)) continue;
             const c = e.person ? actorFrame(e) : sp.c;
-            const x = round(e.x - cx + (e.person ? -16 : sp.ox));
+            const x = round(e.x - cx + (e.person ? -actorWidth / 2 : sp.ox));
             const y = round(e.y - cy + (e.person ? 0 : sp.oy + c.height - 2));
             const w = c.width, h = c.height, large = w > 69 && w >= e.w - 10;
             if (large) {
@@ -195,7 +486,7 @@ const GizaArt = (() => {
                 const k = Math.min(length, 50 / h);
                 g.transform(1, 0, -k, -k * 0.57, x, y);
                 g.globalAlpha = e.person ? 0.32 : 0.24;
-                g.drawImage(mask(c), 0, -h + 1);
+                g.drawImage(mask(c), 0, e.person ? -sole : -h + 1);
                 g.restore();
             }
         }
@@ -298,6 +589,9 @@ const GizaArt = (() => {
                         const x = round(e.x - cx), y = round(e.y - 14 - cy);
                         pool(tg, x, y, e.me ? 48 : 27, e.me ? 56 : 36, '#ffe9de', amount * (e.me ? 0.63 : 0.34));
                         if (e.me && m.dark) pool(tg, x, y, 122, 97, '#ffdd98', 0.76);
+                    } else if (e.life) {
+                        const x = round(e.x - cx), y = round(e.y - 14 - cy);
+                        pool(tg, x, y, e.camel ? 56 : 36, e.camel ? 52 : 44, '#ffe4b5', 0.38 * amount);
                     } else if (m.outdoor && e.spr && e.spr.windows) {
                         const sp = e.spr;
                         // Cool skylight along the upper canvas, gold below.
@@ -347,5 +641,5 @@ const GizaArt = (() => {
         g.restore();
     }
 
-    return { prepare, arrival, transition, shadows, person, illuminate };
+    return { prepare, arrival, transition, shadows, person, illuminate, stride, examine, preview };
 })();

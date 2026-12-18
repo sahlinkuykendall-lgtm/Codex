@@ -74,7 +74,7 @@ afterChoice('c1a_codex', 'Wrap', () => skillXP('greek', 35, 'the Codex\'s first 
 afterChoice('c1a_lena_photo', 'Check', () => skillXP('photography', 40, 'photographs in the dark'));
 afterChoice('c1a_lena_listen', 'breath', () => skillXP('stealth', 45, 'unseen'));
 afterChoice('c1a_hana_done', 'Pocket', () => skillXP('excavation', 25));
-afterChoice('c1a_hana_aid', 'Long story', () => skillXP('firstAid', 20));
+afterChoice('c1a_hana_aid', 'Thank her', () => skillXP('firstAid', 20));
 
 // ---- needs: thirst and hunger ----
 function needs() { const s = Story.s; if (!s.needs) s.needs = { water: 85, food: 80 }; return s.needs; }

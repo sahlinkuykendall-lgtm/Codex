@@ -106,8 +106,7 @@ off is a side-quest chain (§ `regions/ch01_opening_fixer.md`).
   and keeping their word. In Ch13 **she chooses**:
   - **defect** (`lena_defected`) if `rel_lena` ≥ 50,
   - **stay neutral** (walk away) if 0–49,
-  - **betray you and take the Book to Vasse** if below 0. This is one route to the
-    Usurper ending.
+  - **betray you and take the Book to Vasse** if below 0. If the player fails to recover it, Vasse forces a private Sale.
 - **Romance:** only if she defects. The romance flag triggers in the Ch13 monastery guest
   house.
 - **Ally type (after she defects):** combat. Fights are winnable, and stealth kills are
@@ -142,7 +141,7 @@ off is a side-quest chain (§ `regions/ch01_opening_fixer.md`).
 - **Arc:** a generous patron in Act I (offers you money, safety, a job). In Act II he
   becomes a steady pressure (hit squads, bribes, framing you to the police). In Act III
   he's desperate and increasingly cruel.
-  - **On the opened track**, if he gets the Book, he reads it (Usurper ending).
+  - **On the opened track**, if he gets the Book, he reads it during the takeover and forces a Sale if the player loses control.
   - **On the sealed track**, his fate varies: prison, escape, dead, or your partner
     (Sale ending).
 - **Never** personally violent until the very end. Lena and hired men do his violence.
@@ -224,7 +223,7 @@ off is a side-quest chain (§ `regions/ch01_opening_fixer.md`).
   - **Opened track:** each generation, one Keeper reads a single line of the Book and is
     Claimed. That's how they know it's real, and how the Keepers' leaders live so long.
 - **Arc:** a warning (Ch5), a captor and protector (Ch8), then an ally or enemy (Act III).
-  She's essential to *The Burial*, and the final judge in *The Return*.
+  She represents the Keepers at the Burial and witnesses the Book’s return when available. A local pledge offers another route to custody.
 
 ### IBRAHIM — the pickpocket
 - **12, Cairo street kid.** Works for Karim's crew. Steals your bag at El-Fishawy (Ch2).
@@ -347,7 +346,20 @@ off is a side-quest chain (§ `regions/ch01_opening_fixer.md`).
 
 ## WHO CAN BE CLAIMED (opened track)
 
-When the Book is opened, the ally with the **highest affinity** among Amira, Youssef, Lena
-(if defected), Nour, Miriam and Ibrahim (if apprentice) becomes **Claimed**
-(`claimed = <name>`). Ties go to the romance partner, then to Youssef. See
-`04_ENDINGS.md` §4 for how the Claimed can be saved.
+When the player opens the Book, choose the highest affinity among eligible allies at Warm or better. Use Amira, Youssef, Lena if already defected, Nour, Miriam and Ibrahim if apprenticed. Resolve ties in favour of an established romance, then Youssef, then the listed order. Leave the field empty if nobody qualifies. Never assign a later acquaintance retroactively. See [the rescue rules](04_ENDINGS.md#the-claimed).
+
+## Giza performance notes · P0.63
+
+During a shift, a person should have something in their hands, a reason to be in that place and a reason to pause when the player speaks. Keep the nearest usable interaction clear. A journey to fetch something should bring the worker back to their post. A story event takes precedence over background work.
+
+- Abdallah can allow access without asking forty people to work for free. Gamal decides for himself whether to lend his name to a report.
+- Hana checks numbers, joins sherds and asks who else has seen a page. Sharing a copy gives her work to do and changes how quickly the player can find the right tray.
+- Lindqvist wanted the boots cleaned because the trail would identify an unlisted porter. He is protecting someone while concealing the source of the money. Leave space for both facts.
+- Farouk writes numbers inside a radio. A glass of tea, money or help with a cut bell wire can earn the same favour for different reasons.
+- Salma Fahmy, a fictional photographer in 1926, wrote to her mother about the crew who would never stand still. Her name goes back on the photograph if someone bothers to read her letter.
+- The first sight of the woman in the car belongs to Farouk. His memory gives the player a lead and tells us nothing certain about what happened after the door closed.
+
+- Younes carries messages under his tea tray. His count is off by one. A radio reply gives him a plausible explanation that he knows is wrong.
+- Hassan folds empty pay envelopes into paper boats with his daughter. He can return the favour after payday. Adel, the porter, knows the signal Miriam used at the shaft. He has a good reason to keep his name off a list.
+- Safiya sends out the night buses. A six-minute kitchen timer keeps her on schedule. Her cousin Marwa has a storeroom by the café in Cairo.
+- Tarek checks freight invoices for Nabil. His vital piece of equipment is a printer so old that he times his conversations to the length of a paper roll.

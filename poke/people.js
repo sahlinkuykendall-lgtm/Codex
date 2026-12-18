@@ -17,6 +17,10 @@ const DIR = { down: 0, left: 1, right: 2, up: 3 };
 // ---- colours ----
 // cloth: [light, mid, dark]
 const CLOTH = {
+    lagoon: ['#84f1ec', '#24b5c2', '#0b6685'], coral: ['#ffb387', '#ef7857', '#b43d42'],
+    date: ['#db7c89', '#922747', '#551735'], papyrus: ['#cee798', '#8aa82b', '#446433'],
+    malachite: ['#52c68e', '#237461', '#173c47'], lilac: ['#e0bff8', '#ad85e8', '#6b4d9d'],
+    navy: ['#536794', '#243966', '#161a3b'], rose: ['#fb91bc', '#c25482', '#782153'],
     khaki: ['#c8c088', '#a8a068', '#80784c'], linen: ['#ffffff', '#ece8dc', '#c8c2b0'], sand: ['#f0dca8', '#d8bc80', '#b0945c'],
     olive: ['#94a060', '#707c44', '#50582e'], nile: ['#7cb0ec', '#4c80cc', '#3058a0'], indigo: ['#5864b8', '#384090', '#242a64'],
     faience: ['#70d8c8', '#38a89c', '#247870'], red: ['#f07860', '#d04838', '#a03028'], terracotta: ['#e8a070', '#c87848', '#9c5430'],
@@ -25,10 +29,57 @@ const CLOTH = {
 };
 // skin: [base, shade]
 const SKINS = [['#fbe0cc', '#e4bca4'], ['#f6d2b0', '#dcae8a'], ['#f0c8a0', '#d4a478'], ['#e6b88c', '#c89468'], ['#d8a878', '#b88458'],
-    ['#c8935f', '#a87444'], ['#b88458', '#94643c'], ['#a06c44', '#7c5030'], ['#845432', '#643c22'], ['#5e3a24', '#442818']];
+    ['#c8935f', '#a87444'], ['#b88458', '#94643c'], ['#a06c44', '#7c5030'], ['#845432', '#643c22'], ['#5e3a24', '#442818'],
+    ['#f7cabd', '#d29885'], ['#e9a778', '#b67450'], ['#d89378', '#ae6953'],
+    ['#b87559', '#8d493e'], ['#815342', '#67352c'], ['#452925', '#301c20']];
 // hair: [base, dark]
 const HAIRS = [['#2c2424', '#181414'], ['#2a2c44', '#181a2c'], ['#4a3020', '#301c10'], ['#70482c', '#4c2e18'], ['#8c5a34', '#64381c'],
-    ['#a8502c', '#783418'], ['#c84a28', '#942c14'], ['#d8b870', '#b08c48'], ['#a8a8ac', '#78787e'], ['#f0f0f0', '#c0c0c8'], ['#2c60a8', '#183c74']];
+    ['#a8502c', '#783418'], ['#c84a28', '#942c14'], ['#d8b870', '#b08c48'], ['#a8a8ac', '#78787e'], ['#f0f0f0', '#c0c0c8'], ['#2c60a8', '#183c74'],
+    ['#170f1b', '#0b0710'], ['#855849', '#573431'], ['#c38749', '#9a5a30'],
+    ['#f5e6bb', '#bb976a'], ['#734695', '#49317a'], ['#b8416c', '#75233e'],
+    ['#2f998f', '#13515c'], ['#c1a497', '#79565a'], ['#566070', '#353852']];
+const EYE_COLORS = ['#77483a', '#271c27', '#b17032', '#e9b157', '#65934b', '#2b826f',
+    '#55bfc7', '#80c3ef', '#3b6ab1', '#7590a0', '#a37dd1', '#b95742'];
+
+// Reuse these small layers after the Giza lighting pass so even a single
+// coloured iris or a freckle survives at native sprite resolution.
+function creatorFace(A, L, dir, x, y, blink = false) {
+    if (!L.eyeCol || dir === DIR.up) return;
+    const side = dir === DIR.left ? -1 : dir === DIR.right ? 1 : 0;
+    const dark = '#20192c', shade = L.skinCol[1], hair = L.hairCol[0], gold = '#ffc267';
+    const shades = ['aviator','shades'].includes(L.face);
+    for (const s of side ? [side] : [-1,1]) {
+        const u = x + s*3;
+        if (L.face === 'round' || L.face === 'aviator') {
+            A.ell(u,y+1,2,2,shades ? gold : dark).ell(u,y+1,1,1,shades ? '#234567' : '#d4f1ef');
+            A.px(u-1,y,shades ? '#cde9f8' : '#ffffff');
+            if (!side) A.hl(x-1,y+1,3,shades ? gold : dark);
+        }
+        if (!shades) {
+            if (blink) A.hl(u-1,y+1,3,L.skinCol[0]).hl(u-1,y+2,3,dark);
+            else A.hl(u-1,y+1,2,dark).px(u-1,y+1,'#fffaef').px(u-1,y+2,L.eyeCol).px(u,y+2,dark);
+        }
+        if (L.mark === 'freckles') A.px(u+s,y+3,shade).px(u-s,y+4,shade).px(u,y+3,shade);
+        if (L.mark === 'dimple') A.px(u,y+4,shade).px(u+s,y+3,shade);
+        if (L.mark === 'paint') A.hl(u-1,y+3,3,'#178890').hl(u-1,y+4,2,'#ffd176');
+        if (s > 0 && L.mark === 'mole') A.px(u+1,y+3,dark);
+        if (s > 0 && L.mark === 'scar') A.px(u+1,y-1,'#943c30').px(u+1,y+3,'#ffc3b3').px(u+2,y+4,'#943c30');
+    }
+    const chin = x + side * 4, style = L.facialHair;
+    if (style === 'beard' || style === 'chinstrap') {
+        A.hl(chin-(side?2:3),y+6,side?4:7,hair);
+        for (const s of side ? [-side] : [-1,1]) A.line(chin+s*4,y+3,chin+s*2,y+6,hair);
+        if (style === 'beard') A.r(chin-(side?2:3),y+4,side?4:7,2,hair).hl(chin-1,y+5,2,L.hairCol[1]);
+    }
+    if (style === 'goatee' || style === 'vandyke')
+        A.r(chin-1,y+5,3,2,hair).px(chin,y+7,hair);
+    if (style === 'tache' || style === 'vandyke')
+        A.hl(chin-(side?1:2),y+4,side?3:5,hair).px(chin-2,y+5,hair);
+    if (style === 'stubble') {
+        for (let j = -3; j <= (side ? 0 : 3); j += 2)
+            A.px(chin+j*(side||1),y+5,shade).px(chin+(j+1)*(side||1),y+6,shade);
+    }
+}
 
 function personFrame(L, dir, f) {
     const [c, g] = mk(32, 32), A = pa(g);
@@ -53,6 +104,9 @@ function personFrame(L, dir, f) {
         for (let y = legY; y < footY; y++) A.r(x, y, w, 1, y >= skinFrom ? (shade ? skinD : skin) : legs[shade ? 2 : 1]);
         if (botKind === 'cargo' && !shade) A.r(x, legY + 2, 2, 2, legs[2]);
         if (botKind === 'sirwal') { A.r(x - 1, legY, w + 1, footY - legY - 1, legs[shade ? 2 : 1]); A.r(x, footY - 1, w, 1, legs[2]); }
+        if (botKind === 'track') A.vl(x,legY,footY-legY,CLOTH.linen[0]);
+        if (botKind === 'jodhpurs') A.ell(x+1,legY+1,2,1,legs[1]).hl(x,footY-2,w,legs[2]);
+        if (L.eyeCol && botKind === 'jeans') A.hl(x,footY-1,w,legs[0]);
         // the foot
         if (shoeKind === 'barefoot') A.r(x, footY, w, 1, skinD);
         else if (shoeKind === 'sandals') { A.r(x, footY, w, 1, skin); A.px(x + (w >> 1), footY, shoe); }
@@ -104,6 +158,22 @@ function personFrame(L, dir, f) {
     if (longTop) { A.hl(bx, base - 2, bw, cloth[2]); if (L.stripe) A.r(bx, by + 3, bw, 2, L.stripe); }
     else if (L.stripe && !side) A.r(bx, by + 3, bw, 2, L.stripe);
 
+    if (topKind === 'hoodie') {
+        A.r(bx-1,by,bw+2,3,cloth[2]).hl(bx,by+1,bw,cloth[0]);
+        if (dir === DIR.down) A.vl(14,by+2,3,'#ffe8bd').vl(18,by+2,2,'#ffe8bd').hl(13,by+6,6,cloth[2]);
+        if (dir === DIR.up) A.ell(16,by+2,3,2,cloth[0]);
+    } else if (topKind === 'bomber') {
+        A.hl(bx,by+7,bw,'#513243').hl(bx,by+6,bw,cloth[2]);
+        if (dir === DIR.down) A.vl(16,by+1,6,'#e3b067').line(bx,by,15,by+2,'#fff4dd').line(bx+bw-1,by,17,by+2,'#fff4dd');
+        else A.hl(bx,by+1,bw,'#fff4dd');
+    } else if (topKind === 'utility') {
+        A.vl(16,by,8,'#3a2c34');
+        for (const xx of [bx+1,bx+bw-4]) A.r(xx,by+2,3,5,cloth[2]).hl(xx,by+3,3,cloth[0]).hl(xx,by+5,3,cloth[0]);
+    } else if (topKind === 'mariner') {
+        for(let i=1;i<8;i+=2) A.hl(bx,by+i,bw,'#ffefda');
+        if (dir === DIR.down) A.line(bx,by,16,by+3,'#d12e39').line(bx+bw-1,by,16,by+3,'#d12e39');
+    }
+
     // ---- accessories worn on the body ----
     const acc = L.acc || (L.strap ? 'satchel' : null), GOLD = CLOTH.ochre;
     if (acc === 'satchel') { if (!side) { A.line(bx + 1, by, bx + bw - 2, by + 7, '#5c3418'); A.r(bx + bw - 3, by + 6, 3, 3, '#804c28'); } else if (dir === DIR.left) A.r(bx + bw - 3, by + 4, 3, 5, '#804c28'); else A.r(bx, by + 4, 3, 5, '#804c28'); }
@@ -122,6 +192,15 @@ function personFrame(L, dir, f) {
     if (side && acc === 'canteen') A.r(s < 0 ? bx + bw - 3 : bx, by + 5, 3, 3, '#9cacb8');
     if (acc === 'scarf') { A.r(bx + (side ? 1 : 2), by - 1, bw - (side ? 2 : 4), 2, CLOTH.red[1]); if (dir === DIR.down) A.vl(bx + 3, by + 1, 4, CLOTH.red[2]); if (side) A.vl(s < 0 ? bx + bw - 2 : bx + 1, by + 1, 4, CLOTH.red[2]); }
 
+    if (acc === 'radio' && dir !== DIR.up) {
+        const x = side ? 16+s*2 : bx+2;
+        A.r(x-1,by+3,3,4,'#17213c').vl(x-1,by+1,2,'#354351').hl(x-1,by+4,2,'#a4eee8').px(x+1,by+5,'#dc523b');
+    }
+    if (acc === 'compass' && dir === DIR.down)
+        A.line(13,by,16,by+4,'#644131').line(19,by,16,by+4,'#644131').ell(16,by+5,2,2,'#d29d41').ell(16,by+5,1,1,'#fff9d5').px(16,by+4,'#da3333');
+    if (acc === 'wrap') A.r(bx-1,by,bw+2,3,'#227576').hl(bx,by+1,bw,'#71ddd2').vl(bx+2,by+3,4,'#227576');
+    if (acc === 'journal') A.line(bx+bw-1,by,bx+1,by+6,'#3f1d22').r(bx,by+5,5,5,'#932d37').hl(bx,by+6,5,'#f6c47d');
+
     // ---- arms ----
     const armSkin = (y0) => sleeveless ? by + 1 : shortSl ? by + 3 : 99;
     const arm = (x, dy, shade) => {
@@ -136,7 +215,9 @@ function personFrame(L, dir, f) {
 
     // ---- head ----
     const hx = 16, hy = 10 + bob + kid, rx = 6, ry = 6;
-    const hs = L.hairStyle || (L.long ? 'long' : 'short'), hw = L.head || 'none';
+    const hw = L.head || 'none';
+    const covered = L.eyeCol && ['hijab','keffiyeh','nemes','turban'].includes(hw);
+    const hs = covered ? 'bald' : L.hairStyle || (L.long ? 'long' : 'short');
     const rowW = (y) => { const k = 1 - (y * y) / ((ry + 0.5) * (ry + 0.5)); return Math.round((rx + 0.5) * Math.sqrt(Math.max(0, k)) - 0.5); };
     const cap = (col, rows, from) => { for (let y = -ry + (from || 0); y < -ry + rows; y++) { const w = rowW(y); A.r(hx - w, hy + y, w * 2 + 1, 1, col); } };
     // hair that hangs behind the head is drawn first
@@ -176,6 +257,36 @@ function personFrame(L, dir, f) {
     }
     if (hs === 'sidelock' && dir !== DIR.up) { if (side) { if (s > 0) { A.r(hx - 2, hy - 5, 2, 12, hair); A.px(hx - 3, hy + 7, hair); } } else { A.r(hx + 5, hy - 4, 2, 11, hair); A.px(hx + 4, hy + 7, hair); A.px(hx + 5, hy + 6, GOLD[1]); } }
 
+    if (hs === 'afro' && (hw === 'none' || hw === 'headband' || hw === 'headlamp')) {
+        for (let i=-4;i<=4;i++) {
+            const x = hx + i*2, y = hy - 7 + Math.round(i*i*0.37);
+            A.ell(x,y,2,2,hair).px(x-1,y,hairD).px(x,y-1,hairD);
+        }
+        A.ell(hx,hy-5,6,3,hair);
+        for (const k of [-1,1]) A.ell(hx+k*7,hy+1,2,3,hair).px(hx+k*7,hy,hairD);
+        if (dir === DIR.up) A.ell(hx,hy,8,6,hair);
+    }
+    if (hs === 'locs' || hs === 'pigtails') {
+        const locs = hs === 'locs';
+        for (let i=-1;i<=1;i+=2) {
+            if (s === i) continue;
+            const x = hx+i*7;
+            for (let j=0;j<6;j++) {
+                const y=hy-2+j*2, q=x+(j%2)*i;
+                A.r(q-1,y,3,2,hair).px(q,y+1,hairD);
+            }
+            if (!locs) A.hl(x-1,hy+3,4,'#cc3652').hl(x-1,hy+8,3,'#e4a744');
+        }
+        if (locs && dir === DIR.up) for(let i=-5;i<6;i+=2) A.r(hx+i,hy+1,2,8,hair).vl(hx+i,hy,8,hairD);
+        if (locs && dir === DIR.down) for(let i=-4;i<6;i+=3) A.vl(hx+i,hy-4,4,hairD);
+    }
+    if (hs === 'part' || hs === 'pixie') {
+        const pixie=hs==='pixie';
+        A.ell(hx-2,hy-5,4,2,hair).line(hx+1,hy-6,hx-5,hy-2,hairD);
+        if (pixie) A.line(hx+1,hy-5,hx-4,hy,hair).line(hx-2,hy-4,hx-5,hy,hair).px(hx-4,hy-1,hairD);
+        else A.vl(hx+2,hy-6,3,skinD).hl(hx-4,hy-2,6,hair);
+    }
+
     // ---- face ----
     const face = L.face || (L.glasses ? 'glasses' : L.beard ? 'beard' : L.tache ? 'tache' : null);
     const beardCol = L.beard && L.beard !== true ? L.beard : L.tache && L.tache !== true ? L.tache : hair;
@@ -204,6 +315,7 @@ function personFrame(L, dir, f) {
         if (face === 'stubble') A.dith(hx + (s < 0 ? -5 : 1), hy + 4, 5, 3, skinD, 0);
     }
 
+    creatorFace(A,L,dir,hx,hy);
     // ---- headwear, over the hair ----
     const T = L.headCol || null;
     if (hw === 'turban') { const C = T || CLOTH.white; A.ell(hx, hy - 4, 7, 4, C[1]); A.ell(hx - 1, hy - 5, 5, 2, C[0]); A.hl(hx - 6, hy - 2, 13, C[2]); A.line(hx - 4, hy - 6, hx + 3, hy - 3, C[2]); }
@@ -216,11 +328,11 @@ function personFrame(L, dir, f) {
     else if (hw === 'cap' || hw === 'skullcap') { const C = T || (hw === 'cap' ? CLOTH.nile : CLOTH.white); A.ell(hx, hy - 4, 6, 3, C[1]); A.hl(hx - 5, hy - 6, 9, C[0]); if (hw === 'cap' && dir !== DIR.up) A.r(hx - 4 + s * 4, hy - 2, 9, 2, C[2]); if (hw === 'skullcap') A.hl(hx - 6, hy - 2, 13, C[2]); }
     else if (hw === 'hat') { const C = T || CLOTH.sand; A.ell(hx, hy - 2, 9, 2, C[2]); A.ell(hx, hy - 3, 9, 2, C[1]); A.r(hx - 5, hy - 8, 11, 5, C[1]); A.hl(hx - 4, hy - 8, 9, C[0]); A.hl(hx - 5, hy - 4, 11, '#5c3418'); }
     else if (hw === 'pith') { const C = T || CLOTH.linen; A.ell(hx, hy - 2, 8, 2, C[2]); A.ell(hx, hy - 3, 8, 2, C[1]); A.ell(hx, hy - 5, 6, 4, C[1]); A.ell(hx - 1, hy - 6, 4, 2, C[0]); A.hl(hx - 5, hy - 3, 11, CLOTH.khaki[2]); A.px(hx, hy - 9, C[2]); }
-    else if (hw === 'straw') { const C = CLOTH.ochre; A.ell(hx, hy - 2, 10, 2, C[2]); A.ell(hx, hy - 3, 10, 2, C[0]); A.r(hx - 5, hy - 7, 11, 4, C[0]); A.hl(hx - 5, hy - 4, 11, CLOTH.red[1]); for (let i = -9; i <= 9; i += 3) A.px(hx + i, hy - 3, C[1]); }
-    else if (hw === 'fez') { const C = CLOTH.red; A.r(hx - 4, hy - 10, 9, 6, C[1]); A.hl(hx - 4, hy - 10, 9, C[0]); A.vl(hx + 4, hy - 10, 6, C[2]); A.px(hx + 1, hy - 11, '#1c1814'); A.vl(hx + 2 + (s < 0 ? -4 : 0), hy - 10, 4, '#1c1814'); }
+    else if (hw === 'straw') { const C = T || CLOTH.ochre; A.ell(hx, hy - 2, 10, 2, C[2]); A.ell(hx, hy - 3, 10, 2, C[0]); A.r(hx - 5, hy - 7, 11, 4, C[0]); A.hl(hx - 5, hy - 4, 11, CLOTH.red[1]); for (let i = -9; i <= 9; i += 3) A.px(hx + i, hy - 3, C[1]); }
+    else if (hw === 'fez') { const C = T || CLOTH.red; A.r(hx - 4, hy - 10, 9, 6, C[1]); A.hl(hx - 4, hy - 10, 9, C[0]); A.vl(hx + 4, hy - 10, 6, C[2]); A.px(hx + 1, hy - 11, '#1c1814'); A.vl(hx + 2 + (s < 0 ? -4 : 0), hy - 10, 4, '#1c1814'); }
     else if (hw === 'bandana') { const C = T || CLOTH.red; cap(C[1], 4, 1); A.hl(hx - 6, hy - 2, 13, C[2]); A.px(hx - 3, hy - 4, '#ffffff'); A.px(hx + 2, hy - 3, '#ffffff'); if (dir === DIR.up) { A.r(hx - 1, hy - 1, 3, 4, C[1]); } else if (side) A.r(hx - s * 7, hy - 3, 2, 4, C[2]); else A.r(hx + 6, hy - 2, 2, 4, C[2]); }
     else if (hw === 'nemes') {                                       // the striped royal headcloth, a cobra at the brow
-        const C = CLOTH.ochre, B = CLOTH.nile[2];
+        const C = T || CLOTH.ochre, B = CLOTH.nile[2];
         if (dir === DIR.up) { A.ell(hx, hy, 7, 7, C[1]); A.r(hx - 7, hy + 2, 15, 8, C[1]); for (let y = -5; y < 10; y += 2) A.hl(hx - 7, hy + y, 15, B); A.r(hx - 1, hy + 6, 3, 5, C[1]); A.hl(hx - 1, hy + 8, 3, B); }
         else {
             cap(C[1], 5); for (let y = -5; y < -1; y += 2) { const w = rowW(y); A.hl(hx - w, hy + y, w * 2 + 1, B); }
@@ -229,51 +341,96 @@ function personFrame(L, dir, f) {
             A.hl(hx - 5, hy - 2, 11, C[0]); if (dir === DIR.down) { A.px(hx, hy - 3, CLOTH.red[1]); A.px(hx, hy - 4, C[0]); }
         }
     }
-    else if (hw === 'circlet') { A.hl(hx - 6, hy - 2, 13, GOLD[1]); A.hl(hx - 5, hy - 3, 11, GOLD[0]); if (dir === DIR.down) { A.px(hx, hy - 3, CLOTH.nile[1]); A.px(hx, hy - 4, GOLD[0]); } }
+    else if (hw === 'beret') {
+        const C = T || CLOTH.red;
+        A.ell(hx-1,hy-5,7,3,C[1]).ell(hx-4,hy-4,4,2,C[1]).hl(hx-4,hy-7,7,C[0]);
+        A.hl(hx-6,hy-2,13,C[2]).r(hx+2,hy-5,2,2,GOLD[0]);
+    } else if (hw === 'bucket') {
+        const C = T || CLOTH.olive;
+        A.r(hx-6,hy-7,13,5,C[1]).hl(hx-5,hy-8,11,C[0]).hl(hx-6,hy-4,13,C[2]);
+        A.ell(hx,hy-2,9,2,C[1]).hl(hx-7,hy-1,15,C[0]).hl(hx-6,hy,13,C[2]);
+        A.r(hx+2,hy-6,3,2,'#f5de9e');
+    } else if (hw === 'headband' || hw === 'headlamp') {
+        const C = T || (hw === 'headlamp' ? CLOTH.black : CLOTH.faience);
+        A.r(hx-6,hy-4,13,3,C[1]).hl(hx-5,hy-4,11,C[0]).hl(hx-6,hy-2,13,C[2]);
+        if (hw==='headlamp' && dir!==DIR.up) A.ell(hx+s*6,hy-3,2,2,'#634030').ell(hx+s*6,hy-3,1,1,'#ffd84a').px(hx+s*6,hy-3,'#ffffff');
+        if (hw==='headband' && dir===DIR.up) A.r(hx+4,hy-3,2,7,C[1]).r(hx+5,hy+3,2,2,C[2]);
+    } else if (hw === 'circlet') { A.hl(hx - 6, hy - 2, 13, (T||GOLD)[1]); A.hl(hx - 5, hy - 3, 11, (T||GOLD)[0]); if (dir === DIR.down) { A.px(hx, hy - 3, CLOTH.nile[1]); A.px(hx, hy - 4, GOLD[0]); } }
     return outline(c);
 }
 
 function personSheet(look) {
     const frames = [];
     for (const dir of [0, 1, 2, 3]) frames.push([0, 1, 2].map(f => personFrame(look, dir, f)));
-    return { frames };
+    return { frames, look };
 }
 
 // ============================================================
 // THE CHARACTER CREATOR'S OPTIONS (ten or more in every category)
 // ============================================================
-const CLOTH_LIST = [['Khaki', 'khaki'], ['Linen white', 'linen'], ['Sand', 'sand'], ['Olive', 'olive'], ['Nile blue', 'nile'], ['Indigo', 'indigo'], ['Faience green', 'faience'], ['Pomegranate', 'red'], ['Terracotta', 'terracotta'], ['Royal purple', 'purple'], ['Basalt black', 'black'], ['Ochre gold', 'ochre']];
+const CLOTH_LIST = [['Khaki', 'khaki'], ['Linen white', 'linen'], ['Sand', 'sand'], ['Olive', 'olive'], ['Nile blue', 'nile'], ['Indigo', 'indigo'], ['Faience green', 'faience'], ['Pomegranate', 'red'], ['Terracotta', 'terracotta'], ['Royal purple', 'purple'], ['Basalt black', 'black'], ['Ochre gold', 'ochre'],
+    ['Shell pink', 'pink'], ['Storm grey', 'grey'], ['Leather', 'brown'], ['White', 'white'],
+    ['Lagoon', 'lagoon'], ['Coral', 'coral'], ['Date wine', 'date'], ['Papyrus', 'papyrus'],
+    ['Malachite', 'malachite'], ['Lilac', 'lilac'], ['Midnight', 'navy'], ['Desert rose', 'rose']];
 const CREATOR = [
-    { key: 'skin', label: 'Skin', opts: ['Alabaster', 'Ivory', 'Sand', 'Wheat', 'Honey', 'Amber', 'Bronze', 'Copper', 'Umber', 'Ebony'] },
-    { key: 'hair', label: 'Hair', opts: ['Short', 'Cropped', 'Shaved', 'Long', 'Ponytail', 'Bob', 'Curls', 'Braids and beads', 'Sidelock of youth', 'Top knot', 'Waves', 'Crest', 'Cleopatra cut'],
-      ids: ['short', 'buzz', 'bald', 'long', 'pony', 'bob', 'curls', 'braids', 'sidelock', 'bun', 'waves', 'mohawk', 'cleo'] },
-    { key: 'hairCol', label: 'Hair colour', opts: ['Black', 'Blue-black', 'Dark brown', 'Brown', 'Chestnut', 'Auburn', 'Henna red', 'Sand blonde', 'Grey', 'White', 'Lapis blue'] },
-    { key: 'head', label: 'Headwear', opts: ['None', 'Field hat', 'Pith helmet', 'Straw hat', 'Turban', 'Keffiyeh', 'Headscarf', 'Skullcap', 'Fez', 'Cap', 'Bandana', 'Nemes', 'Gold circlet'],
-      ids: ['none', 'hat', 'pith', 'straw', 'turban', 'keffiyeh', 'hijab', 'skullcap', 'fez', 'cap', 'bandana', 'nemes', 'circlet'] },
-    { key: 'face', label: 'Face', opts: ['Plain', 'Glasses', 'Sunglasses', 'Kohl eyes', 'Moustache', 'Beard', 'Goatee', 'Stubble', 'Freckles', 'Scar', 'Monocle'],
-      ids: [null, 'glasses', 'shades', 'kohl', 'tache', 'beard', 'goatee', 'stubble', 'freckles', 'scar', 'monocle'] },
-    { key: 'top', label: 'Top', opts: ['Field shirt', 'Safari jacket', 'T-shirt', 'Sleeveless', 'Waistcoat', 'Football shirt', 'Trimmed tunic', 'Galabeya', 'Striped galabeya', 'Kaftan', 'Pleated kalasiris'],
-      ids: ['shirt', 'jacket', 'tee', 'tank', 'vest', 'football', 'tunic', 'robe', 'robeStripe', 'kaftan', 'kalasiris'] },
+    { key: 'skin', label: 'Skin', opts: ['Alabaster', 'Ivory', 'Sand', 'Wheat', 'Honey', 'Amber', 'Bronze', 'Copper', 'Umber', 'Ebony', 'Rose', 'Apricot', 'Clay', 'Cinnamon', 'Walnut', 'Espresso'] },
+    { key: 'hair', label: 'Hair', opts: ['Short', 'Cropped', 'Shaved', 'Long', 'Ponytail', 'Bob', 'Curls', 'Braids and beads', 'Sidelock of youth', 'Top knot', 'Waves', 'Crest', 'Cleopatra cut', 'Pixie', 'Locs', 'Afro', 'Twin braids', 'Side part'],
+      ids: ['short', 'buzz', 'bald', 'long', 'pony', 'bob', 'curls', 'braids', 'sidelock', 'bun', 'waves', 'mohawk', 'cleo', 'pixie', 'locs', 'afro', 'pigtails', 'part'] },
+    { key: 'hairCol', label: 'Hair colour', opts: ['Black', 'Blue-black', 'Dark brown', 'Brown', 'Chestnut', 'Auburn', 'Henna red', 'Sand blonde', 'Grey', 'White', 'Lapis blue', 'Jet', 'Hazel', 'Caramel', 'Platinum', 'Amethyst', 'Hibiscus', 'Turquoise', 'Ash brown', 'Slate'] },
+    { key: 'head', label: 'Headwear', opts: ['None', 'Field hat', 'Pith helmet', 'Straw hat', 'Turban', 'Keffiyeh', 'Headscarf', 'Skullcap', 'Fez', 'Cap', 'Bandana', 'Nemes', 'Gold circlet', 'Beret', 'Headband', 'Bucket hat', 'Headlamp'],
+      ids: ['none', 'hat', 'pith', 'straw', 'turban', 'keffiyeh', 'hijab', 'skullcap', 'fez', 'cap', 'bandana', 'nemes', 'circlet', 'beret', 'headband', 'bucket', 'headlamp'] },
+    { key: 'face', label: 'Eyewear', opts: ['None', 'Glasses', 'Sunglasses', 'Kohl eyes', 'Monocle', 'Round frames', 'Aviators'],
+      ids: [null, 'glasses', 'shades', 'kohl', 'monocle', 'round', 'aviator'] },
+    { key: 'top', label: 'Top', opts: ['Field shirt', 'Safari jacket', 'T-shirt', 'Sleeveless', 'Waistcoat', 'Football shirt', 'Trimmed tunic', 'Galabeya', 'Striped galabeya', 'Kaftan', 'Pleated kalasiris', 'Hoodie', 'Flight jacket', 'Utility vest', 'Sailor shirt'],
+      ids: ['shirt', 'jacket', 'tee', 'tank', 'vest', 'football', 'tunic', 'robe', 'robeStripe', 'kaftan', 'kalasiris', 'hoodie', 'bomber', 'utility', 'mariner'] },
     { key: 'topCol', label: 'Top colour', opts: CLOTH_LIST.map(c => c[0]) },
-    { key: 'bot', label: 'Bottoms', opts: ['Trousers', 'Cargo trousers', 'Rolled trousers', 'Shorts', 'Baggy sirwal', 'Shendyt kilt', 'Pleated kilt', 'Wrap skirt', 'Long skirt', 'Jeans'],
-      ids: ['trousers', 'cargo', 'rolled', 'shorts', 'sirwal', 'kilt', 'pleat', 'wrap', 'skirt', 'jeans'] },
+    { key: 'bot', label: 'Bottoms', opts: ['Trousers', 'Cargo trousers', 'Rolled trousers', 'Shorts', 'Baggy sirwal', 'Shendyt kilt', 'Pleated kilt', 'Wrap skirt', 'Long skirt', 'Jeans', 'Track pants', 'Jodhpurs'],
+      ids: ['trousers', 'cargo', 'rolled', 'shorts', 'sirwal', 'kilt', 'pleat', 'wrap', 'skirt', 'jeans', 'track', 'jodhpurs'] },
     { key: 'botCol', label: 'Bottoms colour', opts: CLOTH_LIST.map(c => c[0]) },
-    { key: 'shoes', label: 'Shoes', opts: ['Brown boots', 'Black boots', 'Desert boots', 'Riding boots', 'Leather sandals', 'Gold sandals', 'White trainers', 'Red trainers', 'Yellow slippers', 'Barefoot'],
-      ids: [['boots', '#4c3020'], ['boots', '#242228'], ['shoes', '#b0945c'], ['riding', '#301c10'], ['sandals', '#804c28'], ['sandals', '#e8b030'], ['sneakers', '#c4c8d4'], ['sneakers', '#d04838'], ['babouche', '#e8b030'], ['barefoot', '']] },
-    { key: 'acc', label: 'Accessory', opts: ['None', 'Satchel', 'Backpack', 'Camera', 'Binoculars', 'Canteen', 'Ankh pendant', 'Scarab amulet', 'Eye of Horus', 'Broad collar', 'Neck scarf', 'Gold bracelets'],
-      ids: [null, 'satchel', 'backpack', 'camera', 'binoculars', 'canteen', 'ankh', 'scarab', 'horus', 'collar', 'scarf', 'bracelets'] },
+    { key: 'shoes', label: 'Shoes', opts: ['Brown boots', 'Black boots', 'Desert boots', 'Riding boots', 'Leather sandals', 'Gold sandals', 'White trainers', 'Red trainers', 'Yellow slippers', 'Barefoot', 'Nile trainers', 'Jade slippers', 'Wine boots', 'Ivory boots'],
+      ids: [['boots', '#4c3020'], ['boots', '#242228'], ['shoes', '#b0945c'], ['riding', '#301c10'], ['sandals', '#804c28'], ['sandals', '#e8b030'], ['sneakers', '#c4c8d4'], ['sneakers', '#d04838'], ['babouche', '#e8b030'], ['barefoot', ''], ['sneakers', '#406bbf'], ['babouche', '#1e9569'], ['boots', '#982439'], ['boots', '#ddd5bf']] },
+    { key: 'acc', label: 'Accessory', opts: ['None', 'Satchel', 'Backpack', 'Camera', 'Binoculars', 'Canteen', 'Ankh pendant', 'Scarab amulet', 'Eye of Horus', 'Broad collar', 'Neck scarf', 'Gold bracelets', 'Field radio', 'Compass', 'Desert wrap', 'Field journal'],
+      ids: [null, 'satchel', 'backpack', 'camera', 'binoculars', 'canteen', 'ankh', 'scarab', 'horus', 'collar', 'scarf', 'bracelets', 'radio', 'compass', 'wrap', 'journal'] },
+    { key: 'build', label: 'Build', opts: ['Regular', 'Slim', 'Tall', 'Broad'] },
+    { key: 'headCol', label: 'Hat colour', opts: ['Original', ...CLOTH_LIST.map(c => c[0])] },
+    { key: 'eyeCol', label: 'Eyes', opts: ['Brown', 'Dark brown', 'Hazel', 'Amber', 'Green', 'Emerald', 'Turquoise', 'Sky blue', 'Deep blue', 'Grey', 'Violet', 'Copper'] },
+    { key: 'facialHair', label: 'Facial hair', opts: ['None', 'Moustache', 'Full beard', 'Goatee', 'Stubble', 'Chinstrap', 'Van Dyke'],
+      ids: [null, 'tache', 'beard', 'goatee', 'stubble', 'chinstrap', 'vandyke'] },
+    { key: 'mark', label: 'Detail', opts: ['None', 'Freckles', 'Scar', 'Beauty spot', 'Dimple', 'Face paint'],
+      ids: [null, 'freckles', 'scar', 'mole', 'dimple', 'paint'] },
 ];
 // the choices a new character starts with
-const CHOICES_M = { skin: 4, hair: 0, hairCol: 2, head: 1, face: 7, top: 1, topCol: 0, bot: 1, botCol: 3, shoes: 0, acc: 1 };    // field hat, stubble, khaki safari jacket, olive cargo trousers, satchel
-const CHOICES_F = { skin: 3, hair: 3, hairCol: 5, head: 0, face: 0, top: 0, topCol: 4, bot: 0, botCol: 2, shoes: 2, acc: 10 };   // long auburn hair, no hat, a Nile-blue field shirt, sand trousers, a neck scarf
+const CHOICES_M = { skin: 4, hair: 0, hairCol: 2, head: 1, face: 0, facialHair: 4, eyeCol: 0, build: 0, headCol: 0, mark: 0, top: 1, topCol: 0, bot: 1, botCol: 3, shoes: 0, acc: 1 };    // field hat, stubble, khaki safari jacket, olive cargo trousers, satchel
+const CHOICES_F = { skin: 3, hair: 3, hairCol: 5, head: 0, face: 0, facialHair: 0, eyeCol: 0, build: 1, headCol: 0, mark: 0, top: 0, topCol: 4, bot: 0, botCol: 2, shoes: 2, acc: 10 };   // long auburn hair, no hat, a Nile-blue field shirt, sand trousers, a neck scarf
 
-// the creator's choices (an index per category) → a look
-function lookFromChoices(c, gender) {
-    const opt = (key) => { const cat = CREATOR.find(k => k.key === key); return cat.ids ? cat.ids[c[key] % cat.ids.length] : c[key]; };
-    const topId = opt('top'), topCol = CLOTH[CLOTH_LIST[c.topCol % CLOTH_LIST.length][1]], botCol = CLOTH[CLOTH_LIST[c.botCol % CLOTH_LIST.length][1]], sh = opt('shoes');
-    const L = { skinCol: SKINS[c.skin % SKINS.length], hairStyle: opt('hair'), hairCol: HAIRS[c.hairCol % HAIRS.length], head: opt('head'), face: opt('face'), acc: opt('acc'),
-        top: topCol, legs: botCol, botKind: opt('bot') === 'jeans' ? 'trousers' : opt('bot'), shoeKind: sh[0], shoe: sh[1], slim: gender === 'f' };
-    if (opt('bot') === 'jeans') L.legs = CLOTH.indigo;
+// Old saves used a single face index for three mutually exclusive layers.
+// Normalize a copy so simply loading a save never rewrites it.
+function creatorChoices(saved, gender) {
+    const defaults = gender === 'f' ? CHOICES_F : CHOICES_M;
+    const c = { ...defaults, ...saved };
+    if (saved && saved.facialHair == null && saved.face != null) {
+        const f = saved.face;
+        c.face = f === 10 ? 4 : f <= 3 ? f : 0;
+        c.facialHair = f >= 4 && f <= 7 ? f - 3 : 0;
+        c.mark = f === 8 || f === 9 ? f - 7 : 0;
+        if (saved.bot === 9) c.botCol = 5; // denim used to always be indigo
+    }
+    for (const {key, opts} of CREATOR)
+        if (!Number.isInteger(c[key]) || c[key] < 0 || c[key] >= opts.length) c[key] = defaults[key];
+    return c;
+}
+
+function lookFromChoices(saved, gender) {
+    const c = creatorChoices(saved, gender);
+    const opt = key => CREATOR.find(k => k.key === key).ids[c[key]];
+    const topId = opt('top'), topCol = CLOTH[CLOTH_LIST[c.topCol][1]], botCol = CLOTH[CLOTH_LIST[c.botCol][1]], sh = opt('shoes');
+    const L = {
+        skinCol: SKINS[c.skin], hairStyle: opt('hair'), hairCol: HAIRS[c.hairCol],
+        head: opt('head'), headCol: c.headCol ? CLOTH[CLOTH_LIST[c.headCol-1][1]] : null,
+        face: opt('face'), eyeCol: EYE_COLORS[c.eyeCol], facialHair: opt('facialHair'), mark: opt('mark'),
+        acc: opt('acc'), top: topCol, legs: botCol, botKind: opt('bot'), shoeKind: sh[0], shoe: sh[1],
+        slim: c.build === 1, tall: c.build === 2, wide: c.build === 3,
+    };
     if (topId === 'robe' || topId === 'robeStripe') { L.robe = topCol; if (topId === 'robeStripe') L.stripes = topCol[2]; }
     else L.topKind = topId;
     if (L.head === 'keffiyeh') L.check = CLOTH.red[1];

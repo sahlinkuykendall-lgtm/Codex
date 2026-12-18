@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Act | II |
+| Act | II · story plan |
 | Biome | An oasis basin: a huge salt lake, farmland watered by ancient canals and creaking waterwheels, desert escarpments, a fossil valley |
 | Size | Large |
 | Main / side hours | 2.5 / 4 |
@@ -45,24 +45,47 @@ waterwheels groan. The state depends on `bc1_side`:
      courts and drains others.
    - **The player must:**
      - Map the courts (the phone drawing tool)
-     - Route water to raise floating stone platforms
-     - Read Hieroglyphs-2 plaques naming the old nomes
+     - Route water to raise timber pontoons faced with thin slabs of stone
+     - Read Hieroglyphs-2 plaques naming the old nomes, or fit the matching reliefs on the survey plan. The second route takes an extra sluice cycle.
      - Avoid "the crocodile rooms," where sacred-crocodile mummies stand in the shallows
        (Sobek was the Faiyum's god, which is real)
    - **Enemies by `bc1_side`:** Vasse's squad (stealth), Keeper saboteurs (they flood your
      route), or police.
-   - **An optional wing** with Dr. Rania's trapped student (SQ-05-03).
+   - **An optional wing** with Dr. Rania's trapped student (SQ-05-03). The rescue route stays open from either side of the ledger room below.
 5. **House 3.** In the central court: **110 scrolls** of mathematics and astronomy (the
    narration names lost works, such as Eratosthenes's lost geography). Petamun's second
    letter says the next House *"opens only to the Word of Amun, where the son of Amun was
    named."* That means **Siwa**, where Alexander was named son of Amun.
 6. **Petamun's Coptic notes** (need Coptic 1, or Bishoy by phone at Warm): the Word of Amun
-   is **spoken, not written**. You must *hear* it at the Oracle.
+   is a **spoken key**. They recommend hearing it at Siwa. If neither reading is available, play Miriam's practice recording from the rental car. It ends with her asking where else the seven tones were kept.
 7. **The lake night** (romance-eligible). At Lake Qarun at sunset, if `rel_amira` is
    Bonded: `rom_amira`. Otherwise it's a quiet talk about Miriam with whoever is with you.
 
-**Leaving:** the road southwest to **Ch6 the Western Desert** (Bahariya). It needs a 4×4 or
-a jeep hire, or Youssef refuses to take Nefertiti into the desert (a funny scene).
+## The Second Column · The bread account
+
+At the last sluice before House 3, the player hangs the Tanis tag on a peg to free both hands. Forty rolls, with Mahrous's signature, or seventy with a blank line. The wooden tally beside it lists **110** titles in groups of ten. Its narrow right edge has eleven marks. Try entering eleven in the water gauge. The water rises to a red notch and the overflow knocks a little shutter open.
+
+Two old inventory sheets are laid back to back across the shutter, ink transferring from one onto the other. The advancing damp darkens the lower edge. The phone has time to take a survey image of one side before the shutter closes. Preview both sides, pause the water while reading and choose which gate to lower.
+
+| `ch5_margin` | What the player sees | What changes |
+|---|---|---|
+| `faces` · “I want the titles in order.” | Lower the west gate. The phone joins the rows into a plan of the dry ledges. | Take the upper walk past the crocodile rooms. In Hermopolis, match a word on the optics list against a correction to a medical title. |
+| `backs` · “Turn it over. Somebody's been paid.” | Lower the east gate. The ink on the reverse comes into focus. *Taesis, field hand. Bread for three nights.* Someone has ticked the bread and left the next line open. | Go out through the work passage beside the student's wing. In Hermopolis, the loop on the final letter of *bread* identifies a second hand. |
+
+Set the gauge to **ten** rolls per group. Both routes uncover the setting. After a second miss the gauge itself shows ten little cuts under one long stroke. A wrong turn drains back to the ledge. Save the photograph to the journal. It stays a fragment, even after the gates reset. The next time you return the two sheets have stuck together.
+
+### Two places to eat
+
+Follow the sound of crockery as the gate descends. The counterweight lifts a service hatch on the **dry** side. The other opening disappears below the waterline.
+
+- With **faces**, crawl out above the crocodile rooms into a **daylight workshop**. Set a polished bowl at the right angle and a strip of sunlight grazes a bread mould. Trace the relief of a man's face, the same man at three ages. Take a **raking-light photograph** for Kamal.
+- With **backs**, climb into the **bakers' loft** above the work passage. Feed a loose length of cord through the surviving knot holes of a tally board. A hanging tray comes level. Beneath it, the day's flour allowance goes up on the nights when two children came to help. Take a **knot diagram** for Kamal.
+
+Once you equalize the courts to leave, the counterweight settles and the hatch closes under several feet of silt. On a later dive the crockery can still be seen through the grille. Leave the student's rescue, the gauge and the lake exit accessible from both walks.
+
+At the lake, a companion reads out the eleven marks, slowly. If alone, let the player tap the groups on the phone. The sound continues under the first shots of the road.
+
+**Leaving.** Take a 4×4 or hire a jeep southwest to Bahariya in **Ch6**. Youssef refuses to take Nefertiti onto the sand. Short of money, ride with the supply driver for a turn unloading at Bawiti.
 
 ---
 

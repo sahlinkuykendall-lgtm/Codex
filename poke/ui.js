@@ -45,6 +45,11 @@ const Dlg = {
             if (I.up) { this.csel = (this.csel + n - 1) % n; Sfx.move(); }
             if (I.down) { this.csel = (this.csel + 1) % n; Sfx.move(); }
             if (this.ct < 0.25) return;                         // a moment before it takes an answer, so mashing through text doesn't pick one
+            // Skipping through dialogue must never choose a departure or spend
+            // the last of the player's money. Confirm deliberate Giza decisions.
+            if (I.back && !I.ok && area().giza && n > 1 && /^(?:c1a_(?:headlights|exit_|lena|safiya|tarek|arr1|codex|trenchA_find|call_amira|store_reseal)|survey_)/.test(Story.cur || '')) {
+                Sfx.back(); return;
+            }
             if (I.ok || I.back) {
                 const i = I.ok ? this.csel : n - 1;              // back picks the last answer (the "leave it" one)
                 I.ok ? Sfx.ok() : Sfx.back();
@@ -265,15 +270,21 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.62', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.63', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
 
 // ---- THE PAUSE MENU ----
 const Menu = {
-    open: false, page: 'main', sel: 0, sub: 0, fromTitle: false, saved: 0,
-    MAIN: ['MAP', 'TASKS', 'JOURNAL', 'BAG', 'SETTINGS', 'SAVE', 'TITLE SCREEN', 'CLOSE'],
+    open: false, page: 'main', sel: 0, sub: 0, fromTitle: false, saved: 0, failed: false,
+    leaf: 0, leaves: 1, profile: false, control: 0,
+    get MAIN() {
+        const actions = ['MAP', 'TASKS', 'JOURNAL', 'BAG', 'SETTINGS', 'SAVE', 'TITLE SCREEN'];
+        if (area().giza && typeof GizaSecrets !== 'undefined' && GizaSecrets.hasMap()) actions.splice(4, 0, 'FIELD MAPS');
+        actions.push('CLOSE');
+        return actions;
+    },
     SETTINGS: [
         { key: 'textSpeed', label: 'Text speed', opts: ['Slow', 'Normal', 'Fast', 'Instant'] },
         { key: 'time', label: 'Time of day', opts: ['Dawn', 'Day', 'Dusk', 'Night', 'Moving clock', 'Story clock'] },
@@ -283,134 +294,93 @@ const Menu = {
         { key: 'music', label: 'Music', opts: ['Off', 'Low', 'Normal', 'Loud'] },
         { key: 'names', label: 'Name tags', opts: ['Off', 'When near'] },
         { key: 'notices', label: 'Choice notices', opts: ['Off', 'On'] },
+        { key: 'motion', label: 'Camera motion', opts: ['Normal', 'Reduced'] },
     ],
-    toggle() { this.open = !this.open; this.page = 'main'; this.sel = 0; this.fromTitle = false; Sfx.move(); },
+    toggle() {
+        this.open = !this.open;
+        this.page = 'main'; this.sel = 0; this.profile = false;
+        this.fromTitle = false; this.saved = 0; Sfx.move();
+    },
+    rows() {
+        if (this.page === 'journal') return Game.journal.map(j => [j.label, j.text]);
+        if (this.page === 'bag') return Game.bagList();
+        return Story.s.tasks.map(t => [t.text, t.text, t.id, t.done]);
+    },
     update(dt, I) {
-        const P = this.page;
-        if (P === 'main') {
-            if (I.up) { this.sel = (this.sel + this.MAIN.length - 1) % this.MAIN.length; Sfx.move(); }
-            if (I.down) { this.sel = (this.sel + 1) % this.MAIN.length; Sfx.move(); }
-            if (I.back || I.menu) { this.open = false; Sfx.back(); return; }
-            if (I.ok) {
-                const k = this.MAIN[this.sel]; Sfx.ok();
-                if (k === 'CLOSE') this.open = false;
-                else if (k === 'SAVE') { Game.save(); this.saved = 2.2; Sfx.save(); }
-                else if (k === 'TITLE SCREEN') { this.open = false; Game.fadeTo(() => { Game.state = 'title'; Title.sel = 0; }); }
-                else if (k === 'MAP') { this.open = false; WorldMap.show(0); }
-                else { this.page = k.toLowerCase(); this.sub = 0; }
+        const move = (cur, n) => {
+            if (n && (I.up || I.down)) {
+                Sfx.move(); this.leaf = 0;
+                return (cur + (I.up ? n - 1 : 1)) % n;
             }
-        } else if (P === 'settings') {
-            const S = this.SETTINGS;
-            if (I.up) { this.sub = (this.sub + S.length - 1) % S.length; Sfx.move(); }
-            if (I.down) { this.sub = (this.sub + 1) % S.length; Sfx.move(); }
-            const row = S[this.sub], n = row.opts.length, cur = Game.setIndex(row.key);
-            if (I.left) { Game.setFromIndex(row.key, (cur + n - 1) % n); Sfx.tick(); }
-            if (I.right || I.ok) { Game.setFromIndex(row.key, (cur + 1) % n); Sfx.tick(); }
-            if (I.back || I.menu) { Sfx.back(); Game.saveSettings(); if (this.fromTitle) { this.open = false; this.fromTitle = false; } else this.page = 'main'; }
-        } else {
-            const n = P === 'journal' ? Game.journal.length : P === 'bag' ? Game.bagList().length : P === 'tasks' ? Story.s.tasks.length : 0;
-            if (n) { if (I.up) { this.sub = (this.sub + n - 1) % n; Sfx.move(); } if (I.down) { this.sub = (this.sub + 1) % n; Sfx.move(); } }
-            if (P === 'tasks' && I.ok) { const t = Story.s.tasks[this.sub]; if (t && !t.done) { Tracker.set(t.id); Toast.show('Tracking: ' + t.text.slice(0, 40) + (t.text.length > 40 ? '…' : '')); } }
-            if (P === 'bag' && I.ok) { const it = Game.bagList()[this.sub]; if (it && it[2] && ITEM_USE[it[2]]) { ITEM_USE[it[2]](); Sfx.ok(); this.sub = Math.min(this.sub, Game.bagList().length - 1); } }
-            if (I.back || I.menu) { Sfx.back(); this.page = 'main'; }
-        }
-        this.saved -= dt;
-    },
-    draw(g) {
-        const VW = Game.VW, A = pa(g);
-        let VH = Game.VH;
+            return cur;
+        };
+        const back = I.back || I.menu;
+        this.saved = Math.max(0, this.saved - dt);
         if (this.page === 'main') {
-            g.fillStyle = 'rgba(16,12,28,0.22)'; g.fillRect(0, 0, VW, VH);
-            const w = 142, x = VW - w - 6, y = 6, h = 14 + this.MAIN.length * 16;
-            frame(g, x, y, w, h);
-            this.MAIN.forEach((str, i) => {
-                const on = i === this.sel, yy = y + 8 + i * 16;
-                if (on) A.r(x + 6, yy - 3, w - 12, 15, '#d8ecff');
-                ICONS[str](A, x + 22, yy + 1);
-                Txt.draw(g, str, x + 38, yy, { col: on ? UI.ink : UI.dim });
-                if (on) A.poly([[x + 10, yy + 2], [x + 10, yy + 10], [x + 15, yy + 6]], '#d04838');
-            });
-            // your permit card: who, where, when
-            frame(g, 6, 6, 214, 92, { band: '#e0a030', hi: '#ffe090' });
-            A.r(14, 14, 44, 62, '#38404c'); A.r(16, 16, 40, 58, '#b8d4f0'); A.r(16, 56, 40, 18, '#ecd698');
-            if (Game.player.sheet) g.drawImage(Game.player.sheet.frames[0][[1, 0, 2, 0][(Game.time * 4 | 0) % 4]], 20, 32);
-            Txt.draw(g, bgOf(Game.player.bg).title(Game.player.name || '—'), 66, 14, { col: UI.ink });
-            let where = Game.placeName().replace(/^THE /, ''); while (Txt.width(where) > 138 && where.length > 4) where = where.slice(0, -1);
-            Txt.draw(g, where, 66, 29, { col: UI.dim });
-            Txt.draw(g, Game.clockText() + (sflag('injured') ? '  LIMPING' : ''), 66, 43, { col: sflag('injured') ? '#b03828' : UI.dim });
-            const nd = needs(), mw = Txt.draw(g, money().toLocaleString('en') + ' EGP', 66, 57, { col: '#3a7a30' });
-            Txt.draw(g, 'W' + Math.round(nd.water) + '% F' + Math.round(nd.food) + '%', 66 + mw + 8, 57, { col: nd.water <= 20 || nd.food <= 20 ? '#b03828' : '#3058a0' });
-            Txt.draw(g, 'Finds ' + Game.findCount() + '    Places ' + Object.keys(Game.seen).length + '/' + Game.maps.ch1.places.length, 66, 71, { col: UI.dim });
-            if (this.saved > 0) { frame(g, (VW >> 1) - 60, VH - 40, 120, 24, { band: '#58a848', hi: '#b8f0a0' }); Txt.draw(g, 'Game saved.', VW >> 1, VH - 34, { align: 'center', col: UI.ink }); }
-            return;
-        }
-        g.fillStyle = '#101838'; g.fillRect(0, 0, VW, VH);
-        frame(g, 6, 6, VW - 12, VH - 12);
-        Txt.draw(g, this.page.toUpperCase(), 18, 12, { col: UI.gold });
-        Txt.draw(g, 'ESC: back', VW - 18, 12, { col: UI.dim, align: 'right' });
-        if (this.page === 'bag') {                              // the watch: always there in the bag
-            const tx = VW - 30 - Txt.width('ESC: back'), s = Game.clockText();
-            Txt.draw(g, s, tx, 12, { col: '#3058a0', align: 'right' });
-            drawWatch(g, tx - Txt.width(s) - 10, 18, 6);
-        }
-        frieze(g, 12, 25, VW - 24);
-        // (everything below sits under the frieze)
-        g.save(); g.translate(0, 14); VH -= 14;
-        if (this.page === 'settings') {
-            this.SETTINGS.forEach((row, i) => {
-                const y = 36 + i * 18, on = i === this.sub;
-                if (on) A.r(14, y - 3, VW - 28, 16, '#d8ecff');
-                Txt.draw(g, row.label, 24, y, { col: on ? UI.ink : UI.dim });
-                const v = row.opts[Game.setIndex(row.key)];
-                Txt.draw(g, (on ? '◄ ' : '') + v + (on ? ' ►' : ''), VW - 26, y, { col: on ? '#3058a0' : UI.dim, align: 'right' });
-            });
-            const HELP = { textSpeed: 'How fast the words appear in the text box.', time: 'The light. "Story clock" follows the time of night in the story (the menu shows it). "Moving clock" runs a whole day in twelve minutes. The others hold one time of day.', run: 'Run without holding SHIFT (hold it to walk instead).', zoom: 'How much of the map fits on screen.', volume: 'The blips and chimes.', music: 'The tunes: the camp by night and by day, indoors, down the shaft, and the title.', names: 'The name that floats over what you are facing.', notices: 'A quiet line in the corner when someone will remember what you did. It never says how.' };
-            const hy = 44 + this.SETTINGS.length * 18;
-            A.r(14, hy - 6, VW - 28, 1, '#c8d0d8');
-            Txt.wrap(HELP[this.SETTINGS[this.sub].key], VW - 60).forEach((ln, i) => Txt.draw(g, ln, 24, hy + i * 12, { col: '#3058a0' }));
-            if (VH - hy > 120) {
-                Txt.draw(g, 'CONTROLS', 24, hy + 34, { col: UI.gold });
-                [['WASD / arrows', 'Walk'], ['SHIFT', 'Run'], ['SPACE / ENTER / Z', 'Look, talk, next'], ['M', 'Map (M again: all of Egypt)'], ['Q', 'Metal detector on / off'], ['P', 'Your phone'], ['C', 'Photograph what you face'], ['T', 'Which way to the tracked task'], ['ESC', 'This menu, or back'], ['Walk up to a door', 'Go inside']].forEach(([k2, v2], i) => { Txt.draw(g, k2, 24, hy + 50 + i * 13, { col: UI.ink }); Txt.draw(g, v2, 150, hy + 50 + i * 13, { col: UI.dim }); });
+            if (back) { this.open = false; Sfx.back(); return; }
+            if (GizaMenu.compact() && (I.left || I.right)) {
+                this.profile = !this.profile; Sfx.move(); return;
             }
-            Txt.draw(g, '▲▼ choose   ◄► change', 24, VH - 28, { col: UI.dim });
-        } else if (this.page === 'tasks') {
-            const T = Story.s.tasks;
-            if (!T.length) Txt.draw(g, 'Nothing to do yet. Talk to people.', 24, 40, { col: UI.dim });
-            Txt.draw(g, 'SPACE: track this one (the compass in the corner points the way, T flashes an arrow)', 24, VH - 28, { col: UI.dim });
-            let y = 34;
-            const top = Math.max(0, this.sub - 3);
-            for (let i = top; i < T.length && y < VH - 30; i++) {
-                const t = T[i], on = i === this.sub, lines = Txt.wrap(t.text, VW - 70);
-                if (on) A.r(14, y - 2, VW - 28, lines.length * 12 + 3, '#d8ecff');
-                A.r(22, y + 1, 9, 9, UI.ink); A.r(23, y + 2, 7, 7, t.done ? '#b8f0a0' : '#f8f8f0');
-                if (t.id === Tracker.id) { A.poly([[VW - 30, y + 1], [VW - 24, y + 5], [VW - 30, y + 9]], '#d04838'); Txt.draw(g, 'TRACKING', VW - 34, y, { col: '#d04838', align: 'right' }); }
-                if (t.done) { A.line(24, y + 5, 26, y + 7, '#3a7a30'); A.line(26, y + 7, 29, y + 3, '#3a7a30'); }
-                lines.forEach((ln, j) => Txt.draw(g, ln, 38, y + j * 12, { col: t.done ? '#9aa0a8' : on ? UI.ink : UI.dim }));
-                y += lines.length * 12 + 5;
+            if (this.profile && GizaMenu.compact()) {
+                if (I.up || I.down || I.ok) this.profile = false;
+                return;
             }
-        } else if (this.page === 'journal' || this.page === 'bag') {
-            const list = this.page === 'journal' ? Game.journal.map(j => [j.label, j.text]) : Game.bagList();
-            if (!list.length) Txt.draw(g, this.page === 'journal' ? 'Nothing written yet. Look at things: it all goes in here.' : 'Empty.', 24, 40, { col: UI.dim });
-            else {
-                const rows = Math.floor((VH - 56) / 13), top = Math.max(0, Math.min(this.sub - (rows >> 1), list.length - rows));
-                const lw = Math.min(170, Math.round(VW * 0.36));
-                for (let i = 0; i < rows && top + i < list.length; i++) {
-                    const on = top + i === this.sub, y = 34 + i * 13;
-                    if (on) A.r(14, y - 2, lw, 13, '#d8ecff');
-                    let str = list[top + i][0]; while (Txt.width(str) > lw - 14 && str.length > 4) str = str.slice(0, -2);
-                    Txt.draw(g, str, 20, y, { col: on ? UI.ink : UI.dim });
-                }
-                A.r(lw + 20, 32, 1, VH - 50, '#c8d0d8');
-                const desc = Txt.wrap(list[this.sub][1], VW - lw - 50).slice(0, Math.floor((VH - 56) / 12));
-                desc.forEach((ln, i) => Txt.draw(g, ln, lw + 28, 34 + i * 12, { col: UI.ink }));
-                if (this.page === 'bag' && this.sub === 0) {        // the watch, big
-                    const r = Math.min(34, Math.max(16, (VH - 90 - desc.length * 12) >> 1)), cx = lw + 28 + Math.round((VW - lw - 50) / 2), cy = 44 + desc.length * 12 + r;
-                    if (cy + r < VH - 20) drawWatch(g, cx, cy, r);
-                }
+            const main = this.MAIN;
+            this.sel = move(this.sel, main.length);
+            if (!I.ok) return;
+            const k = main[this.sel];
+            if (k === 'SAVE') {
+                this.failed = Game.save() === false; this.saved = 2.7;
+                if (this.failed) Sfx.back(); else Sfx.save();
+                return;
+            }
+            Sfx.ok();
+            this.saved = 0;
+            if (k === 'CLOSE') this.open = false;
+            else if (k === 'TITLE SCREEN') { this.open = false; Game.fadeTo(() => { Game.state = 'title'; Title.sel = 0; }); }
+            else if (k === 'MAP') { this.open = false; WorldMap.show(0); }
+            else if (k === 'FIELD MAPS') { this.open = false; GizaSecrets.atlas(); }
+            else { this.page = k.toLowerCase(); this.sub = 0; this.leaf = 0; }
+        } else if (this.page === 'settings') {
+            if (back) {
+                Sfx.back(); Game.saveSettings();
+                if (this.fromTitle) { this.open = false; this.fromTitle = false; }
+                else this.page = 'main';
+                return;
+            }
+            this.sub = move(this.sub, this.SETTINGS.length + 1);
+            const row = this.SETTINGS[this.sub];
+            if (!row) {
+                if (I.ok || I.right) { this.page = 'controls'; this.control = 0; Sfx.ok(); }
+            } else if (I.left || I.right || I.ok) {
+                const n = row.opts.length, cur = Game.setIndex(row.key) || 0;
+                Game.setFromIndex(row.key, (cur + (I.left ? n - 1 : 1)) % n);
+                Sfx.tick();
+            }
+        } else if (this.page === 'controls') {
+            if (back || I.ok) { this.page = 'settings'; Sfx.back(); }
+            else this.control = move(this.control, GizaMenu.controls.length);
+        } else {
+            if (back) { Sfx.back(); this.page = 'main'; this.saved = 0; return; }
+            const rows = this.rows();
+            this.sub = move(this.sub, rows.length);
+            if ((I.left || I.right) && this.leaves > 1) {
+                this.leaf = (this.leaf + (I.right ? 1 : this.leaves - 1)) % this.leaves; Sfx.tick();
+            }
+            const item = rows[this.sub];
+            if (!item || !I.ok) return;
+            if (this.page === 'tasks' && !item[3]) {
+                Tracker.set(item[2]); this.saved = 1.8;
+            }
+            if (this.page === 'bag' && item[2] && ITEM_USE[item[2]]) {
+                ITEM_USE[item[2]](); Sfx.ok(); this.leaf = 0;
+                this.itemNote = Toast.text; this.saved = 2.7;
+                Toast.t = Toast.dur + 1;
+                this.sub = Math.max(0, Math.min(this.sub, Game.bagList().length - 1));
             }
         }
-        g.restore();
     },
+    draw(g) { GizaMenu.draw(g, this); },
 };
 
 // ---- A PICTURE, SHOWN BIG (a map on a wall, a photograph, a page) ----

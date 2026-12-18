@@ -22,25 +22,67 @@ fixed.
 | Houses found | `house_1` … `house_7`, `house_6b` | bool | 6b is optional |
 | Big optional finds | `alexander_found`, `cambyses_found` | bool | |
 | Book track | `book_pull` | 0..100 | Only rises after `bc2_book_opened` |
-| Setting | `opt_choice_notices` | bool | Chosen at New Game: shows "*___ will remember that.*" |
+| Setting | `opt_choice_notices` | bool | The Choice notices setting controls optional hints |
 
-**Choice notices.** When `opt_choice_notices` is on, any choice that changes affinity by 10
-or more, changes reputation by 10 or more, or sets a flag marked ★ in this file shows a
-small corner notice, like *"Youssef will remember that."* or *"Something has changed in
-Qurna."* **The notice never says how.** Quiet ending locks (§6) **never** show a notice.
+**Keep the routing private.** Ordinary changes in relationship and reputation carry no generic alert at Giza. The crew’s first wage decision and a witnessed signature during the search can earn a single short notice. In planned chapters give an occasional warning for a public promise. An internal star marks a decision for writers and testers. It never automatically triggers UI. Do not reveal an invitation, absent person, locked meeting or lost information through the map, missing checklist entries or a count of possible outcomes. Describe available choices honestly.
 
 ---
 
 ## 2. CH1 EXIT CHOICE — `c1_exit` (every background)
 
-Every opening ends with the same three-way shape. **It changes your Cairo starting
-situation, never your ending.**
+Three approaches are available to every background. The table gives the baseline when there is no finer-grained record. The Giza variants below take precedence. An opening changes the position in Cairo. It cannot by itself close a campaign ending.
 
 | Option | Archaeologist | Inspector | Fixer | Journalist | Effect in Ch2 |
 |---|---|---|---|---|---|
 | **`quiet`**: slip away | Walk out through the quarry at night with the Codex | Steal it back from Samy's locker and vanish | Refuse the handoff and ghost Bassem | Take the Codex from the container and disappear | Nobody knows you have it. Heat 0. Vasse's watchers only find you at El-Fishawy. There's no early ally. |
 | **`legal`**: go official | Call the Ministry, and Amira meets you | Log it properly and report Samy | Hand it to the coast guard *(Bassem now hunts you, +10 debt pressure)* | Publish a teaser and alert the Ministry | `rel_amira` +15, `rep_ministry` +10. **But** Radwan's office leaks it, so Lena tails you from day one in Cairo |
 | **`deal`**: take the stranger's offer | Lindqvist's "Foundation car" (Vasse) | Samy's contact (Gebali) | Bassem's buyer (Gebali) | Dieter Kern's "interview" (Vasse) | +5,000 EGP and +10 with that faction. You start Ch2 *owing* them a favor, which they collect in Ch2 |
+
+### Giza departure record · P0.63
+
+Read `c1_handoff` once when starting Cairo. It contains the scalar story flags at departure, inventory, skills, relationships, reputation, clock and cash. Continuing to explore changes the live campsite. It does not rewrite that record. An older save with only `c1_exit` maps to the first result on its row. Preserve missing values as unknown. Neither witnesses nor permission can be inferred from an old save.
+
+| `c1_exit` | First `c1_last` | Other `c1_last` |
+|---|---|---|
+| `quiet` | `ghost` gives time alone before the café | `signal` leaves Amira an anonymous warning and a message at the desk |
+| `legal` | `file` gives a case number and an information leak, Ministry +10 | `custody` gives a private receipt and a meeting, Ministry +4. Both calls earn Amira +15 |
+| `deal` | `advance` grants 5,000 EGP and Vasse +10, with a second voucher to investigate | `receipt` keeps the fare slip. No cash. Challenge the false grant |
+| `convoy` | `roster` lets volunteers speak on record. Gamal loses a shift | `blind` numbers the accounts. The driver takes the pressure |
+
+The minibus requires the crew and Hana, or either with independent evidence. Crew help includes settling wages, resolving Mina’s debt, funding supper, restoring water or crediting the photograph with the crew first. Hana can vouch after joining the sherds, tracing the invitation, receiving the notebook photo, keeping the search carbon or investigating the wire. A signed release, copy of the payroll, fresh photographic evidence, gate slip, burned papers, signed log or museum attribution supplies independent corroboration. No amount of money is required for any baseline exit.
+
+| Decision in camp | Record | Consequence during play |
+|---|---|---|
+| Question the request to wash the boots or photograph the pay sheet | `first_word`, `boots_explained`, `roll_photo` | Confront the deputy with evidence and get a countersigned release |
+| Put off wages and reconsider | `payroll`, `pay_late`, `lq_receipt` | Pay later or make Peter pay. Preserve the original key ring |
+| Copy the ledger by name or number | `camp_record` | Personal claims or protected identities. Neither choice implies permission to publish |
+| Compare the invitation with Hana’s records | `desk_photo`, `hana_card` | A second way to identify the right spoil |
+| Carry, share or redact the page | `page_copy` | Faster sorting with Hana or protection during an ambush. Hand sorting always works |
+| Repair the line and allocate the fee | `hamid_fee`, `lena_hamid_cover` | Cash, a debt or supper. Ask for a single diversion during the search |
+| Get somebody to witness the search | `lena_log`, `lena_witnesses`, `farouk_plate` | Signed carbon or plate alongside the overheard order |
+| Decide who gets the first call | `called_amira`, `amira_brief`, `amira_papers` | The Ministry ride remembers what Amira heard and what was promised |
+| Walk the survey | `route_water`, `route_plate`, `route_light`, `route_lamp` | Water, attribution, a free way to enlist Farouk and the fourth map |
+| Choose a witness or repair the seal | `store_witness`, `store_resealed` | A second signature for Amira or a less visible departure |
+
+### Invitations outside the quest list
+
+Younes asks about a forty-first passenger after the player has copied the ledger or spoken with Saber about the papers. The carbon takes priority if both are present. Set `night_invite` once. A radio check ends the inquiry as `closed`. Comparing numbers privately earns `lamp`, comparing signatures earns `freight`. Saber’s private or ledger approach can take the place of the carbon. The unused room and its occupant stay absent from this run. Returning to Younes works until departure. No room is necessary to finish Giza.
+
+| Private scene | Proof carried into Cairo | Opportunity before sitting at El-Fishawy |
+|---|---|---|
+| `salon_visit` | Marwa’s brass key, `seat_copy` records who heard the seat number | Marwa’s back stairs. `ch2_visit = marwa` and `ch2_thread` records the jacket decision |
+| `manifest_visit` | Hotel routing code, `freight_copy` stores the charge or the times | Badr’s linen floor. `ch2_visit = badr` and `ch2_ticket` records the ticket decision |
+| Neither | No assumed visit or reward | `ch2_visit = absent`. The café remains open |
+
+Riham’s switchboard depends separately on `signal` or `custody`. The café seat closes unfinished visits. Keep the outcomes in the street chase and archive meetings. Hassan’s paper boat needs a conversation before wages and a second one after. The private statement of the porter, the boat, Safiya’s trust and the freight amount are additional ways to assemble support for the bus.
+
+### Decisions that travel beyond Cairo
+
+- `ch2_credit` records permission as `byline`, `initials` or `sealed`. Ask again before identifying anyone in a different account.
+- `ch3_manifest` is `carbon` or `radio`. One produces proof for a pension claim and the other changes dive access and who knows the route.
+- `ch5_margin` records `faces` or `backs`. The paths produce different evidence about the fifth fare in Hermopolis.
+- `ch8_reading` records `named` or `trade`. Carry the disputed credit to Philae and let the player correct it.
+- At the end of Chapter 13 freeze `ch13_column_pledges` as distinct groups. **Field** follows Mahrous’s rescue or `ch10_qufti_copy`. **River** follows the Nubian Museum deposit, `ch12_memory` or `ch12_left_in_place`. **Readers** require a willing Trusted Amira or Bishoy. Two groups enable shared custody during Discovery. One field or river pledge can support Burial. Visiting every optional region is unnecessary.
 
 ---
 
@@ -67,67 +109,37 @@ floods). The Lake Manzala half of the region stays open.
 
 ---
 
-## 4. BIG CHOICE 2 — "OPEN THE BOOK?" (Ch9, Luxor, House 5) ★ — THE ONE OBVIOUS LOCK
+## 4. The Book at Luxor
 
-`bc2_book_opened` = `true` | `false`
+`bc2_book_opened` records who broke the seal. A closed Book keeps the thriller grounded. An opened Book makes the voices real and activates the price, the pull, animal speech and echo quests. Fix `claimed` at the moment the player reads, using the Warm minimum in [The Claimed](04_ENDINGS.md#the-claimed). Do not forecast the ending to the player.
 
-**Setup:** in House 5's inner chamber, the cedar box sits on a basalt table. Hieroglyphs
-around it read: *"Who opens this pays the river's price."* Miriam (if present) begs you
-both ways, depending on her state. The Keepers (if present) beg you not to. Vasse's
-people are minutes away.
+If the player stayed with Vasse and his team holds the Book, Vasse orders it sealed for shipping. The River Heist offers a chance to take it back. Later recovery remains possible. Resolve the water gate before deciding on the Library. `ch14_book` is `sealed`, `read`, `return`, `burn` or `taken`. Returning the Book requires `ch10_tomb_known`. Burning it here destroys the Book alone. The personal cost belongs to this scene.
 
-**The screen states plainly:** *"This decision will change what kind of story this is."*
-This is the one ending lock the game shows openly.
+## 5. Four campaign endings
 
-| | **Keep it sealed** | **Open it** |
+Both tracks use the same four values for `bc3_library`. Play one ending and one epilogue. Preserve companion fates, invitations, published names, return journeys, corrections and missing districts as individual changes within that ending.
+
+| Value | Final action | World that follows |
 |---|---|---|
-| Track | Sealed (grounded) | Opened (supernatural) |
-| Endings still possible | Discovery, Sale, Burial | Scribe, Return, Fire (and the Usurper can happen) |
-| Immediate | You carry the sealed box (it's heavy and slows sprinting). `rep_keepers` +10 | The first spell. The world *sounds* different, and the ibises on the hill turn to look at you. `rep_keepers` -30. **`claimed`** is set (highest-affinity eligible ally, `01_CHARACTERS.md`) |
-| Act III changes | Vasse is desperate: more raids, and bribery attempts on your allies | Echo quests appear (the dead in tombs). You understand animals. `book_pull` rises. The Claimed starts to fade (§ `04_ENDINGS.md` §4) |
+| `reveal` | The Discovery | A public collection. Two independent pledges allow `ch14_shared` and community review |
+| `reseal` | The Burial | Local custodians restrict access and the player surrenders the route |
+| `sell` | The Sale | A buyer controls access. Vasse’s takeover forces an unpaid transfer |
+| `burn` | The Fire | The archive is gone. Keep track of which independent copies and witnesses survive |
 
-**If Vasse holds the Book at this moment** (you sided with Vasse and never switched), the
-choice is made **by Vasse's team**: he orders it sealed and shipped. You can steal it back
-in Ch10 (SQ-10-M "The River Heist"). If you don't, `vasse_has_book` = true going into
-Ch13 (an Usurper risk).
+## 6. Quiet restrictions
 
----
+Determine access again after resolving Vasse. Never offer the services of a dead, imprisoned or absent buyer. Never restore a pledge merely to make an ending appear.
 
-## 5. BIG CHOICE 3 — "WHAT HAPPENS TO THE LIBRARY?" (Ch14) ★
+- Discovery is closed only if the Ministry is Hostile, Amira is Cold or worse and Radwan is corrupt together.
+- Burial needs Keepers above Hostile or a local field or river pledge.
+- A voluntary Sale needs a free and willing Vasse or the Gebali above Cold. An unrecovered takeover bypasses the negotiation.
+- Fire remains possible while the player controls the archive. If it would be the sole choice, a duty conservator accepts an emergency deposit for an unsponsored Discovery.
 
-`bc3_library`, set by the track:
-
-| Track | Options | Ending |
-|---|---|---|
-| Sealed | `reveal`: bring the world in (Ministry) | 1. The Discovery |
-| Sealed | `sell`: hand it to Vasse or the Gebali | 2. The Sale |
-| Sealed | `reseal`: give it back to the Keepers | 3. The Burial |
-| Opened | `read`: finish the Book | 4. The Scribe |
-| Opened | `return`: carry the Book to Naneferkaptah's tomb | 5. The Return |
-| Opened | `burn`: burn the Book and the Library | 6. The Fire |
-| Either | Vasse holds the Book and you fail to take it back | 7. The Usurper (not a choice) |
-
-Details, requirements and variations are in `04_ENDINGS.md`.
-
----
-
-## 6. QUIET ENDING LOCKS (mid–late game, no notice ever shown)
-
-| Ending | Quietly locked if… | When it locks |
-|---|---|---|
-| The Discovery | `rep_ministry` ≤ Hostile **and** `rel_amira` ≤ Cold **and** `radwan_path` = corrupt (nobody official will stand with you) | End of Ch13 |
-| The Sale | Vasse is arrested or dead **and** `rep_gebali` ≤ Cold (no buyer) | End of Ch13 |
-| The Burial | `rep_keepers` ≤ Hostile (they won't take it back) | End of Ch13 |
-| The Return | You never learned where Naneferkaptah's tomb is (`ch10_tomb_known` = false). You learn it at Coptos (Ch10, echo quest), or the Inspector knows it from Saqqara (`bg` = inspector gives it automatically after Ch9) | End of Ch12 |
-| The Scribe / The Fire | Never locked (always possible on the opened track) | — |
-
-Because at least one option per track is always open, **the story can never dead-end.**
-
----
+See [the ending scenes](04_ENDINGS.md) for the exact order and the playable actions.
 
 ## 7. KEY SMALL CHOICES BY CHAPTER (the ones that echo)
 
-Format: **choice** → flag → **where it pays off**. ★ = shows a choice notice.
+★ marks a significant branch in this design document.
 
 ### Ch1 (per background, see each opening file)
 - The exit choice above.
@@ -198,7 +210,7 @@ Format: **choice** → flag → **where it pays off**. ★ = shows a choice noti
 |---|---|---|
 | Radwan's decision (automatic from his conscience points) | `radwan_path` ★ | Locks here: two or more points = `honest` |
 | The home base raid (if `corrupt`): where you hide | uses `ch2_wedding`, `ch2_umm_hassan`, Gebali Trusted | No hideout means arrest, then jail (see `06_SYSTEMS.md` §7) |
-| Coptos echo quest (opened track only), or the Qufti family papers | `ch10_tomb_known` | Unlocks *The Return* |
+| Coptos echo quest (opened track only), or the Qufti family papers | `ch10_tomb_known` | Allows the return of the Book at the water gate |
 | If Youssef was arrested and you didn't bail him out | `youssef_state` | `jailed`: he misses Ch14, and his family epilogue is bitter |
 
 ### Ch11 Aswan
@@ -210,7 +222,7 @@ Format: **choice** → flag → **where it pays off**. ★ = shows a choice noti
 ### Ch12 Lake Nasser (missable)
 | Choice | Flag | Pays off |
 |---|---|---|
-| Record Hajja Fatma's memories for the village project | `ch12_memory` | *Return* and *Discovery* epilogues include the drowned village restored in a museum |
+| Record Hajja Fatma's memories for the village project | `ch12_memory` | The village account survives in the museum when its contributors allow sharing |
 | House 6b: raise the scrolls / leave them in place | `house_6b`, `ch12_left_in_place` | Raised: a Library completeness bonus. Left: Nubian Sworn, and Hajja Fatma's blessing (an epilogue line) |
 
 ### Ch13 Sinai (missable, with a fallback)

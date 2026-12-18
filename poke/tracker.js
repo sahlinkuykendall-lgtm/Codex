@@ -8,14 +8,53 @@
 //   { room, id, out }: someone inside a room (`out` is the building outside)
 // ============================================================
 
+function gizaWages() {
+    return sflag('payroll') === 'confront_pending' ? 'c1a_lindqvist' : 'tariq_talk';
+}
+function gizaLockedFind(spot) {
+    if (sflag('gate_open')) return false;
+    const [west, east] = Game.maps.ch1.camp.fences;
+    return spot.x >= west[0]*TILE && spot.x < east[1]*TILE && spot.y < west[2]*TILE;
+}
+function gizaTrenches() {
+    if (!sflag('gate_open')) return gizaWages();
+    // Reading the clipboard before visiting A also reveals the red stake.
+    if (!sflag('trenchA') && Game.map.key !== 'INT_DIGSHED') return 'trench';
+    if (!sflag('trenchB_known')) return { room: 'INT_DIGSHED', id: 'digshed_clip', out: 'fl_digshed' };
+    return sflag('trenchC') ? 'ow_sieve' : 'fl_stake_sam';
+}
+
+// Give the player a patch of sand to sweep. The detector's signal still
+// finds the precise spot, and a completed dig moves the compass along.
+function gizaSweep(relics) {
+    if (!hasItem('Metal detector')) return 'ow_detector';
+    const p = Game.player;
+    let best, distance = Infinity;
+    for (const spot of Detector.spots) {
+        if (sflag('dug_' + spot.id) || (relics && !/^ow_cache1[2-5]$/.test(spot.id))) continue;
+        if (gizaLockedFind(spot)) continue;
+        const d = Math.hypot(spot.x-p.x, spot.y-p.y);
+        if (d < distance) { best = spot; distance = d; }
+    }
+    if (!best) return !sflag('gate_open') ? gizaWages() : null;
+    const center = v => (Math.floor(v/(4*TILE))*4+2)*TILE;
+    return { x: center(best.x), y: center(best.y), sweep: true };
+}
+
 const TASK_TARGETS = {
     // Chapter 1-A, Giza
-    tent: () => 'tent_bldg', payroll: () => 'tariq_talk', wages: () => 'c1a_lindqvist', farouk: () => 'c1a_farouk', mina: () => 'c1a_sayed',
-    trenches: () => sflag('trenchA') ? (sflag('trenchB_known') ? 'fl_stake_sam' : 'fl_digshed') : 'trench',
-    midnight: () => 'tent_bldg', lena: () => 'tent_bldg', storekey: () => 'ow_sieve', seal: () => 'puzzle_glyph', store: () => 'fl_toolshed',
+    tent: () => 'tent_bldg', lindqvist: () => 'c1a_lindqvist', hana: () => 'c1a_hana',
+    payroll: gizaWages, wages: gizaWages, farouk: () => 'c1a_farouk',
+    mina: () => sflag('race') === 'lost' || sflag('darts_won') ? 'tariq_talk' : 'c1a_sayed',
+    trenches: gizaTrenches,
+    midnight: () => sflag('lena_event') ? 'tent_bldg' : { room: 'INT_TENT', id: 'tent_cot', out: 'tent_bldg' },
+    lena: () => 'tent_bldg', storekey: () => sflag('gate_open') ? 'ow_sieve' : gizaWages(),
+    seal: () => sflag('gate_open') ? 'puzzle_glyph' : gizaWages(), store: () => 'fl_toolshed',
     hana_sherds: () => (Game.bag['Painted sherd'] || 0) >= 3 ? 'c1a_hana' : ['ow_sherd'], fossils: () => ['c1p_fossil'],
-    saber: () => sflag('saber') === 'told' ? 'foreman_bldg' : sflag('saber') === 'pour' ? 'ow_tea' : 'c1a_saber',
-    hamid: () => hasItem('Coupling pin') ? 'c1a_hamid' : 'fl_crates', relics: () => 'ow_wreck', photo: () => 'tariq_talk', bosta: () => 'camp_dog', detector: () => 'ow_detector',
+    saber: () => sflag('saber') === 'told' ? { room: 'INT_FOREMAN', id: 'for_sams_notes', out: 'foreman_bldg' }
+        : sflag('saber') === 'pour' ? 'ow_tea' : 'c1a_saber',
+    hamid: () => hasItem('Coupling pin') ? 'c1a_hamid' : 'fl_crates', photo: () => 'tariq_talk', bosta: () => 'camp_dog',
+    detector: () => gizaSweep(false), relics: () => gizaSweep(true),
     // Chapter 1-B, Saqqara
     c1b_tea: () => 'c1b_umsabry', c1b_accountant: () => 'c1b_umsabry', c1b_fathi: () => ({ room: 'INT_INSPECTORATE', id: 'c1b_fathi', out: 'c1b_office' }), c1b_round: () => 'c1b_serapeum',
 };
@@ -33,11 +72,13 @@ const Tracker = {
             spec = spec.out;
         }
         if (!m.outdoor) return { x: m.exit.x + m.exit.w / 2, y: m.exit.y + 20, exit: true };      // indoors: the way out first
+        if (spec.sweep) return spec;
         const list = Array.isArray(spec) ? spec : [spec], p = Game.player;
         let best = null, bd = 1e9;
         for (const e of m.ents) {
             if (!e.id || e.gone) continue;
             if (!list.some(k => e.id === k || (Array.isArray(spec) && e.id.startsWith(k)))) continue;
+            if (id === 'hana_sherds' && gizaLockedFind(e)) continue;
             const q = pos(e), dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; best = q; }
         }
         return best;

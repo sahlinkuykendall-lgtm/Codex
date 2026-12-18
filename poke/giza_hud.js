@@ -71,10 +71,10 @@ const GizaHud = (() => {
         const x = Game.VW - 29, y = Game.VH - 30, p = Game.player;
         const dx = t && t.x - p.x, dy = t && t.y - p.y;
         const a = Math.atan2(dx, -dy), d = Math.hypot(dx, dy);
-        const near = t && !t.exit && d < 1.5 * TILE;
+        const near = t && !t.exit && d < (t.sweep ? 3 : 1.5) * TILE;
         if (t) {
             const head = ['N','NE','E','SE','S','SW','W','NW'][Math.round(4 * a / Math.PI + 8) % 8];
-            const label = t.exit ? 'Door' : near ? 'Here' : head + '  ' + Math.round(d / TILE) + ' m';
+            const label = t.exit ? 'Door' : near ? (t.sweep ? (Detector.on ? 'Sweep' : 'Q  Sweep') : 'Here') : head + '  ' + Math.round(d / TILE) + ' m';
             const len = Txt.width(label);
             plate(A, x - 30 - len, y - 8, len + 21, 18);
             Txt.draw(g, label, x - 24 - len, y - 5, {col: near ? turquoise : ivory});
@@ -147,73 +147,228 @@ const GizaHud = (() => {
         A.poly([[pin - 4,y + 17], [pin + 4,y + 17], [pin,y + 21]], gold);
     }
 
+    // Line readings are attached to scenes, not page numbers. Text wraps
+    // differently at each zoom and for longer player names.
+    const readings = {
+        c1a_arr_late: 'angry', c1a_arr_wages: 'tense', c1a_woke: 'tense',
+        c1a_hana_key: 'warm', c1a_hana_done: 'warm', c1a_hana_amulet: 'surprised',
+        c1a_mina: 'sad', c1a_mina_thanks: 'warm', c1a_rais_photo: 'sad',
+        c1a_pay_paid: 'warm', c1a_pay_delay: 'sad', c1a_pay: 'tense',
+        c1a_lq_mother: 'surprised', c1a_lq_paid: 'tense', c1a_lq_wages: 'tense',
+        c1a_lq_wages2: 'tense', c1a_lq_key: 'tense', c1a_lq_confront: 'tense',
+        c1a_saber: 'warm', c1a_saber_know: 'warm', c1a_saber_told: 'tense',
+        c1a_hamid: 'angry', c1a_hamid_tool: 'surprised', c1a_hamid_fixed: 'warm',
+        c1a_farouk_tea: 'warm', c1a_farouk_car: 'tense', c1a_rais_miriam: 'sad',
+        c1a_lena_confront: 'tense', c1a_lena_book: 'tense', c1a_watcher_talk: 'tense',
+        c1a_call_amira: 'surprised', c1a_call_amira2: 'tense', c1a_exit_legal: 'tense'
+    };
+    function reading(line, reply) {
+        if (/get out of my camp|pay the men with it|where did the money|stop touching/i.test(line)) return 'angry';
+        if (/welcome|ahlan|kindly|thank you|goodnight|smiles?|grins?|sit, ya|help you|masa' el-kheir/i.test(line)) return 'warm';
+        if (/scared|police|stranger|torch|listen to me|four days|car on the east|before anybody|wages|disappeared|warn|trouble|broke in/i.test(line)) return 'tense';
+        if (/did not leave|went missing|boots by|not sleep|sorry|last week|died/i.test(line)) return 'sad';
+        if (/where did you|what makes you|stares?|surprise|!/i.test(line)) return 'surprised';
+        return (!reply && readings[Story.cur]) || 'neutral';
+    }
+
+    // Keep the typewriter's original count. Rejoining a line adds a space
+    // that was never included in Dlg.len(), so map that space back to its
+    // source boundary instead of changing the dialogue engine's timing.
+    function readingAt(layout) {
+        let n = Math.floor(Dlg.shown);
+        for (const end of layout.breaks) if (n >= end) n++;
+        const text = layout.text.slice(0, n);
+        const speaking = layout.unquoted || ((layout.earlier + (text.match(/"/g) || []).length) & 1);
+        return { n, talking: !!speaking && n < layout.text.length && !/[.,!:?…]$/.test(text), mood: reading(text, false) };
+    }
+    // Sizes for the lower speaker card and the raised response panel. The
+    // camera reads the same layout, leaving the cast visible beside replies.
+    const size = 80, card = size + 8, margin = 6;
+    let current;
+    function layout() {
+        const W = Game.VW, H = Game.VH, page = Dlg.pages[Dlg.page];
+        if (current && current.page === page && current.W === W && current.H === H) return current;
+        // A few scripted paragraphs switch voices inside one scene.
+        const playerLine = Story.cur === 'c1a_watcher_talk' && /^"(Routine, at |Who in Cairo)/.test(page[0]);
+        const raisLine = Story.cur === 'c1a_lq_paid' && /^The Rais hands/.test(page[0]);
+        const speaker = playerLine ? '__player__' : raisLine ? 'Rais Abdallah' : Dlg.speaker;
+        const portrait = speaker && W >= 284 && typeof GizaPortraits !== 'undefined' && GizaPortraits.has(speaker);
+        const w = W - margin*2, text = page.join(' ');
+        const lines = Txt.wrap(text, w - (portrait ? card + 23 : 26));
+        const breaks = [];
+        for (let i = 1, offset = 0; i < page.length; i++) {
+            offset += page[i-1].length;
+            breaks.push(offset++);
+        }
+        const earlier = Dlg.pages.slice(0, Dlg.page).join(' ').split('"').length - 1;
+        const unquoted = !Dlg.pages.some(part => part.some(s => s.includes('"')));
+        const h = portrait ? Math.max(card, 28 + lines.length*12) : 18 + Math.max(Dlg.LINES, lines.length)*13;
+        const y = H - h - margin, top = !portrait && speaker ? y - 14 : y;
+        const out = current = {W,H,w,h,y,top,page,text,lines,breaks,earlier,unquoted,portrait,speaker};
+        if (!Dlg.choices || Dlg.page < Dlg.pages.length-1) return out;
+        const bottom = top - 5, room = bottom - 6;
+        const player = portrait && Dlg.choices.length > 1 && room >= card;
+        const space = W - 2*margin - (player ? card : 0);
+        const maxW = Math.min(space-27, Math.round(W * (player ? .41 : .6)));
+        const rows = Dlg.choices.map(s => Txt.wrap(s, maxW));
+        const widths = rows.map(row => Math.max(...row.map(s => Txt.width(s))));
+        const name = PC.name, labelW = Txt.width(name) + 34;
+        const width = Math.min(space, Math.max(...widths.map(w => w+27), player ? Math.max(136,labelW) : 60));
+        const x = W - margin - width - (player ? card : 0);
+        const head = player ? 22 : 5, heights = rows.map(r => 12*r.length+(room < 100 ? 4 : 5));
+        out.choice = {rows, heights, width, x, player, bottom, room, head, name};
+        return out;
+    }
+    function focalPoint() {
+        const {top,W,choice} = layout();
+        if (Dlg.choosing() && choice) {
+            return [Math.round(choice.x*.51), Math.round(top*.5)];
+        }
+        return [Math.round(W*.48), Math.round(top*.5)];
+    }
+
+    // Framed miniature, under a turquoise arch with inlaid gold stars.
+    // The warm counter-light and crossed ridges repeat the arrival skyline.
+    const backdrops = [];
+    function backdrop(player) {
+        const i = player ? 1 : 0;
+        if (backdrops[i]) return backdrops[i];
+        const [canvas,g] = mk(size,size), A = pa(g);
+        const a = player ? '#223661' : '#10435c', b = player ? '#c77963' : '#27a09d';
+        A.r(0,0,size,size,ink);
+        for (let y=0; y<size; y++) A.hl(0,y,size,mix(a,b,Math.min(1,y/60)));
+        for (let j=0; j<38; j++) A.px(Math.floor(hash2(j,47)*size),Math.floor(hash2(j,81)*44),j%4 ? '#b9d7d1' : ivory);
+        A.ell(40,43,35,35,player?'#c07860':'#268484').ell(40,43,34,34,player?'#a45650':'#217679');
+        A.ell(40,43,32,32,player?'#ef9962':'#d49c4b').ell(40,43,31,31,player?'#dd7555':'#c88948');
+        for (let j=0; j<13; j++) {
+            const x = Math.round(40+37*Math.cos(j*Math.PI/12)), y = Math.round(43-37*Math.sin(j*Math.PI/12));
+            A.px(x,y,gold);
+        }
+        for (const [x,y,w] of [[3,33,9],[0,37,17],[64,42,15],[68,46,12]]) A.hl(x,y,w,player?'#feb479':'#81ddd0');
+        A.poly([[0,69],[0,55],[12,47],[20,59],[50,68],[65,55],[80,49],[80,79],[0,79]],'#204464');
+        A.poly([[0,79],[0,60],[12,63],[30,74],[66,66],[80,59],[80,80]],'#132742');
+        for (const x of [7,72]) {
+            diamond(A,x,17,gold); A.px(x,17,ivory);
+            A.px(x,13,gold).px(x,21,gold);
+        }
+        return backdrops[i] = canvas;
+    }
+    function portrait(g, A, x, y, speaker, talking, mood, player) {
+        g.drawImage(backdrop(player), x, y);
+        GizaPortraits.draw(g, x, y, size, speaker, talking, mood, Game.time, player);
+        A.hl(x-1,y-1,82,brass).hl(x-1,y+80,82,brass);
+        for (const u of [x-1,x+80]) A.vl(u,y,80,brass);
+        // Square corner inlays on the four corners of each miniature.
+        for (const [u,s] of [[x,1],[x+79,-1]]) for (const [v,k] of [[y,1],[y+79,-1]]) {
+            A.line(u+s*6,v-k,u-s,v+k*6,ink).line(u+s*5,v-k,u-s,v+k*5,gold);
+            for(let i=0;i<5;i++) A.line(u-s,v+i*k,u+(3-i)*s,v+i*k,ink);
+            A.px(u+s,v+k,turquoise);
+        }
+    }
+
+    function heading(g,A,x,y,w,name,player,position) {
+        const color = player ? turquoise : gold;
+        GLYPHS[player ? 0 : 7](A,x+8,y+6,color);
+        Txt.draw(g,name,x+21,y+5,{col:ivory});
+        let end=x+w-9;
+        if (!player && Dlg.pages.length > 1 && Dlg.pages.length*8 < w - Txt.width(name) - 46) {
+            for (let i=Dlg.pages.length-1;i>=0;i--,end-=8) {
+                if (i===Dlg.page) diamond(A,end,y+11,color);
+                else A.r(end-1,y+10,3,3,i<Dlg.page?brass:'#526578');
+            }
+        }
+        const start=x+Txt.width(name)+29;
+        if (position && end-start > Txt.width(position)) {
+            Txt.draw(g,position,end,y+5,{align:'right',col:turquoise});
+            end -= Txt.width(position)+7;
+        }
+        if (end-start > 9) {
+            A.hl(start,y+11,end-start-3,'#496174').hl(start,y+11,4,brass);
+            A.px(end-4,y+10,brass).px(end-4,y+12,brass);
+        }
+    }
     function dialogue(g, A) {
-        const x = 6, w = Game.VW - 2*x, h = 18 + Dlg.LINES * 13, y = Game.VH - h - 6;
+        const box = layout(), {w,h,y,speaker,top} = box, x=margin;
+        const name = speaker === '__player__' ? PC.name : speaker;
+        const read = readingAt(box), textX = x+(box.portrait ? card+9 : 13);
+        const body = box.portrait ? y+22 : y+1;
+        const left = box.portrait ? x+card : x+1, right = x+w-1;
         plate(A, x, y, w, h, ink, ink);
-        plate(A, x+1, y+1, w-2, h-2, gold, '#f8eccd');
-        A.hl(x+4, y+3, w-8, '#fffadb').hl(x+4, y+h-3, w-8, '#dfbf8a');
-        for (const at of [x+6, x+w-7]) {
-            A.vl(at, y+11, h-22, '#dfb974');
-            for (const row of [y+7, y+h-8]) diamond(A, at, row, '#bb854b');
+        if (box.portrait) {
+            plate(A,x+1,y+1,w-2,h-2,gold,ink);
+            portrait(g,A,x+4,y+4,speaker,read.talking,read.mood,false);
+            heading(g,A,left,y,right-left,name,false);
+        } else if (speaker) {
+            plate(A, x+7, y-14, Txt.width(name)+29, 18, gold, ink);
+            GLYPHS[7](A,x+14,y-10,turquoise);
+            Txt.draw(g,name,x+25,y-11,{col:ivory});
         }
-        let nameW = 0;
-        if (Dlg.speaker) {
-            nameW = Txt.width(Dlg.speaker) + 29;
-            plate(A, x+7, y-14, nameW, 18, gold, ink);
-            GLYPHS[7](A, x+14, y-10, turquoise);
-            Txt.draw(g, Dlg.speaker, x+25, y-11, {col: ivory});
+        const height = y+h-1-body;
+        plate(A,left,body,right-left,height,gold,'#f8eccd');
+        A.hl(left+3,body+2,right-left-6,'#fffadb').hl(left+3,y+h-3,right-left-6,'#dfbf8a');
+        if (!box.portrait) for (const at of [left+5,right-6]) {
+            A.vl(at,body+10,height-20,'#dfb974');
+            for (const row of [body+6,y+h-8]) diamond(A,at,row,'#bb854b');
         }
-        let left = Math.floor(Dlg.shown);
-        Dlg.pages[Dlg.page].forEach((line, i) => {
-            Txt.draw(g, line.slice(0, Math.max(0, left)), x+13, y+7+i*13, {col: ink});
-            left -= line.length;
-        });
-        messageBottom = y - (nameW ? 18 : 4);
-        if (Dlg.choosing()) choices(g, A, y, nameW);
+        let n = read.n;
+        const dy = box.portrait ? 12 : 13;
+        const first = body + (box.portrait ? Math.min(9,Math.floor((height-box.lines.length*dy)/2)-1) : 6);
+        for (const [i,line] of box.lines.entries()) {
+            Txt.draw(g,line.slice(0,Math.max(0,n)),textX,first+i*dy,{col:ink});
+            n -= line.length + 1;
+        }
+        messageBottom = top-4;
+        if (Dlg.choosing()) choices(g,A,box.choice);
         else if (Dlg.shown >= Dlg.len()) {
-            const mx = x+w-18, my = y+h-9 + Math.round(Math.sin(Dlg.t * 6));
+            const mx = x+w-12, my = y+h-9 + Math.round(Math.sin(Dlg.t * 6));
             A.poly([[mx-4,my],[mx+5,my],[mx,my+5]], '#12696a');
         }
     }
-    // Reserve space above the speech box, scroll long lists around the selected row.
-    function choices(g, A, boxY, nameW) {
-        const maxW = Math.max(50, Math.min(Game.VW-44, Math.max(220, Math.round(Game.VW * .66))));
-        const rows = Dlg.choices.map(s => Txt.wrap(s, maxW));
-        const w = Math.max(...rows.flat().map(s => Txt.width(s))) + 30, x = Game.VW - w - 6;
-        const bottom = boxY - (nameW && x < nameW+17 ? 18 : 4);
-        const heights = rows.map(r => 12*r.length + 5);
-        let first = 0, last = rows.length-1, h = 9 + heights.reduce((a,b) => a+b, 0);
-        while (h > bottom-4 && last > first) {
-            if (last - Dlg.csel > Dlg.csel - first) h -= heights[last--];
-            else h -= heights[first++];
+    // Long response lists scroll around the current choice. The selected
+    // answer drives the player's expression without changing the selection.
+    function choices(g,A,c) {
+        const {rows,heights,x,width,player,bottom,room,head,name} = c;
+        const focus = Dlg.csel;
+        let first=0, last=rows.length-1, needed=head+5+heights.reduce((a,b)=>a+b,0);
+        while (needed>room && last>first) {
+            if (last-focus>focus-first) needed-=heights[last--];
+            else needed-=heights[first++];
         }
-        const y = bottom - h;
-        messageBottom = y - 4;
-        plate(A, x, y, w, h, gold, ink);
-        let yy = y + 7;
-        for (let i = first; i <= last; i++) {
-            const selected = Dlg.csel === i;
+        const height=Math.max(player ? card : 0,needed), y=bottom-height;
+        messageBottom=y-4;
+        const edge = player ? turquoise : gold;
+        plate(A,x,y,width+(player?card:0),height,ink,ink);
+        plate(A,x+1,y+1,width+(player?card:0)-2,height-2,edge,ink);
+        if (player) {
+            portrait(g,A,x+width+4,y+4+((height-card)>>1),'__player__',false,reading(Dlg.choices[focus],true),true);
+            const position = first || last < rows.length-1 ? (focus+1)+'/'+rows.length : '';
+            heading(g,A,x,y,width,name,true,position);
+        }
+        let yy = y+head+2+Math.floor((height-needed)/2);
+        for (let i=first;i<=last;i++) {
+            const selected = i===focus;
             if (selected) {
-                A.r(x+4, yy-2, w-8, heights[i]-1, '#28575f');
-                A.poly([[x+8,yy+1],[x+14,yy+6],[x+8,yy+11]], gold);
+                A.r(x+5,yy-2,width-9,heights[i]-1,'#205660');
+                A.vl(x+4,yy-2,heights[i]-1,edge).px(x+5,yy-2,edge);
+                A.poly([[x+9,yy+1],[x+15,yy+6],[x+9,yy+11]], gold);
             }
-            rows[i].forEach((s, j) => Txt.draw(g, s, x+19, yy+j*12, {col: selected ? '#fff6d7' : '#c7dbdd'}));
+            rows[i].forEach((s,j)=>Txt.draw(g,s,x+19,yy+j*12,{col:selected?'#fff8d9':'#c7dbdd'}));
             yy += heights[i];
         }
-        if (first) A.poly([[x+w-12,y+5],[x+w-6,y+5],[x+w-9,y+2]], gold);
-        if (last < rows.length-1) A.poly([[x+w-12,bottom-6],[x+w-6,bottom-6],[x+w-9,bottom-3]], gold);
+        if (first) A.poly([[x+width-13,y+6],[x+width-6,y+6],[x+width-10,y+3]], gold);
+        if (last<rows.length-1) A.poly([[x+width-13,bottom-6],[x+width-6,bottom-6],[x+width-10,bottom-3]], gold);
     }
 
     function draw(g) {
         const A = pa(g);
         messageBottom = Game.VH - 56;
         // Keep the moon in the opening panorama visible even at high zoom.
-        if (Game.arrivalRais && Game.map.outdoor && Dlg.active)
+        if (Game.arrivalRais && Game.map.outdoor && Dlg.active && !Dlg.choosing())
             place(g, A, Game.VW - Txt.width(area().name) - 49, 7, area().name);
         else {
             const y = Search.on() ? 33 : 7;
             if (!Dlg.active) vitals(g, A, 7, y);
-            if (Banner.text && Banner.t < 3.4) {
+            if (Banner.text && Banner.t < 3.4 && (!Dlg.active || !Dlg.choosing())) {
                 const t = Math.max(0, Math.min(Banner.t / .3, (3.4 - Banner.t) / .4, 1));
                 const w = Txt.width(Banner.text) + 42;
                 place(g, A, 7 - Math.round((1-t)**2 * (w+9)), y + (Dlg.active ? 0 : 29), Banner.text);
@@ -252,5 +407,5 @@ const GizaHud = (() => {
         if (toast && message(Toast.text, turquoise)) Toast.t += dt;
         Notice.lines = Notice.lines.filter(l => !message(l.text, gold) || (l.t += dt) < 9);
     }
-    return {draw, tag, notices};
+    return {draw, tag, notices, focalPoint};
 })();
