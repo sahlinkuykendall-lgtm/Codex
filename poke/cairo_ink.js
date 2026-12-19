@@ -131,7 +131,7 @@ const CairoInk=(()=>{
         c.say('Youssef',o.id===o.start?tip[o.id]:'“Didn’t you have someone waiting outside '+p.name+'?”',[
             ['Show me   /   '+p.name,()=>{
                 c.pin=p.id;c.streetPin=p.id;c.taxiPin=null;
-                c.col=c.districts.indexOf(c.dist(p.district));c.sel=c.places.indexOf(p)%4;
+                c.local=false;c.col=c.districts.indexOf(c.dist(p.district));c.sel=c.places.indexOf(p)%4;
                 c.f.street_ride=(c.f.street_ride||0)+1;
                 back();
             }],['Choose my own stop.',back]

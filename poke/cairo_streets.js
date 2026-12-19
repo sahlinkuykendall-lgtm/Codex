@@ -424,6 +424,11 @@ const CairoStreets = (() => {
                 for(const side of [-1,1]) glow(g,p.x+71*side,p.y-40,42,1,'#a05e2a');
             }
         }
+        for(const p of CairoLocal.all){
+            if(!visible(p.x,p.y))continue;
+            glow(g,p.x+13,p.y-25,18,1,'#388574');
+            glow(g,p.x+13,p.y-25,6,1,'#92fbd4');
+        }
         CairoTraffic.each(Cairo.current,cx,cy,(x,y,k,dir,v,q,opacity)=>{
             g.globalAlpha=.84*night*opacity;
             if(v){

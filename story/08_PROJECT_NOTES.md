@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-18 for P0.85.
+sections at the end of every step. Branch edition updated 2026-12-18 for P0.86.
 
 ---
 
@@ -97,6 +97,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_continuity.js     # 14 departures × 3 readers × 3 credits to the Delta ticket
+node tools/poke_checks/poke_cairo_local.js    # 48 addresses, 24 stories, 59 outcomes, pins and saves
 node tools/poke_checks/poke_navigation.js     # saved quest line settings, maps and pins
 node tools/poke_checks/poke_alex.js           # nine accounts, travel, rescue, dive, saves and return
 node tools/poke_checks/poke_cairo_life.js      # movement, surveillance, clock and street scenes
@@ -270,6 +272,9 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.85.** Keep navigation free of visible quest lines by default, including on older saves. Use the shared `Game.showQuestLines()` for street trails and `Game.showQuestLines(true)` for map overlays. Keep direction and travel estimates independent of this display preference. The retired `streetGuide` setting has no effect. A taxi itinerary only appears while choosing a ride.
 
+- **P0.86 · 2026-12-18.** `CairoLocal.all` adds 48 existing ground floors to the 32 landmarks. Keep landmark indexes stable. Look up either type with `c.place(id)`. Both map and taxi use `CairoLocal.selected`. The local addresses depend on the order of `CairoAtlas.blocks` and `CairoBlocks.objects`. Rerun the city walk and taxi tests if either changes. Storefront art is in `cairo_storefront.js`. The room and conversation files are split into west and east. Each of the 24 pairs stores its decision in `local_<first shop>` and its result in `local_<first shop>_done`. Use `c.localNote` for a lead and `c.note` with the same title for the result. The casebook can pin a lead in either direction. The dialogue, water and displays are optional. A revisit cannot change the departure record. The Journalist's character selection now marks the Port Said preview.
+- The continuity test starts from prepared states at the three playable departure cards. It moves the player near doors and activity targets and uses the chapter controllers. Each of the 14 departure records reaches all nine reader and credit combinations through Alexandria and back. The test samples other choices, including all appointment orders across the suite. It does not cover every possible combination of side quests.
+
 ## 6. What's next
 
-Read `story/regions/ch04_delta.md` before building Tanis and Lake Manzala. Use the frozen Alexandria `handoff` once, keeping its `flags`, `bag`, `clock`, `money` and nested `chapter2` record (including `chapter1`). Keep carbon versus radio, both relief scenes, the case where the shift was missed, Hoda’s report, Sabri’s leak, Lena’s rescue and the photographic copy distinct. The disk gives a destination in Alexandria. Align it against the actual sky at Tanis. Do not award a pledge until the Delta decision or settle one of the four archive outcomes before Chapter 14. The Journalist still needs the continuation at the shipping agent.
+Keep the Journalist preview label until Port Said has a tested connection to Cairo. Extend the 126 journeys when the next chapter is ready. Read `story/regions/ch04_delta.md` before building Tanis and Lake Manzala. Use the frozen Alexandria `handoff` once, keeping its `flags`, `bag`, `clock`, `money` and nested `chapter2` record (including `chapter1`). Keep carbon versus radio, both relief scenes, the case where the shift was missed, Hoda’s report, Sabri’s leak, Lena’s rescue and the photographic copy distinct. The disk gives a destination in Alexandria. Align it against the actual sky at Tanis. Do not award a pledge until the Delta decision or settle one of the four archive outcomes before Chapter 14. The Journalist still needs the continuation at the shipping agent.

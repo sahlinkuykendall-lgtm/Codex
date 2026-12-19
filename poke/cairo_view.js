@@ -102,7 +102,10 @@ const CairoView=(()=>{
         const w=Game.VW,h=Game.VH,tx=w>=480?(w-480)>>1:-clamp(round(c.x)-floor(w/2),0,480-w),
             ty=h>=300?(h-300)>>1:-clamp(round(c.y)-floor(h/2)-12,0,300-h),a=pa(g);
         a.r(0,0,w,h,ink);
-        g.save();g.translate(tx,ty);CairoRooms.draw(g,c.room,c.t,hour);
+        g.save();g.translate(tx,ty);
+        const local=CairoLocal.byId.get(c.room);
+        if(local)CairoLocal.drawRoom(g,local,c.t,hour);
+        else CairoRooms.draw(g,c.room,c.t,hour);
         const dinner=c.room==='cafe'&&c.time>=2520&&['cafe','chase'].includes(c.f.stage);
         if(c.room==='roof'){
             a.ell(385,161,12,4,'#814537').ell(385,159,11,3,'#f7c475').ell(381,157,6,2,'#ffe09c');
@@ -120,7 +123,7 @@ const CairoView=(()=>{
         if(c.y<147)person();
         if(!c.dialog){
             icon(a,240,99,c.goal().id===c.room?gold:mint,c.t);
-            if(c.room==='roof')icon(a,388,144,ivory,c.t);
+            if(local||c.room==='roof')icon(a,388,144,ivory,c.t);
             if(!c.visited[c.room+'#'])icon(a,92,144,ivory,c.t);
             a.poly([[234,267],[246,267],[240,273]],gold);
         }
@@ -143,6 +146,7 @@ const CairoView=(()=>{
             CairoRoute.trail(g,c,cx,cy);
             CairoWatch.layers(g,c,cx,cy,layers,actor,cast);
         }
+        CairoLocal.layers(g,c,cx,cy,hour,layers,car,target);
         for(const p of c.places){
             const x=p.x-cx,y=p.y-cy;
             if(x< -138||x>w+138||y< -36||y>h+223)continue;
@@ -222,7 +226,7 @@ const CairoView=(()=>{
         const h=c.old,q=c.goal();
         return [{title:q.title,body:q.text+'\n\n'+c.dist(c.place(q.id).district).name+'   /   '+c.place(q.id).name},
             ...CairoCorners.pages(c),{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
-            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Hold V to move quietly. Press E at a door, person or glint. M opens the map. Press Enter to pin a place. The arrow shows the next turn. Press T to return to your main lead.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile. If someone follows you, put a corner between you or slip into a taxi.'}];
+            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Hold V to move quietly. Press E at a door, person or glint. M opens the map. Q switches between landmarks and local places. Look for mint lanterns on shop doors. Press Enter to pin a place. The arrow shows the next turn. Press T to return to your main lead.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile. If someone follows you, put a corner between you or slip into a taxi.'}];
     }
     function overlays(g,c){
         const w=Game.VW,h=Game.VH,a=pa(g),bw=min(470,w-12),bh=min(326,h-10),x=(w-bw)>>1,y=(h-bh)>>1;

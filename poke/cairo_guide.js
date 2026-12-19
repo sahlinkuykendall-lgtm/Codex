@@ -122,7 +122,7 @@ const CairoGuide=(()=>{
             if(overlap)a.vl(x,y-7,8,gold);
             marker(a,'taxi',x,overlap?min(y,v(here.y))-10:y);
         }
-        for(const p of c.places){
+        for(const p of c.local?CairoLocal.all:c.places){
             const x=u(p.x),y=v(p.y);
             marker(a,ids.includes(p.id)?'story':c.visited[p.id]?'visited':'place',x,y,w<410);
             if(CairoCorners.visible(c,p.id))marker(a,'chat',x+(x+18<w?13:-13),y);
@@ -136,19 +136,20 @@ const CairoGuide=(()=>{
     }
     function draw(g,c){
         const a=pa(g),W=Game.VW,H=Game.VH,taxi=c.show==='taxi',compact=W<418||H<260;
-        const p=c.places[c.col*4+c.sel],where=c.room?c.place(c.room):c;
+        const p=CairoLocal.selected(c),where=c.room?c.place(c.room):c;
         const here=c.room?{x:where.x,y:where.y+36}:where;
         const goal=c.goal(),ids=c.f.stage==='done'?[]:goal.options||[goal.id];
         const route=plan(c,here,p,taxi);
+        const rows=c.local?3:2;
         const w=min(878,W-(compact?12:24),floor(H*1.84)),x=(W-w)>>1;
         const top=compact?20:28,tail=compact?18:24,caption=compact?15:19,rh=compact?18:min(32,floor(H*.08));
-        const h=max(48,min(round(w*.352),H-top-tail-caption*2-rh*2-(compact?21:27)));
-        const free=H-h-top-tail-caption*2-rh*2-5;
+        const h=max(48,min(round(w*.352),H-top-tail-caption*2-rh*rows-(compact?21:27)));
+        const free=H-h-top-tail-caption*2-rh*rows-5;
         const gap=min(34,free),pad=max(0,(free-gap)>>1),y=top+caption+pad;
         g.save();
         a.r(0,0,W,H,ink);
         const head=pad+floor((top-14)/2);
-        const heading=taxi?'JOE’S TAXI':compact?'CAIRO   /   MAP':'CAIRO   /   CITY MAP';
+        const heading=c.local?(taxi?'TAXI  /  LOCAL':'CAIRO  /  LOCAL'):taxi?'JOE’S TAXI':compact?'CAIRO   /   MAP':'CAIRO   /   CITY MAP';
         text(g,heading,x+1,head,gold,'left',w*.29);
         const legend=[['you','You'],['taxi','Taxi'],['story','Story'],['visited','Visited']];
         const step=min(76,floor((w*.7)/4));
@@ -175,8 +176,8 @@ const CairoGuide=(()=>{
         const time=route.near?'You are here':(taxi?'Ride   '+route.ride+'      ':'')+'Walk   '+route.walk;
         text(g,(compact?'':'→   ')+p.name,x+1,v,gold,'left',w*.47);
         text(g,time,x+w-1,v,mint,'right',w*.5);
-        for(let i=0;i<4;i++){
-            const q=c.places[c.col*4+i],active=c.sel===i,story=ids.includes(q.id);
+        for(let i=0;i<rows*2;i++){
+            const q=CairoLocal.selected(c,i),active=c.sel===i,story=ids.includes(q.id);
             const xx=x+(i%2)*((w+3)>>1),yy=rowY+floor(i/2)*rh,bw=(w-3)>>1,mid=yy+((rh-2)>>1);
             a.r(xx,yy,bw,rh-2,active?teal:navy);
             if(active)a.r(xx,yy,3,rh-2,gold);
@@ -191,7 +192,11 @@ const CairoGuide=(()=>{
         const help=!taxi&&c.f.street_map==='wall'?'←→ Area   ↑↓ Place   J Notes   ENTER Pin'+(!c.room?'   C Taxi':'')+'   ESC Exit':
             taxi&&c.f.street_map==='cab'?'↑ ↓  Place   ← →  Area   J  Ask Joe   ENTER  Ride   ESC  Close':compact?'←→ Area  ↑↓ Place  ENTER '+(taxi?'Ride':'Pin')+(!taxi&&!c.room?'  C Nearest taxi':'')+'  ESC Exit':
             '← →   District      ↑ ↓   Place      ENTER   '+(taxi?'Ride':'Pin')+(!taxi&&!c.room?'      C   Nearest taxi':'')+'      ESC   Close';
-        text(g,help,W>>1,rowY+2*rh+((tail-14)>>1),mint,'center',w-4);
+        const swap=c.local?'Q   Landmarks':'Q   Local places';
+        const hints=swap+'     '+help;
+        const footer=Txt.width(hints)<=w-4?hints:swap+'    ←→ District   ↑↓ Place   E '+(taxi?'Ride':'Pin')+
+            ((taxi?c.f.street_map==='cab':c.f.street_map==='wall')?'   J Tips':'')+'   Esc Close';
+        text(g,footer,W>>1,rowY+rows*rh+((tail-14)>>1),mint,'center',w-4);
         g.restore();
     }
     return {draw};

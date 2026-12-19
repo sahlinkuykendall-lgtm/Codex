@@ -3,7 +3,7 @@
 const Cairo=(()=>{
     const {max,min,hypot,floor,round,abs}=Math;
     const {districts,places,districtAt,stops}=CairoAtlas;
-    const place=id=>places.find(o=>o.id===id),dist=id=>districts.find(o=>o.id===id);
+    const place=id=>CairoLocal.byId.get(id)||places.find(o=>o.id===id),dist=id=>districts.find(o=>o.id===id);
     const defaults={quiet:'ghost',legal:'file',deal:'advance',convoy:'roster'};
     const copy=o=>JSON.parse(JSON.stringify(o));
     const slot=()=>Game.SAVE+'_cairo';
@@ -92,6 +92,12 @@ const Cairo=(()=>{
             until(d,h,m=0){this.time=max(this.time,1440*d+60*h+m);},
             rel(id,n){const k='rel_'+id;this.f[k]=(this.f[k]??this.old.relations?.[id]??0)+n;},
             note(title,body){this.notes=this.notes.filter(n=>n.title!==title);this.notes.unshift({title,body});this.toast('Journal   •   '+title);},
+            localNote(kind,title,body){
+                const p=place('local_'+kind);
+                this.note(title,body+'\n\n'+p.name+'   /   '+dist(p.district).name);
+                this.notes[0].track=p.id;
+                this.toast('J   Casebook    •    T   Pin '+p.name);
+            },
             toast(s){this.message=s;this.notice=3.2;},
             go(id){CairoMotion.stop(this);const p=place(id);this.taxiPin=null;this.room=null;this.x=p.x;this.y=p.y+36;this.dir=DIR.up;this.speed=0;this.stop=.15;},
             autosave(){return save(this);},
@@ -134,7 +140,9 @@ const Cairo=(()=>{
         Game.state='title';Title.sel=0;
     }
     function interact(c,id){
-        if(id==='train'&&c.handoff){
+        const local=CairoLocal.byId.get(id);
+        if(local)CairoLocal.script(local).visit(c,local.kind);
+        else if(id==='train'&&c.handoff){
             c.say('The northbound platform','Your original ticket is on file. The copy you left with Bishoy stays in Cairo.',[
                 ['Travel to Alexandria.',()=>Alex.open(c)],['Stay in Cairo.',()=>{}]
             ]);
@@ -147,14 +155,15 @@ const Cairo=(()=>{
     function nearby(c){
         if(c.room){
             if(hypot(c.x-240,c.y-147)<45)return {kind:'talk',label:host(c),id:c.room};
+            if(CairoLocal.byId.has(c.room)&&hypot(c.x-388,c.y-190)<47)return {kind:'refresh',label:'Tea and water'};
             if(c.room==='roof'&&hypot(c.x-388,c.y-190)<47)return {kind:'breakfast',label:'Bread and water'};
-            if(hypot(c.x-92,c.y-190)<47)return {kind:'look',label:CairoExhibits[c.room][0],id:c.room};
+            if(hypot(c.x-92,c.y-190)<47)return {kind:'look',label:CairoLocal.exhibit(c.room)[0],id:c.room};
             if(abs(c.x-240)<43&&c.y>=239)return {kind:'exit',label:'Outside'};
         }else{
             const s=stops[districts.indexOf(c.here())];
             if(hypot(c.x-s.x,c.y-s.y)<63)return {kind:'taxi',label:'Ride with Joe'};
             for(const p of places)if(abs(c.x-p.x)<36&&c.y>=p.y&&c.y<p.y+53)return {kind:'door',label:p.name,id:p.id};
-            return CairoCorners.nearby(c)||CairoWatch.nearby(c)||CairoEvents.nearby(c);
+            return CairoLocal.nearby(c)||CairoCorners.nearby(c)||CairoWatch.nearby(c)||CairoEvents.nearby(c);
         }
         return null;
     }
@@ -176,6 +185,11 @@ const Cairo=(()=>{
             else CairoInk.use(c,n.id);
             return settle(c);
         }
+        if(n.kind==='refresh'){
+            c.bag.Canteen=1;
+            c.say(Cairo.host(c),'“Take a minute. The tea is still hot.” You refill your canteen from the cool clay jar.');
+            return;
+        }
         if(n.kind==='breakfast'){
             const options=[['Fill your canteen.',()=>{
                 c.bag.Canteen=1;c.f.ch2_water=true;
@@ -192,7 +206,7 @@ const Cairo=(()=>{
             return c.say('The roof','A clay water jar sweats in the shade. A cloth covers the bread.',options);
         }
         if(n.kind==='look'){
-            const [title,s]=CairoExhibits[n.id];
+            const [title,s]=CairoLocal.exhibit(n.id);
             if(!c.visited[n.id+'#']){c.visited[n.id+'#']=true;c.note(title,s);}
             return c.say(title,s);
         }
@@ -227,7 +241,9 @@ const Cairo=(()=>{
     function panel(c,key){
         CairoMotion.reset(c);c.show=key;c.sel=0;c.page=0;
         if(key==='map'||key==='taxi'){
-            const p=c.target();c.col=districts.indexOf(dist(p.district));c.sel=places.indexOf(p)%4;
+            const p=c.target();
+            c.col=districts.indexOf(dist(p.district));c.local=!!p.kind;
+            c.sel=c.local?p.index%6:places.indexOf(p)%4;
         }
         Sfx.move();
     }
@@ -239,6 +255,9 @@ const Cairo=(()=>{
             const page=CairoView.pages(c)[c.sel];
             if(page.track)return CairoCorners.follow(c,page);
         }
+        if((key==='map'||key==='taxi')&&I.tool){
+            c.local=!c.local;c.sel=0;Sfx.move();return;
+        }
         if(key==='map'&&I.casebook&&c.f.street_map==='wall')return CairoInk.guest(c);
         if(key==='taxi'&&I.casebook&&c.f.street_map==='cab')return CairoInk.suggest(c);
         if(key==='map'&&I.cam&&!c.room)return findTaxi(c);
@@ -248,9 +267,10 @@ const Cairo=(()=>{
         const n=(I.right?1:0)-(I.left?1:0),v=(I.down?1:0)-(I.up?1:0);
         if(n||v)Sfx.move();
         if(key==='map'||key==='taxi'){
-            c.col=(c.col+n+8)%8;c.sel=(c.sel+v+4)%4;
+            const count=c.local?6:4;
+            c.col=(c.col+n+8)%8;c.sel=(c.sel+v+count)%count;
             if(!I.ok)return;
-            const p=places[c.col*4+c.sel];
+            const p=CairoLocal.selected(c);
             c.streetPin=(key==='taxi'&&c.streetPin===p.id)?p.id:null;
             c.pin=!c.streetPin&&p.id===c.goal().id?null:p.id;c.taxiPin=null;c.show=null;
             if(key==='map'){c.toast('Following   •   '+p.name);return;}

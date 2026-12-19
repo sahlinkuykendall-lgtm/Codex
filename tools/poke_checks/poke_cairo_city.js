@@ -19,6 +19,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
         await p.waitForFunction(()=>window.POKE_READY);
         const passed=await p.evaluate(()=>{
             const {width,height,places,districts,stops,bridges,left,right}=CairoAtlas;
+            const addresses=places.concat(CairoLocal.all);
             const original=Game.SAVE,motion=Game.set.motion;
             let key=original+'_city_test';
             while(localStorage.getItem(key)!==null||localStorage.getItem(key+'_cairo')!==null)key+='_';
@@ -85,7 +86,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                     if(y>g)visit(i-w,x,y,0,-g);
                     if(y+g<height)visit(i+w,x,y,0,g);
                 }
-                for(const p of places)check(seen[cell(p.x,p.y+36)]===1,'isolated entrance '+p.id);
+                for(const p of addresses)check(seen[cell(p.x,p.y+36)]===1,'isolated entrance '+p.id);
                 for(const s of stops)check(seen[cell(s.x,s.y+20)]===1,'isolated rank '+s.district);
                 check(seen[cell(c.x,c.y)]===1,'legacy save stranded');
                 return tail;
@@ -113,7 +114,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                 // Keep destinations in the outer loop to reuse the search
                 // field. Check the guide against physical collisions.
                 let count=0;
-                for(const dest of places)for(const start of places){
+                for(const dest of addresses)for(const start of addresses){
                     c.x=start.x;c.y=start.y+36;
                     const points=CairoRoute.line(c,dest);
                     const [u,v]=points[points.length-1];
@@ -136,7 +137,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
             function taxiPaths(){
                 // Sample the curved trajectories, not just their waypoints.
                 let count=0;
-                for(const s of stops)for(const dest of places){
+                for(const s of stops)for(const dest of addresses){
                     c.x=s.x;c.y=s.y+20;
                     const ride=CairoTravel.start(c,dest);
                     for(let i=0;i<=200;i++){
@@ -149,20 +150,23 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                 return count;
             }
             function rides(){
-                check(stops.length===8&&places.length===32&&districts.length===8,'unexpected city layout');
+                check(stops.length===8&&places.length===32&&CairoLocal.all.length===48&&districts.length===8,'unexpected city layout');
                 const entered=new Set();
-                for(const [i,s] of stops.entries())for(let row=0;row<4;row++){
-                    // Four distinct permutations cover every door once and
+                for(const [i,s] of stops.entries())for(let row=0;row<10;row++){
+                    // Ten permutations cover every door once and
                     // exercise both same-district and cross-river journeys.
-                    const col=(i+[0,1,4,7][row])%8,dest=places[col*4+row];
+                    const local=row>=4,offset=local?row-4:row;
+                    const col=(i+[0,1,4,7,2,3,5,6,0,4][row])%8;
+                    const dest=local?CairoLocal.all[col*6+offset]:places[col*4+row];
                     c.x=s.x;c.y=s.y+20;
                     check(clear(c.x,c.y)&&Cairo.nearby(c)?.kind==='taxi','pickup '+s.district);
                     Game.set.motion=row===2?1:0;
                     step('ok');
                     check(c.show==='taxi','taxi menu '+s.district);
+                    if(c.local!==local)step('tool');
                     for(let n=0;n<8&&c.col!==col;n++)step('right');
-                    for(let n=0;n<4&&c.sel!==row;n++)step('down');
-                    check(c.col===col&&c.sel===row,'select '+dest.id);
+                    for(let n=0;n<6&&c.sel!==offset;n++)step('down');
+                    check(c.col===col&&c.sel===offset&&CairoLocal.selected(c)===dest,'select '+dest.id);
                     if(row===1&&i===0)Game.draw();
                     const departure=c.time;
                     step('ok');
@@ -189,7 +193,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
                     settle();
                     check(!c.room&&clear(c.x,c.y)&&Cairo.nearby(c)?.id===dest.id,'exit '+dest.id);
                 }
-                check(entered.size===places.length,'duplicate or missing destination');
+                check(entered.size===addresses.length,'duplicate or missing destination');
                 return entered.size;
             }
             try{

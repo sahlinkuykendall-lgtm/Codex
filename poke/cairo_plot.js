@@ -124,7 +124,7 @@ const CairoPlot = (() => {
             lines.push(['Umm Hassan','“Father Bishoy? Hold on.” She dials the café and hands you the phone. From the parapet you can see the twin minarets of Bab Zuweila.'],
                 ['El-Fishawy','“Thursday, six in the evening. Dr. Hale booked three places. One for the priest, one for herself. For the third she just put ‘whoever brings it’.”']);
             const tips=CairoLeads.reminders(c);
-            const task='Meet Bishoy at El-Fishawy on Thursday evening. Wait here or at the café. Press C outside to find a taxi or M to open the city map.';
+            const task='Meet Bishoy at El-Fishawy on Thursday evening. Wait here or at the café. Press C outside to find a taxi or M to open the city map. Q on the map shows local places. Look for the mint lanterns.';
             c.note('A table for three',[task,...tips].join('\n'));
             lines.push(['The map above the bed',[task,...tips].join('\n\n')]);
             c.seq(lines,()=>c.autosave());

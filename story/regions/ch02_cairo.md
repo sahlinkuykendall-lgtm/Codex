@@ -16,7 +16,7 @@ Miriam booked a table for three. Bishoy thought she was bringing a student. By F
 
 The main route reaches the station and records the departure. Giza, Saqqara and Marsa Tarfa can enter from their chapter cards. For the map, Ramses has its own district. The archive and hotel are in Zamalek. The lamp mark and the keeper’s letter are discoverable through conversations. Marwa, the hotel service lift and the switchboard require earned leads and stay off the public map.
 
-Joe’s starter, Ibrahim, Hassan, the missing house, the wedding, the papyrus, Omar, Wassef’s book, the minaret lookout and Hana’s lab have playable encounters. The lookout uses a choice of stairs. The wedding has a playable dance. Work at the dock, the printers or the gardens pays cash. Other proposed activities below, including the pigeon race, tawla tournament, derby, scooter delivery, flat purchase and museum heist, remain design notes. Some recurring locations share an architectural layout. The city can be revisited after choosing to depart. Travel into Alexandria awaits Chapter III.
+Joe’s starter, Ibrahim, Hassan, the missing house, the wedding, the papyrus, Omar, Wassef’s book, the minaret lookout and Hana’s lab have playable encounters. The lookout uses a choice of stairs. The wedding has a playable dance. Work at the dock, the printers or the gardens pays cash. Other proposed activities below, including the pigeon race, tawla tournament, derby, scooter delivery, flat purchase and museum heist, remain design notes. Some recurring locations share an architectural layout. The city can be revisited after choosing to depart. Since P0.84 the ticket continues into Alexandria. On return visits use Ramses Station to travel north again.
 
 ## Crossing the city in P0.81
 
@@ -58,6 +58,23 @@ The public speech bubbles never identify Marwa, Badr or Riham. Only the original
 | Enter a watched doorway | The watcher can report the door. Bishoy may draw the blind at the library. All reading and attribution choices remain available. |
 
 An observer waits while the player reads. A save during an active encounter resumes it. A completed encounter cannot charge, confiscate an item, expire an invitation or replay on a revisit. At departure, retain the result flags and end any active surveillance.
+
+## Neighborhood stories in P0.86
+
+Six ground floors in each district now have a mint lantern. A visitor can see a problem from either end, put off a decision or follow it up after leaving Cairo. A casebook lead points to the next person. Completing the visit replaces the lead with a memory. The city's story never requires taking a detour.
+
+| District | First pair | Second pair | Third pair |
+|---|---|---|---|
+| Zamalek | Lotus florist → Gilding studio | Violin repair → Radio workshop | Pottery studio → Garden tea room |
+| Shubra | Bread oven → Bicycle repair | Neighbourhood cinema → Button shop | Juice bar → Drum workshop |
+| Ramses | Luggage repair → Parcel counter | Station clocks → Railway canteen | Newsroom → Stamp dealer |
+| City of the Dead | Water jar workshop → Water house | Letter cutters → Evening classroom | Mat weavers → Courtyard nursery |
+| Nile Corniche | Sail loft → Oar workshop | Net menders → Bird hide | River kitchen → Ferry office |
+| Downtown | Camera shop → Darkroom | Record shop → Confectioner | Typing office → Map shop |
+| Islamic Cairo | Lampsmith → Inlay studio | Spice mill → Coffee roaster | Silk workshop → Perfume house |
+| Coptic Cairo | Bookbindery → Paper mill | Stained glass studio → Mosaic studio | Candle maker → Choir school |
+
+Every pair has two possible resolutions. Eleven have another if you bring the right memory. For example, a Fixer who helped Zaki can demonstrate a knot at the sail loft. A visitor who has seen the museum workshop album can suggest printing the whole strip of negatives. These alternatives do not reveal private invitations or change the train record.
 
 ## Cairo on foot
 

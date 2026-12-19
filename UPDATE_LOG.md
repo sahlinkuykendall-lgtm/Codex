@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.86 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The doors next door
+
+- Opened 48 ground floors across the eight districts. Cairo now has 80 enterable addresses. Look for a mint lantern and the sign of the trade. Inside, examine the object on the left, talk to the person in the middle or refill your canteen on the right.
+- The shops share 24 small stories. Visit either end first, defer a decision, carry an idea across the district and come back to see what happened. Eleven more ways to help depend on something you did earlier. No errand is required to leave Cairo.
+- **M** opens the map. **Q** switches between landmarks and local places on the map and in a taxi. Press **J** and select a lead, then **T** to pin the address. Press **T** while walking to return to the main objective.
+- The Journalist is marked as a preview when choosing a story. Port Said ends at the shipping agent. The other three openings lead through Cairo and Alexandria to the ticket for the Delta. Chapter IV is still in development.
+- Added an automated story check from all 14 Chapter I departures through the three readers and three ways of crediting the account. It checks 126 journeys and the return trip. Separate checks cover all 59 local outcomes, 6,400 pairs of addresses on foot and 640 taxi routes.
+
 ## POKE-STYLE P0.85 — 2026-12-18 — (branch `chatgbt-version`) Compass and pins
 
 - Cairo and Alexandria keep the objective, bearing and destination marker visible without drawing a path to the goal. Old saves start with quest lines off. The taxi booking screen still shows the proposed ride.

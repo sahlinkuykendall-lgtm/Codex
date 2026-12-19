@@ -1,5 +1,5 @@
 // Joe follows the streets. A pickup at the rank, or the closest avenue when
-// phoned, connects to a curb in front of any of the 32 public destinations.
+// phoned, connects to a curb in front of the selected address.
 const CairoTravel=(()=>{
     const {min,max,abs,hypot,round,sign}=Math;
     const A=CairoAtlas;
@@ -9,7 +9,7 @@ const CairoTravel=(()=>{
     const columns=A.xs.slice(1,-1),rows=A.ys.slice(1,-1);
     function path(c,p){
         const x=max(60,min(A.width-60,c.x)),y=max(60,min(A.height-60,c.y));
-        const ex=p.x,ey=p.y+110;
+        const ex=p.x,ey=p.curb??(p.y+110);
         const x0=closest(columns,x),y0=closest(x>A.left&&x<A.right?A.bridges:rows,y);
         const vertical=abs(x-x0)<abs(y-y0);
         const start=vertical?[x0,y]:[x,y0],end=[ex,ey];
