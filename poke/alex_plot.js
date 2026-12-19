@@ -26,7 +26,7 @@ const AlexPlot=(()=>{
         ],()=>{
             c.film=null;c.f.stage='window';
             c.note('Miriam’s crossing','Find Dina at the launch office in Eastern Harbour. The villa paid before Miriam missed her check-in. Nobody in Cairo could say who stepped aboard.');
-            c.say('Misr Station','Head to the launch office. Follow the gold trail on foot or press C to find a tram. M opens your map. Press E at a door, then walk up to the person inside.');
+            c.say('Misr Station','Find Dina at the launch office on the Eastern Harbour. The compass points there. M opens the map. Press C to find a tram, or walk northwest. Use E at doors and to talk.');
         });
     }
     function windowVisit(c){

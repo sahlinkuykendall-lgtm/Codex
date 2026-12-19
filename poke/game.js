@@ -11,7 +11,7 @@
 const Game = {
     VW: 480, VH: 270, scale: 3,
     state: 'boot',
-    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, streetGuide: 0, time: 5, sv: 2 },
+    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, questLines: 0, time: 5, sv: 2 },
     player: { x: 0, y: 0, dir: 0, frame: 0, anim: 0, name: '', gender: 'm', choices: null, bg: 'archaeologist', egyptian: false, sheet: null },
     maps: {}, map: null,
     journal: [], bag: {}, seen: {}, taken: {}, story: null,
@@ -20,6 +20,11 @@ const Game = {
     SAVE: 'codexPoke_save_v1', SET: 'codexPoke_settings_v1',
 
     // ---- settings ----
+    // The old streetGuide value 0 meant enabled, even on untouched saves.
+    // Only an explicit selection in the new setting draws a route.
+    showQuestLines(onMap=false) {
+        return this.set.questLines === 2 || (onMap && this.set.questLines === 1);
+    },
     setIndex(k) { return k === 'volume' ? this.set.volIdx : this.set[k]; },
     setFromIndex(k, i) {
         if (k === 'volume') { this.set.volIdx = i; this.set.volume = [0, 0.4, 1, 1.8][i]; }

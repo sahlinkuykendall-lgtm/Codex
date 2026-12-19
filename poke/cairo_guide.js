@@ -106,12 +106,14 @@ const CairoGuide=(()=>{
         const d=atlas.districts[c.col],x=u(d.x),y=v(d.y),bw=u(d.x+atlas.dw)-x,bh=v(d.y+atlas.dh)-y;
         a.r(x+1,y+1,bw-1,bh-1,'#70bfae28').hl(x,y,bw,amber).hl(x,y+bh,bw,amber).vl(x,y,bh,amber).vl(x+bw,y,bh,amber);
         corners(a,x,y,bw+1,bh+1,7,gold);
-        // A dark casing keeps the route legible over a road or river.
-        const points=route.pts.map(([x,y])=>[u(x),v(y)]);
-        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]]){
-            for(let i=1;i<points.length;i++){
-                const [x,y]=points[i-1],[X,Y]=points[i];
-                a.line(x+dx,y+dy,X+dx,Y+dy,dx||dy?ink:mint);
+        if(c.show==='taxi'||Game.showQuestLines(true)){
+            // A dark casing keeps the route legible over a road or river.
+            const points=route.pts.map(([x,y])=>[u(x),v(y)]);
+            for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]]){
+                for(let i=1;i<points.length;i++){
+                    const [x,y]=points[i-1],[X,Y]=points[i];
+                    a.line(x+dx,y+dy,X+dx,Y+dy,dx||dy?ink:mint);
+                }
             }
         }
         // At a rank the two markers coincide. Lift its sign above the player.

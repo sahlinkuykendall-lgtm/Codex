@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-18 for P0.84.
+sections at the end of every step. Branch edition updated 2026-12-18 for P0.85.
 
 ---
 
@@ -97,6 +97,7 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_navigation.js     # saved quest line settings, maps and pins
 node tools/poke_checks/poke_alex.js           # nine accounts, travel, rescue, dive, saves and return
 node tools/poke_checks/poke_cairo_life.js      # movement, surveillance, clock and street scenes
 node tools/poke_checks/poke_cairo_neighbors.js # encounters, choices, casebook and save / reload
@@ -266,6 +267,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **P0.83 · 2026-12-18.** Cairo’s `cairo_motion.js` controls movement and framing. `cairo_traffic.js` and `cairo_crowds.js` share signal phases. `cairo_air.js` samples the local clock for the river, sky, pedestrian, road, sound and visibility systems. `cairo_sound.js` generates its own audio. `cairo_cinema.js` stages existing lines without advancing them. The street scenes in `cairo_events.js` persist decisions in the chapter flags. `cairo_watch.js` also saves an active observer in the Cairo snapshot until the encounter resolves. Keep layout 81 because all door coordinates are stable. The flags in the frozen handoff can be read at the next chapter. Live position, sound and camera state stay in Cairo.
 
 - **P0.84 · 2026-12-18.** Alexandria is playable from the Cairo train record to the Delta bus. See `story/regions/ch03_alexandria.md` for scope. `Alex` in `poke/alex.js` owns chapter saves, input and transitions. The sampler offers four example journeys in its own storage. Reuse Cairo’s input-driven dialogue and movement. `AlexCity` shares geography between navigation and collisions. `AlexPlot` and `AlexLocals` own the main and optional conversations. `AlexTomb` and `AlexDive` are transient activities with safe entry checkpoints. `AlexView` handles the street, interiors, map, stars and viewpoint. Coast, streets, buildings, rooms and ambient sound have their own files.
+
+- **P0.85.** Keep navigation free of visible quest lines by default, including on older saves. Use the shared `Game.showQuestLines()` for street trails and `Game.showQuestLines(true)` for map overlays. Keep direction and travel estimates independent of this display preference. The retired `streetGuide` setting has no effect. A taxi itinerary only appears while choosing a ride.
 
 ## 6. What's next
 

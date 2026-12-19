@@ -524,15 +524,17 @@ const AlexDive=(()=>{
             if(key===d.goal)signal(a,X(u),Y(v),mint,5);
             else a.ell(X(u),Y(v),3,3,gold);
         }
-        let previous=[d.x,d.y];
-        for(const point of course(d)){
-            const n=ceil(distance(previous,point)*dx/6);
-            for(let i=1;i<n;i++){
-                const u=previous[0]+(point[0]-previous[0])*i/n;
-                const v=previous[1]+(point[1]-previous[1])*i/n;
-                a.r(X(u),Y(v),2,2,'#c1e6d7');
+        if(Game.showQuestLines(true)){
+            let previous=[d.x,d.y];
+            for(const point of course(d)){
+                const n=ceil(distance(previous,point)*dx/6);
+                for(let i=1;i<n;i++){
+                    const u=previous[0]+(point[0]-previous[0])*i/n;
+                    const v=previous[1]+(point[1]-previous[1])*i/n;
+                    a.r(X(u),Y(v),2,2,'#c1e6d7');
+                }
+                previous=point;
             }
-            previous=point;
         }
         a.ell(X(d.x),Y(d.y),4,4,ink).ell(X(d.x),Y(d.y),3,3,foam);
         label(a.g,'PHAROS    /    '+marks[d.goal][2],lx,y+9,gold,'left',bw-25);

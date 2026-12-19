@@ -231,7 +231,7 @@ const Cairo=(()=>{
         }
         Sfx.move();
     }
-    const settings=()=>Menu.SETTINGS.filter(s=>['run','zoom','volume','music','names','motion'].includes(s.key)).concat({key:'streetGuide',label:'Walking trail',opts:['On','Off']});
+    const settings=()=>Menu.SETTINGS.filter(s=>['run','zoom','volume','music','names','motion'].includes(s.key)).concat({key:'questLines',label:'Quest lines',opts:['Off','Maps only','On']});
     const menu=()=>['Resume','City map','Casebook','Field bag','Settings','Save now',window.CAIRO_PREVIEW?'Change departure':'Title screen'];
     function menuInput(c,I){
         const key=c.show;

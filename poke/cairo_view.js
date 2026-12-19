@@ -222,7 +222,7 @@ const CairoView=(()=>{
         const h=c.old,q=c.goal();
         return [{title:q.title,body:q.text+'\n\n'+c.dist(c.place(q.id).district).name+'   /   '+c.place(q.id).name},
             ...CairoCorners.pages(c),{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
-            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Hold V to move quietly. Press E at a door, person or glint. M opens the map. Pick a place and press Enter to follow it. T resets the route.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile. If someone follows you, put a corner between you or slip into a taxi.'}];
+            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Hold V to move quietly. Press E at a door, person or glint. M opens the map. Press Enter to pin a place. The arrow shows the next turn. Press T to return to your main lead.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile. If someone follows you, put a corner between you or slip into a taxi.'}];
     }
     function overlays(g,c){
         const w=Game.VW,h=Game.VH,a=pa(g),bw=min(470,w-12),bh=min(326,h-10),x=(w-bw)>>1,y=(h-bh)>>1;

@@ -60,7 +60,7 @@ const AlexView=(()=>{
         }
         for(const p of sites)AlexFacades.light(g,c,p);
         const target=c.target();
-        if(!c.dialog&&!c.show&&!Game.set.streetGuide){
+        if(!c.dialog&&!c.show&&Game.showQuestLines()){
             const {trail}=AlexCity.guide(c);
             for(const [x,y] of trail){
                 diamond(a,x,y,3,'#403441ba');diamond(a,x,y,2,c.pin?mint:gold);

@@ -12,6 +12,12 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.85 — 2026-12-18 — (branch `chatgbt-version`) Compass and pins
+
+- Cairo and Alexandria keep the objective, bearing and destination marker visible without drawing a path to the goal. Old saves start with quest lines off. The taxi booking screen still shows the proposed ride.
+- **Pause → Settings → Quest lines** is shared between the two cities. **Off** hides routes on foot and on maps. **Maps only** shows the walking route on the Cairo map and the course on the dive chart. **On** also draws the street trails.
+- Updated the arrival at Misr Station and the Cairo casebook to explain how to find a destination. Giza keeps its existing compass.
+
 ## POKE-STYLE P0.84 — 2026-12-18 — (branch `chatgbt-version`) Alexandria • The Fifth Fare
 
 - Continue at the end of Cairo or take the northbound connection at Ramses after a departure. A completed Cairo ticket also unlocks Alexandria on the title screen. The game keeps separate chapter saves.

@@ -116,7 +116,7 @@ const CairoRoute=(()=>{
     }
     function target(c){return A.stops.find(p=>p.id===c.taxiPin)||CairoCorners.target(c)||c.target();}
     function trail(g,c,cx,cy){
-        if(c.dialog||c.show||Game.set.streetGuide===1)return;
+        if(c.dialog||c.show||!Game.showQuestLines())return;
         const a=pa(g),p=target(c),route=line(c,p),color=p.taxi?'#8df4ec':'#ffe497';
         // A few brass studs show just the next turn. Never move the camera.
         let used=0,step=37;
