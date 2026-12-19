@@ -188,6 +188,9 @@ const CairoLifeWest=(()=>{
     }
     function memory(c,id){
         const h=c.bg==='archaeologist'?c.old:{},f=c.f;
+        if(id==='news'&&c.old.c1d_pedestal)return c.old.c1d_pedestal==='chairs'?'The copy editor has pinned your piece about three chairs to the wall. ':'A cutting from your piece on the empty pedestal marks the stamp column. ';
+        if(id==='reels'&&c.old.c1d_translated)return 'You recognise your own translation on the leader of a film about the Port Said ferry. ';
+        if(id==='fruit'&&c.old.c1d_scales)return 'After the fish market you check the scale by the juicer. The seller grins and hands you a test weight. ';
         if(id==='violin'&&h.c1_last==='signal')return 'For a moment you hear the hiss before your own radio warning at Giza. ';
         if(id==='watches'&&h.payroll==='delayed')return 'After eleven days of waiting for pay at the dig, you know how slowly a clock can run. ';
         if(id==='cases'&&h.c1_exit==='convoy')return 'You remember how alike the bags looked on the crew run from Giza. ';

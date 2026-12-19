@@ -11,11 +11,7 @@ const CairoPlot = (() => {
         })[route];
         if (c.bg==='fixer') return (h.c1c_left_by==='lorry'?'The lorry backs out of the rank. Over the reversing alarm, a taxi driver is trying to settle a domestic dispute.':'As you get off the bus, a chicken lands on the bonnet of a white taxi. The driver folds his mirror in to give her room.')+
             (route==='legal'?' Amira expects you to bring the book in person.':route==='deal'?' Bassem sends a number in Cairo. The Gebalis want their favour.':'');
-        if (c.bg==='journalist') return ({
-            quiet:'Your connection from Port Said pulls in. Claire wants a headline. You would quite like a bed.',
-            legal:'A familiar picture on the taxi driver’s phone. The teaser you filed in Port Said has got here ahead of you.',
-            deal:'Your connection from Port Said pulls in. Dieter Kern sends a dinner time in Zamalek. You still need a place to sleep.'
-        })[route];
+        if (c.bg==='journalist') return CairoPress.arrival(c);
         return ({
             ghost:'The last watermelon rolls off the lorry. A red stream runs down the kerb to a white taxi. Ten quiet minutes with Miriam’s note. Father Bishoy, El-Fishawy, Thursday.',
             signal:'The lorry pulls away. On a cab radio, Dr. Amira Sayed repeats your warning word for word. “The caller can collect a message at the Ministry. Please keep the press away from camp.”',
@@ -29,6 +25,7 @@ const CairoPlot = (() => {
     }
     function roofNews(c) {
         const h=c.old;
+        if (c.bg==='journalist') return CairoPress.roof(c);
         if (h.ch1b_samy_fate==='fled') return 'One lead from Saqqara to keep. Samy was headed for Alexandria.';
         if (h.c1c_rana_bye) return 'A voice note from Rana. “Made it? Good. Call me before you go in the water again. I mean it.”';
         if (h.lena_log==='hana') return 'Hana rings. “I’ve got the carbon under a lamp. ‘Director consented.’ You can read every letter under the line.” You ask if she’ll let you quote it. “Ask me on Friday.”';
@@ -117,7 +114,7 @@ const CairoPlot = (() => {
             const lines=[['Umm Hassan',(rent?'She counts your rent.':'You take six teas downstairs and bring back seven glasses. “I’ve been looking for that one.”')+' She changes your new contact to Joe, white Lada. “His English is terrible. And mind Nagi’s pigeons downstairs. They know their way around Cairo better than he does.”']];
             if(official(c)){
                 f.ch2_courier=true;
-                lines.push(['Amira',(c.bg==='fixer'?'You meet her downstairs with the original. She examines the binding, then hands it back. ':'')+'“I refused the police courier. His reference is right. Even the typo is right. Somebody sent him a photograph of my desk. Keep the book. Sit somewhere you can see the door.”']);
+                lines.push(['Amira',(['fixer','journalist'].includes(c.bg)?'You meet her downstairs with the original. She examines the binding, then hands it back. ':'')+'“I refused the police courier. His reference is right. Even the typo is right. Somebody sent him a photograph of my desk. Keep the book. Sit somewhere you can see the door.”']);
             }
             const news=roofNews(c);
             if(news)lines.push(['',news]);
@@ -160,8 +157,9 @@ const CairoPlot = (() => {
         function look(key,label,text){
             if(!f[key])choices.push([label,()=>{f[key]=true;c.say('',text,()=>observe(c));}]);
         }
-        look('ch2_phones','Watch the corner table.',(h.lena_photos||h.farouk_plate?'The green plate outside matches the one from camp. ':'')+(h.lena_overheard?'You know that voice. ':'')+'A woman touches her ear. Two phones rise together. In their screens you see the back stairs. She points. One man stands.');
-        look('ch2_scooters','Count the helmets.',(h.ch1b_samy_fate==='exposed'?'One rider mouths “Inspector” to the other. ':'')+'Two scooters, different plates. They pass the same spare helmet back and forth across the delivery yard. You could get between them there.');
+        const portView=c.bg==='journalist'&&CairoPress.observe(c,look);
+        if(portView!=='ch2_phones')look('ch2_phones','Watch the corner table.',(h.lena_photos||h.farouk_plate?'The green plate outside matches the one from camp. ':'')+(h.lena_overheard?'You know that voice. ':'')+'A woman touches her ear. Two phones rise together. In their screens you see the back stairs. She points. One man stands.');
+        if(portView!=='ch2_scooters')look('ch2_scooters','Count the helmets.',(h.ch1b_samy_fate==='exposed'?'One rider mouths “Inspector” to the other. ':'')+'Two scooters, different plates. They pass the same spare helmet back and forth across the delivery yard. You could get between them there.');
         look('ch2_officer','Follow the man in shirtsleeves.',(f.ch2_duty?'Exactly as the duty clerk described him. ':'')+'He copies down the number of a police car as it pulls away. He raises one finger. The car stops.');
         look('ch2_tray','Look under the tea tray.',(c.bag['Painted tile: a lamp in a doorway']?'The same mark as the tile in your pocket. ':'')+'A lamp painted in a doorway. The tea seller turns the tray against the wall as a camera rises. Behind her a latch lifts and you glimpse a courtyard.');
         choices.push(['“Father Bishoy? Miriam sent me.”',()=>c.say('Bishoy','A tiny metal click. A man lowers his phone.\n\n“Not here.”\n\nYou stand up. Off your ankle comes the shoulder strap. Both buckles are open. The boy is already through the door with your bag. The Codex is inside.',()=>routes(c))]);
@@ -175,7 +173,9 @@ const CairoPlot = (() => {
         if(f.ch2_scooters)route('yard','Cut between the riders in the delivery yard.');
         route('roof',f.ch2_phones?'Slip past the men and take the roofs.':'Climb the back stairs to the roofs.');
         route('lane','Follow the stallholders’ calls.');
-        c.say('Khan el-Khalili','A rider leans out for the bag. The boy ducks his hand. Now the rider is chasing him too.',options);
+        const port=c.old.c1d_crossing;
+        const memory=port==='run'?'You remember the run to the ferry. Look two steps ahead. ':port==='crew'?'You remember moving with the deckhands. The stallholders are opening a way through. ':'';
+        c.say('Khan el-Khalili',memory+'A rider leans out for the bag. The boy ducks his hand. Now the rider is chasing him too.',options);
     }
     function chase(c){
         const f=c.f;
@@ -208,7 +208,8 @@ const CairoPlot = (() => {
                 ['Friday','The first bread carts rattle out. Time to find the library.']],()=>c.autosave());
         }
         const jacket=c.money>=150,work=c.money>=100;
-        c.say('Ibrahim','“Can we wait for him to go?”',[
+        const memory=({spared:'A flash of yellow shoes on the Port Fouad landing. You remember letting the boy go. ',returned:'You remember making a report about a boy in yellow shoes on the Port Fouad landing. '})[c.old.c1d_press]||'';
+        c.say('Ibrahim',memory+'“Can we wait for him to go?”',[
             ['Report the theft. Wait with him for family.',()=>choose('police',0,'“Stay till my brother gets here?” The officer in shirtsleeves opens a report. You stay. A lawyer named Nabil leaves you his card.')],
             ['Let him go by the other stairs.',()=>choose('free',0,'He counts out loud between engines. At thirty, he gives you a map of a safe lane drawn on a sugar packet. “Now.”')],
             [jacket?'Pay for the jacket • 150 EGP':'Cover the jacket with a stall shift.',()=>choose('paid',jacket?150:0,(jacket?'He checks the size on the label before taking the money.':'You load boxes until the stallholder hands him the price of a repair.')+' “It’s my brother’s. I’ll tell him what you did.”')],
@@ -230,6 +231,10 @@ const CairoPlot = (() => {
         if(f.watch_gate==='seen'&&f.watch_door==='library')lines.push(['Bishoy','He draws the blind. “Was that man with the newspaper expecting an invitation too?”']);
         else if(f.watch_gate==='decoy')lines.push(['Bishoy','“A man telephoned for the ferry timetable.” He looks at you. “This is a library.”']);
         if(h.codex&&c.bg==='archaeologist')lines.push(['Bishoy','You pass him the petrol receipt. “Who paid the fifth fare?”\n\n“She tried it on me too. I said you could be charged for a trunk.”\n\n“What did she say?”\n\n“She asked when I last saw a trunk pay its own way.”']);
+        if(c.bg==='journalist'){
+            const chairs=h.c1d_pedestal==='chairs'?'You think of the barber’s mother, carrying three chairs down to the canal. ':'';
+            lines.push(['Bishoy',chairs+'You unfold Miriam’s note. “Who paid for the fifth fare?”\n\nHis cup stops halfway to his mouth. “The last time she asked me that, I said I couldn’t afford the first four. She didn’t laugh.”']);
+        }
         c.seq(lines,()=>c.say('Bishoy','“Would you like to tell me how you came by it?”',
             [[origin(c),()=>{f.ch2_confided=true;readers(c);}],['“Let me see the page first.”',()=>readers(c)],leave]));
     }
@@ -357,7 +362,10 @@ const CairoPlot = (() => {
                 f.ch2_stamped=true;
                 line+=' She gives you a stamped copy of Abdallah’s hours for the crew.';
             }
-            meet(c,'museum','Amira',line);
+            if(c.bg==='journalist'){
+                const verification=CairoPress.verify(c);
+                c.say('Amira',line,()=>meet(c,'museum','Amira',verification));
+            }else meet(c,'museum','Amira',line);
         }
         const choices=[];
         if(convoy(c)&&!f.ch2_crew)choices.push(['Ask for a hearing for the minibus crew.',()=>result('crew',h.c1_last==='blind'?'Hana verifies the order of the numbers in private. The museum books the driver for an equipment run.':'Gamal reads his cancellation aloud. A curator hires him for a paid day documenting finds.')]);
@@ -375,12 +383,14 @@ const CairoPlot = (() => {
             const reply=truth?'He crosses the proposed witness list out with a single stroke.':'He turns the report facedown. “Leave us, please.” The clerk slips outside.';
             const done=proof=>{
                 f.ch2_radwan_truth=truth;
-                f.ch2_radwan_proof=proof;
-                f.ch2_conscience=(f.ch2_conscience||0)+Number(truth)+Number(proof);
-                meet(c,'police','Colonel Radwan',(proof?'He staples a copy of the burned transfer papers to the report. ':'')+'His phone rings. “Baba, if I tell you the number, will you let me finish?” Radwan steps into the corridor with an unlit cigarette. His son Omar waits for him to answer.');
+                f.ch2_radwan_proof=!!proof;
+                f.ch2_conscience=(f.ch2_conscience||0)+Number(truth)+Number(!!proof);
+                const receipt=c.bg==='journalist'?CairoPress.proof(c,proof):proof?'He staples a copy of the burned transfer papers to the report. ':'';
+                meet(c,'police','Colonel Radwan',receipt+'His phone rings. “Baba, if I tell you the number, will you let me finish?” Radwan steps into the corridor with an unlit cigarette. His son Omar waits for him to answer.');
             };
             const choices=[];
-            if(h.lindqvist_papers)choices.push(['Leave copies of the burned transfer papers.',()=>done(true)]);
+            if(c.bg==='journalist')CairoPress.evidence(c,choices,done);
+            else if(h.lindqvist_papers)choices.push(['Leave copies of the burned transfer papers.',()=>done(true)]);
             choices.push(['Keep the evidence to yourself.',()=>done(false)]);
             c.say('Abdeen',reply,choices);
         }
@@ -426,7 +436,12 @@ const CairoPlot = (() => {
             journalist:'“The prints Magdy leaves to dry after the editor goes home.”'
         }[c.bg];
         function value(){
-            c.say('Conrad Vasse','The place card gets your title right. The menu gets your name wrong. Vasse swaps with you.\n\n“Tell me the most interesting thing you ever found that nobody wanted to buy.”',[
+            let welcome='The place card gets your title right. The menu gets your name wrong. Vasse swaps with you.';
+            if(c.bg==='journalist'&&h.c1_exit!=='deal'&&h.c1d_hook){
+                welcome=h.c1d_hook==='press'?'“Kern said to ask you who changed the destination.” Vasse puts down the menu. “Whoever owned it.”':
+                    '“Kern says the client can always call it back.” Vasse folds his napkin into a little boat. “Has he told you who the client is?”';
+            }
+            c.say('Conrad Vasse',welcome+'\n\n“Tell me the most interesting thing you ever found that nobody wanted to buy.”',[
                 [answer,()=>evidence('“You have an extraordinary memory for people. On our projects I can usually tell you the director and the year.”\n\n“Who did the inventory?”\n\nHe looks at Lena. She knows.')],
                 ['“Who did the inventory on your first dig?”',()=>evidence('Vasse looks at Lena. She has the name before he’s halfway through the question.')]
             ]);
@@ -436,6 +451,7 @@ const CairoPlot = (() => {
             function ask(key,label,text){
                 if(!f[key])options.push([label,()=>{f[key]=true;evidence(text);}]);
             }
+            if(c.bg==='journalist')CairoPress.questions(c,ask);
             if(f.watch_plate||f.watch_help==='desk')ask('watch_dispatch',f.watch_plate?'Show her the dispatch card for car 17.':'Read back the dispatch extension.',
                 'Lena sets down her glass. “Seventeen was to bring you here if you needed a ride.”\n\n“Then why didn’t he offer me one?”\n\nShe makes a short call. “Take that name off the collection sheet. All copies.”');
             if(f.watch_decoy)ask('watch_ferry','“Did your man catch his ferry?”','“He sent us three hours of photographs of the wrong bank.” Lena almost smiles. “Very good light, though.”');
@@ -458,7 +474,8 @@ const CairoPlot = (() => {
                 ['Take his private number.',()=>result('number','He writes on the back of your place card. “That one rings in my study.”')]
             ]);
         }
-        if(f.ch2_ticket)CairoLeads.dinner(c,value);
+        if(c.bg==='journalist'&&h.c1_exit==='deal')CairoPress.interview(c,value);
+        else if(f.ch2_ticket)CairoLeads.dinner(c,value);
         else value();
     }
     function station(c){
@@ -503,7 +520,9 @@ const CairoPlot = (() => {
                 if(goodbye)lines.push(goodbye);
                 lines.push(['Youssef',f.ch2_wedding?'You take the creased invitation from your pocket. The stairs to the Fahmy flat are sketched on the back.':'A photo of the corrected invitation. Samah’s name is on the first line. “I asked him to print my name a little smaller. Look at the bottom.”'],
                     ['','In very small letters beneath the address of the wedding hall,\n\nFor directions, call Joe. English excellent.']);
-                c.seq(lines,()=>{f.stage='done';c.finish();});
+                const leaveCity=()=>c.seq(lines,()=>{f.stage='done';c.finish();});
+                if(c.bg==='journalist')CairoPress.deadline(c,leaveCity);
+                else leaveCity();
             }],['Go back to the station.',()=>station(c)]
         ]);
     }

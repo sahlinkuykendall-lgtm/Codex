@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.87 — 2026-12-18 — (branch `chatgbt-version`) Port Said • The thirteenth case
+
+- All four backgrounds now lead through Cairo and Alexandria to the Delta ticket. The Journalist follows Miriam’s email from the railway platform to the night inspection of VSSU 417882. Work the shipping desk, meet Kern, cross the terminal, document the unlisted case and make the ferry. Settle with Magdy before choosing a departure at the station.
+- Port Said has 33 street entrances, 37 rooms, nine optional stories, five commissions, fishing and three hidden finds. The lights stop at solid cover. If you get caught, try again or walk with the crew. There is a way forward without a photograph or cash.
+- In Cairo the reporter can use a redacted source, follow an old canal reference, challenge Vasse about the freight and decide whether to file. In Alexandria, look for a reply, a return docket and a second way to get a berth. The cargo story and the attribution of Miriam’s account are separate decisions.
+- Press **P** and select **Story** in Port Said. In Cairo and Alexandria press **J**, then **Q**. Proof, permissions, fees, private leads and published copy travel with the departure record. Chapter IV remains in development.
+- Added a test for 18 opening routes and a separate check for side stories, work and secrets. The continuity suite now covers 234 journeys from prepared departure states, including 108 for the Journalist. It checks the trip back as well as the ticket out.
+
 ## POKE-STYLE P0.86 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The doors next door
 
 - Opened 48 ground floors across the eight districts. Cairo now has 80 enterable addresses. Look for a mint lantern and the sign of the trade. Inside, examine the object on the left, talk to the person in the middle or refill your canteen on the right.

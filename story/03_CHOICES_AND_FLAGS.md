@@ -38,6 +38,24 @@ Three approaches are available to every background. The table gives the baseline
 | **`legal`**: go official | Call the Ministry, and Amira meets you | Log it properly and report Samy | Hand it to the coast guard *(Bassem now hunts you, +10 debt pressure)* | Publish a teaser and alert the Ministry | `rel_amira` +15, `rep_ministry` +10. **But** Radwan's office leaks it, so Lena tails you from day one in Cairo |
 | **`deal`**: take the stranger's offer | Lindqvist's "Foundation car" (Vasse) | Samy's contact (Gebali) | Bassem's buyer (Gebali) | Dieter Kern's "interview" (Vasse) | +5,000 EGP and +10 with that faction. You start Ch2 *owing* them a favor, which they collect in Ch2 |
 
+### Port Said and the reporting thread · P0.87
+
+At the station, freeze the original flags, story file, inventory, money, skills, relationships and reputation in `c1_handoff`. Cairo copies that record into `handoff.chapter1`. Alexandria preserves it at `handoff.chapter2.chapter1`. Use each chapter’s own notes when showing the story file. Revisiting a city leaves the onward ticket intact.
+
+| Decision | Saved state | Later use |
+|---|---|---|
+| Call Claire, meet Magdy, check in | `c1d_missed_call`, `c1d_fr_claire`, `c1d_greeting`, `c1d_fr_desk` | Receipts and private recollections on the roof in Cairo |
+| Approach the shipping clerk and question Kern | `c1d_papers`, `c1d_hook` | Amira’s comparison, Vasse’s opening answer and the freight slip |
+| Enter the terminal, avoid lamps and escape | `c1d_entry`, `c1d_alerts`, `c1d_escort`, `c1d_crossing` | A different observation at the café, chase timing and a harbour message |
+| Observe the inspection and record the case | `c1d_watch`, `c1d_photo`, `c1d_crate_photo` | Lena can answer what you actually saw or heard. Amira can check a rubbing too. |
+| Agree a rate and settle the fee | `c1d_rate`, `ch1d_magdy_paid`, `c1d_wire` | Payment gives custody of the negatives. Only the clock and van may be shown. The 300 EGP agreement lets Magdy resell a crop after publication. |
+| Leave by train or Foundation car | `c1_exit`, `c1d_teaser`, `c1d_interview` | The teaser identifies the reporter. The car adds 5,000 EGP, an interview and a disclosure. Neither commits the full cargo story. |
+| Trace the pilot’s voyage or Kern’s ledger | `c1d_pilot`, `c1d_sec_ledger`, `ch2_canal_index`, `ch3_register` | PS/94/17 can be traced in either city. Protect a private source even when another document confirms the trip. |
+| Verify the cargo and send or hold the copy | `ch2_source`, `ch2_press_proof`, `ch2_interview`, `ch2_press`, `ch2_resale` | Publication closes the cabin and puts the reply outside. A held story leaves other witnesses available. Keep `ch2_credit` independent. |
+| Trace the return slip and act on it | `ch3_docket_route`, `ch3_docket`, `ch3_followup`, `ch3_press_berth` | The desk can request a reply. Hoda can check the weight. Either follow-up can lead to a berth. The normal dive remains available without a slip. |
+
+Keep the complete `c1d_*` record, including unfinished leads. Only a finished story grants a permission. The full strip remains sealed for the future Delta decision.
+
 ### Giza departure record · P0.63
 
 Read `c1_handoff` once when starting Cairo. It contains the scalar story flags at departure, inventory, skills, relationships, reputation, clock and cash. Continuing to explore changes the live campsite. It does not rewrite that record. An older save with only `c1_exit` maps to the first result on its row. Preserve missing values as unknown. Neither witnesses nor permission can be inferred from an old save.

@@ -22,8 +22,9 @@ const Alex=(()=>{
     }
     function arrival(d){
         const old=copy(d.handoff),s=place('train'),start=old.chapter1||{};
+        const heat=d.bg==='journalist'?old.flags.heat??start.heat:start.heat;
         return {old,name:d.name,bg:d.bg,gender:d.gender,choices:d.choices,egyptian:d.egyptian,
-            f:{stage:'arrival',heat:start.heat||0},notes:[],bag:copy(old.bag||{}),money:old.money??0,
+            f:{stage:'arrival',heat:heat||0},notes:[],bag:copy(old.bag||{}),money:old.money??0,
             time:(old.clock??3120)+(old.flags.ch2_travel==='car'?168:155),x:s.x,y:s.y+43,room:null,dir:DIR.down};
     }
     function open(from){
@@ -80,6 +81,7 @@ const Alex=(()=>{
                 this.pin=null;save(this);
                 if(k==='dive')AlexDive.start(this);
                 else if(k==='tomb')AlexTomb.start(this);
+                else if(k==='docket')AlexPress.start(this);
                 else this.activity={kind:k,pos:0};
             },
             resolve(r){
@@ -122,7 +124,8 @@ const Alex=(()=>{
         if(n.kind==='host')AlexPlot.visit(c,c.room);
         else if(n.kind==='quay')AlexPlot.visit(c,'quay');
         else if(n.kind==='inspect'){
-            const p=place(c.room);c.note(p.exhibit,p.detail);c.say(p.exhibit,p.detail);
+            const p=place(c.room),detail=AlexPress.detail(c,p);
+            c.note(p.exhibit,detail);c.say(p.exhibit,detail);
         }else if(n.kind==='water'){
             c.bag.Canteen=1;c.say('A little shade','Fresh bread, a pinch of salt and cold water from the clay jar. You refill your canteen.');
         }else{
@@ -137,6 +140,7 @@ const Alex=(()=>{
             case 'tram':return districts;
             case 'settings':return Cairo.settings();
             case 'journal':return [c.goal(),...c.notes];
+            case 'press':return AlexPress.pages(c);
             case 'bag':return Object.entries(c.bag).filter(([k,v])=>v>0).map(([k,v])=>k+(v>1?'   × '+v:''));
             default:return ['Resume','City map','Casebook','Field bag','Settings','Save now',window.ALEX_PREVIEW?'Change journey':'Title screen'];
         }
@@ -153,7 +157,9 @@ const Alex=(()=>{
     }
     function menuInput(c,I){
         const k=c.show,items=rows(c),n=items.length,v=+!!I.down-+!!I.up,h=+!!I.right-+!!I.left;
-        if(I.menu||I.back||I.phone||k==='map'&&I.map||k==='journal'&&I.casebook||k==='bag'&&I.kit){c.show=null;Sfx.back();return;}
+        const reading=k==='journal'||k==='press';
+        if(I.menu||I.back||I.phone||k==='map'&&I.map||reading&&I.casebook||k==='bag'&&I.kit){c.show=null;Sfx.back();return;}
+        if(reading&&c.bg==='journalist'&&I.tool)return panel(c,k==='journal'?'press':'journal');
         if(k==='map'&&I.cam&&!c.room)return find(c);
         if(k==='map'||k==='tram'){
             const count=k==='map'?8:4;
@@ -180,7 +186,7 @@ const Alex=(()=>{
             const d=items[c.sel],l=d.opts.length;
             Game.setFromIndex(d.key,(Game.setIndex(d.key)+(h||1)+l)%l);Game.saveSettings();
         }
-        if(k==='journal'&&(h||I.ok))c.page=(c.page+(h||1)+(c.pages||1))%(c.pages||1);
+        if(reading&&(h||I.ok))c.page=(c.page+(h||1)+(c.pages||1))%(c.pages||1);
     }
     function find(c){
         c.show=null;
@@ -204,6 +210,7 @@ const Alex=(()=>{
             const a=c.activity;
             if(a.kind==='tomb')return AlexTomb.update(c,dt,I);
             if(a.kind==='dive')return AlexDive.update(c,dt,I);
+            if(a.kind==='docket')return AlexPress.update(c,I);
             if(I.back||I.menu)return c.resolve({left:true});
             const stars=a.kind==='stars',n=stars?8:3;
             if(I.left||I.right){a.pos=(a.pos+(I.left?-1:1)+n)%n;a.hint=false;Sfx.move();}

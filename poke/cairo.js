@@ -14,7 +14,7 @@ const Cairo=(()=>{
         return cache;
     }
     function record(s,bag){
-        return copy({...s.flags,clock:s.clock,money:s.money,bag,relations:s.rel,reputation:s.rep,skills:s.skills,debt:s.debt,heat:s.heat});
+        return copy({...s.flags,clock:s.clock,money:s.money,bag,relations:s.rel,reputation:s.rep,skills:s.skills,debt:s.debt,heat:s.heat,storyFile:s.storyFile});
     }
     function freeze(){
         const s=Game.story;
@@ -23,12 +23,12 @@ const Cairo=(()=>{
     function source(d){
         const s=d.story,r=s.flags.c1_handoff?copy(s.flags.c1_handoff):record(s,d.bag);
         r.c1_exit=r.c1_exit||'quiet';
-        if(!r.c1_last)r.c1_last=defaults[r.c1_exit];
-        const extra=d.bg==='fixer'?480:d.bg==='inspector'?70:r.c1_exit==='quiet'?85:55;
-        // Saqqara and Marsa Tarfa count from Tuesday, the field camp from
+        if(!r.c1_last&&d.bg!=='journalist')r.c1_last=defaults[r.c1_exit];
+        const extra=d.bg==='journalist'?(r.c1_exit==='deal'?155:195):d.bg==='fixer'?480:d.bg==='inspector'?70:r.c1_exit==='quiet'?85:55;
+        // Saqqara, Port Said and Marsa Tarfa count from Tuesday, the field camp from
         // Wednesday. The early Ministry appointment takes place at 07:00.
         const t=r.clock??1600;
-        const depart=d.bg==='inspector'?max(r.c1_exit==='legal'?420:300,t-1440):d.bg==='fixer'?max(0,t-1440):t;
+        const depart=d.bg==='inspector'?max(r.c1_exit==='legal'?420:300,t-1440):['fixer','journalist'].includes(d.bg)?max(0,t-1440):t;
         return {name:d.name,gender:d.gender,bg:d.bg,choices:d.choices,egyptian:d.egyptian,
             old:r,f:{stage:'arrival'},money:r.money??0,time:depart+extra,
             bag:{...r.bag,'The Codex':1},notes:[],room:null,layout:81,x:stops[6].x,y:stops[6].y+20,dir:DIR.down,visited:{},pin:null};
@@ -239,7 +239,7 @@ const Cairo=(()=>{
             (dy>0&&c.near.kind==='exit'&&c.y>261)))return use(c,c.near);
     }
     function panel(c,key){
-        CairoMotion.reset(c);c.show=key;c.sel=0;c.page=0;
+        CairoMotion.reset(c);c.show=key;c.sel=0;c.page=0;c.pressFile=false;
         if(key==='map'||key==='taxi'){
             const p=c.target();
             c.col=districts.indexOf(dist(p.district));c.local=!!p.kind;
@@ -251,6 +251,9 @@ const Cairo=(()=>{
     const menu=()=>['Resume','City map','Casebook','Field bag','Settings','Save now',window.CAIRO_PREVIEW?'Change departure':'Title screen'];
     function menuInput(c,I){
         const key=c.show;
+        if(key==='journal'&&I.tool&&c.bg==='journalist'){
+            c.pressFile=!c.pressFile;c.sel=0;c.page=0;Sfx.move();return;
+        }
         if(key==='journal'&&I.track){
             const page=CairoView.pages(c)[c.sel];
             if(page.track)return CairoCorners.follow(c,page);

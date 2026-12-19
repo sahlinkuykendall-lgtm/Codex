@@ -59,6 +59,7 @@ const CairoCinema=(()=>{
             if(w==='The parcel'&&has('dispatch number'))return shot('gebali','parcel');
             break;
         case 'villa':
+            if(d.recording)return shot('villa','recorder');
             if(w==='Conrad Vasse'){
                 if(has('Nothing signed')){
                     if(f.ch2_offer==='terms')return shot('villa','report',-1,'lena');
@@ -161,6 +162,9 @@ const CairoCinema=(()=>{
         case 'phone':
             a.r(-3,-5,7,11,ink).r(-2,-4,5,9,'#48748c').r(-2,-3,5,6,cyan)
              .hl(-1,-2,3,ivory).hl(-1,1,3,jade).px(0,4,cream);break;
+        case 'recorder':
+            a.r(-6,-3,13,7,ink).r(-5,-2,11,5,'#83929d').hl(-5,-2,11,cream)
+             .r(-4,-1,6,3,sea).hl(-3,0,4,cyan).r(3,-1,2,2,cos(t*5)>0?cherry:wine);break;
         case 'money':
             a.r(-5,-3,11,7,ink).r(-4,-2,9,5,'#4b997a').hl(-4,-2,8,cyan)
              .hl(-4,1,9,sea).r(-1,-2,2,5,cream).px(3,-1,cream);break;

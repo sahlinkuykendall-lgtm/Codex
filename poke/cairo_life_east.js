@@ -5,12 +5,14 @@ const CairoLifeEast=(()=>{
         // The Corniche
         {
             a:'sails',b:'oars',title:'The wind at knee height',
+            extra:c=>c.old.c1d_ships?'The sailmaker counts your five ships. “My niece will know every one.” ':'',
             ask:'“My niece is learning to row. I tell her to look at the pennant. She tells me I’m the only one in the boat tall enough to see it.” A strip of red sailcloth curls round your wrist.',
             early:'“I can get a child the length of the boat with two stools and a broom. The wind is harder to teach.”',
             cloth:['Tie a ribbon to the oarlock.','Knot the ribbon low with the carpenter.','The red tail lifts. The little rower changes sides before her uncle can open his mouth.','“She took me out today. Made me sit in the short seat.”','“A hand’s length ought to do. The carpenter can tie it low enough for her.”','A red streamer trails behind the practice paddle.'],
             kite:['Fold a tiny kite.','Fit a mast to the practice bench.','The carpenter opens the high window. On a length of cotton, your kite points out a draught nobody knew was there.','“Half the street’s on the rowing team. Nobody’s got wet yet.”','“I’ve got a spool of thread somewhere. See if the carpenter can make a mast.”','A row of tiny kites hangs above the practice bench.']
         },{
             a:'nets',b:'birds',title:'One blue thread',
+            extra:c=>c.old.c1d_sec_poster?'The net mender recognises the liner on your poster from an old postcard. ':'',
             ask:'A kingfisher keeps taking blue twine from the repair basket. “I want to see where it goes. I can spare half a morning or the bottom of this old net.”',
             early:'“A blue flash? Sit down. Keep watching that branch even when your eyes get bored.”',
             watch:['Take the morning watch.','Watch through the slit facing the reeds.','A bird drops the thread. A second blue flash grabs it. The birder closes one eye. “I owe your friend an apology. There are two thieves.”','Two scraps of blue wool sit on the sill. “One each. I like a quiet life.”','“I’ll cover the basket. The birder has a spare pair of glasses.”','Two blue marks on the tally sheet. Always in pairs now.'],
@@ -42,7 +44,7 @@ const CairoLifeEast=(()=>{
             a:'lawcopy',b:'atlas',title:'A street of two names',
             ask:'“Every letter for the old bathhouse comes back.” The typist feeds a sheet into the carriage. “Our street got a new name last spring. Nobody told the postman’s map.”',
             early:'“If you see my brother at the typing office, tell him the bathhouse never moved. I drew the turn wrong.”',
-            extra:c=>c.bg==='archaeologist'&&c.old.c1_last==='custody'?'As you did with Amira, you check that both copies agree. ':'',
+            extra:c=>c.old.c1d_letters?'You remember the letters from the balcony in Port Said. The shop that always opens tomorrow. ':c.bg==='archaeologist'&&c.old.c1_last==='custody'?'As you did with Amira, you check that both copies agree. ':'',
             index:['Type both names on a strip.','File the strip under both names.','The seller cuts two little windows in the index. The same lane shows through under either name. The typist’s first letter goes through.','“A reply! I’ve never had a complaint delivered so promptly.”','“The map seller has a filing system. I’d love to know what it is.”','Letters start finding the bathhouse under both names.'],
             walk:['Draw the walk from the corner.','Check the turn at the bakery.','A grease mark on your sketch lands right on the turn. The map seller stamps a round loaf where the alley begins.','The postman’s bicycle leans against the door. Two warm rolls sit on the rack.','“Will you take this to my brother at the map shop? He won’t hear it from me.”','A tiny loaf has made its way onto the next edition of the street map.']
         },

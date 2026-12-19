@@ -331,8 +331,8 @@ const GizaTitle = (() => {
             label(g,items[i],x+7,mid-6,on?ivory:'#b3c3ce','center');
         }
         if(footer)fit(g,'↑ ↓  Choose    ENTER  Select',x,h-19,min(w-12,2*x-9),'#afbccb','center');
-        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P0.86':'P0.86',w-9,h-19,w*.39,'#9da7bc','right');
-        else fit(g,'P0.86',w>>1,h-16,w-10,'#a6aebe','center');
+        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P0.87':'P0.87',w-9,h-19,w*.39,'#9da7bc','right');
+        else fit(g,'P0.87',w>>1,h-16,w-10,'#a6aebe','center');
         g.restore();
     };
     // Four prologue paintings. Work from a common width and preserve
@@ -487,8 +487,7 @@ const GizaTitle = (() => {
         const stats=last-(narrow?112:69),ph=stats-top-5,dy=floor((narrow?124:ph)/4),ty=narrow?top+127:top;
         back(g,t,w,h);a.r(0,0,w,h,'#10142ae3');
         label(g,'CHOOSE YOUR STORY',x+3,by+10,gold);
-        const preview=B.id==='journalist';
-        fit(g,'CHAPTER  '+B.chapter+(preview?'   /   PREVIEW ONLY':''),w-x-1,by+10,width-127,preview?amber:mint,'right');
+        fit(g,'CHAPTER  '+B.chapter,w-x-1,by+10,width-127,mint,'right');
         BACKGROUNDS.forEach((bg,i)=>{
             const on=i===I.bg,y=top+dy*i,u=x+19,v=y+(dy>>1)-2;
             panel(g,x,y,lw,dy-3,on);
@@ -527,8 +526,7 @@ const GizaTitle = (() => {
             for(const ln of text){fit(g,ln,x+51,v,width-60);v+=12;}
             v+=narrow?0:6;
         }
-        const help=preview?'Ends at the shipping agent in Port Said.   ENTER Preview   ESC Back':
-            B.origin ? '↑ ↓ Story   ← → '+(eg?'Egyptian':'Foreign')+'   ENTER Select   ESC Back' : '↑ ↓  Story      ENTER  Select      ESC  Back';
+        const help=B.origin ? '↑ ↓ Story   ← → '+(eg?'Egyptian':'Foreign')+'   ENTER Select   ESC Back' : '↑ ↓  Story      ENTER  Select      ESC  Back';
         fit(g,help,w>>1,last+5,width,'#e1ddc9','center');
     }
     function intro(g,I){

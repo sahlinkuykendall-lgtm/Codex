@@ -12,6 +12,12 @@
 
 ---
 
+## The empty sling · P0.87
+
+After meeting Dina, a Journalist can compare three return slips at Theodora pier. A public story shuts the cabin but leaves a posted reply. Otherwise the source depends on the interview, the Ministry or Magdy. Even a reporter with no introduction can read the public copies. A pilot or ledger lead can also be followed at the Bibliotheca.
+
+Choose where to send the matching docket. At the hotel, pursue the right of reply. At Marine Survey, Hoda can check the weight. Each completed follow-up offers another way to book a berth. Skipping the whole investigation still leaves the normal harbour routes and the Delta ticket available.
+
 ## Playable in P0.84 • The Fifth Fare
 
 The first pass follows the main story to the Delta ticket. The regional outline below also describes future expansions. The main chapter can be completed without optional work or cash. The steam of a morning market, a guard changing shifts and a crew signing a sheet all run on local time. A dialogue waits for input.

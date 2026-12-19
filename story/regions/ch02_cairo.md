@@ -12,6 +12,12 @@ Miriam booked a table for three. Bishoy thought she was bringing a student. By F
 | Home base | Umm Hassan's rooftop room in Darb al-Ahmar. Later, the Zamalek flat |
 | Main route | Arrival → Rooftop → Thursday appointment → Bab Zuweila → Friday reading → Four standing appointments in any order → Alexandria |
 
+## The cargo desk · P0.87
+
+The way in at Port Said suggests what to watch for at the café. The clerk’s carbon and the reporter’s own photograph or rubbing let Amira check the extra case. Use the canal archive before the appointment if the pilot or the ledger supplied a lead. A reporter who rode in Kern’s car owes Vasse an interview. The reader of the Codex and the credit for the account remain free choices.
+
+Before the Alexandria train, Claire reads back the cargo piece. Run it with any required disclosure or hold it. The old teaser, a private photograph and the attribution of Miriam’s account each have their own permissions. Only the cargo story releases Magdy’s negotiated resale rights.
+
 ## Playable in P0.80
 
 The main route reaches the station and records the departure. Giza, Saqqara and Marsa Tarfa can enter from their chapter cards. For the map, Ramses has its own district. The archive and hotel are in Zamalek. The lamp mark and the keeper’s letter are discoverable through conversations. Marwa, the hotel service lift and the switchboard require earned leads and stay off the public map.
@@ -90,7 +96,7 @@ Every pair has two possible resolutions. Eleven have another if you bring the ri
 
 ## 1 • The first fare
 
-**When you arrive.** Read the departure saved at the chapter card. The Inspector leaves Saqqara on Wednesday. The Fixer comes north from Marsa Tarfa on Wednesday by bus or lorry. The Journalist's planned route from Port Said also gives them Wednesday evening in town. Let those players use the extra time. The Giza shift starts Wednesday at 20:30 and may run to Thursday at 04:40. Carry the date over midnight, then allow for the actual trip. A player who left at dawn sees morning traffic.
+**When you arrive.** Read the departure saved at the chapter card. The Inspector leaves Saqqara on Wednesday. The Fixer comes north from Marsa Tarfa on Wednesday by bus or lorry. The Journalist leaves Port Said early Wednesday. Allow 195 minutes by train or 155 by car. Let those players use the extra time. The Giza shift starts Wednesday at 20:30 and may run to Thursday at 04:40. Carry the date over midnight, then allow for the actual trip. A player who left at dawn sees morning traffic.
 
 The open-ended clock after **Keep exploring** belongs to the old area. Start Cairo from the original handoff once. Returning to the hub resumes Cairo time. The chapter card never pays a second advance, adds a second debt or awards the same relationship change twice.
 
@@ -121,7 +127,7 @@ Keep what the player actually brought. Each route reaches the same cab for a dif
 | Archaeologist | The watermelon truck stops beside the taxi rank, Amira calls a taxi for the last stretch, the Mercedes drops you at a hotel you never booked, or the workers' minibus unloads beside the Lada. Play the matching Giza scene below. |
 | Inspector | On leave, board with the Mit Rahina oranges. On the official route Amira gets a call about **SAQ/EV/0419** while you're still in her Hyundai and sends you on separately. With Karim's money, the service phone counts down the week you promised him. If Samy fled, save his Alexandria lead. If he was exposed, Karim's riders recognize you at the Khan even if you later took their money. |
 | Fixer | At the bus stop a chicken lands on Youssef's bonnet. At the lorry stop he has to shout over the reversing alarm. Amira expects a personal delivery on the official route. Keep the actual debt balance, Bassem's threats, the tracker's fate, the promise to Lena and Zaki's condition. A message from Rana can reach you if you said goodbye. Zaki's boat still depends on saving him. |
-| Journalist | At the Port Said connection Claire wants a headline before you have a room. On the official route your teaser is already on Youssef's phone. On the deal route Kern sends a dinner time. A negotiated day rate in Port Said is only a promise. Magdy decides whether to release his pictures in the Delta according to whether you paid him. |
+| Journalist | At the Port Said connection Claire wants a headline before you have a room. On the official route your teaser is already on Youssef's phone. On the deal route Kern sends a dinner time. Paying Magdy on the ferry gives you his sealed negatives and permission to show the van and clock. Keep the faces private. |
 
 ### Eight ways out of Giza
 

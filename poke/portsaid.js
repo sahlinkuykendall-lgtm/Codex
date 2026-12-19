@@ -92,6 +92,7 @@ function portSaidLayout() {
         ['corniche', 'THE CORNICHE', 30, 5, 3], ['sca', 'THE CANAL AUTHORITY', 52, 11, 3], ['fishmarket', 'THE FISH MARKET', 18, 34, 3], ['lighthouse', 'THE OLD LIGHTHOUSE', 31, 11, 2],
     ];
     const doors = [['c1d_hotel', 'spr', 'INT_HOTEL1D', 'The Hotel'], ['c1d_studio', 'spr', 'INT_STUDIO', "Magdy's Studio"]];
+    doors.push(...c1dRoomDoors());
     const fences = [[24, 40, 39], [42, 62, 39]], fencesV = [[24, 39, H]];
     const lush = (tx, ty) => tx < 12;
     const lanes = (tx, ty) => tx > 24 && tx < 58 && (ty === 42 || ty === 46 || ty === 50 || ty === 54);

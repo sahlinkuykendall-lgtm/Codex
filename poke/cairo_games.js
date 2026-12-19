@@ -175,6 +175,8 @@ const CairoGames = (() => {
         [s.title,s.intro,s.gates]=routes[s.route];
         s.lead=f.ch2_seat==='door'?93:128;
         s.early=f.ch2_seat==='door'?92:78;
+        if(s.c.old?.c1d_crossing==='run')s.early+=10;
+        if(s.c.old?.c1d_crossing==='crew'&&s.route==='lane')s.lead-=22;
         s.d=0;s.next=0;s.jump=-300;
         s.clean=true;
         s.still=s.reduced;

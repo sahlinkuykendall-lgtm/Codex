@@ -8,6 +8,8 @@ const CairoWatch=(()=>{
     function phase(c){
         const f=c.f,h=c.old;
         if(f.ch2_complete||f.stage==='done'||c.room)return null;
+        if(f.stage==='cafe'&&f.ch2_rent&&!f.watch_roof&&c.bg==='journalist'&&
+            (h.c1_exit==='legal'||h.c1_exit==='deal'))return 'roof';
         if(f.stage==='cafe'&&f.ch2_rent&&!f.watch_roof&&c.bg==='archaeologist'&&
             ((h.c1_exit==='legal'&&h.c1_last==='file')||
             (h.c1_exit==='deal'&&['advance','receipt'].includes(h.c1_last))))return 'roof';
@@ -33,7 +35,8 @@ const CairoWatch=(()=>{
             anim:0,walk:false,clock:0,originX:c.x,originY:c.y,visible:false};
         const h=c.old,f=c.f;
         const familiar=h.farouk_plate||h.lena_photos||f.ch2_phones||f.watch_roof;
-        const intro=leg==='roof'?(h.c1_exit==='deal'?'The car from the hotel. The driver has changed.':'The second car from the Ministry road has pulled over.'):
+        const intro=leg==='roof'&&c.bg==='journalist'?(h.c1_exit==='deal'?'The Foundation car that dropped me at Ramses. Someone else is at the wheel.':'The man who followed Amira to the door has folded the paper right through my byline.'):
+            leg==='roof'?(h.c1_exit==='deal'?'The car from the hotel. The driver has changed.':'The second car from the Ministry road has pulled over.'):
             (f.watch_roof?'The Mercedes again. This time the man has the sports page.':
             f.ch2_phones?'There’s the green plate from the café. One of the men from the corner table has bought a paper.':'A man leans against a Mercedes by the gate. He turns the page whenever I stop.');
         c.note(leg==='roof'?'An extra edition':'The paper at the gate',intro+(familiar?' The green plate has a chip under the last digit.':'')+

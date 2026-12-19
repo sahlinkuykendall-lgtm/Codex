@@ -84,7 +84,10 @@ AREAS.journalist = {
         storyFile('miriam_email', 'Miriam\'s email', '"If I stop answering, follow the Vasse shipments. Port Said, container VSSU 417882. I\'m sorry. — M." Sent three days ago. She hasn\'t answered since.');
         p.dir = DIR.down;
         task('c1d_claire', 'Call Claire back. (P: phone → CONTACTS)');
-        setTimeout(() => startDialogue('c1d_start'), 700);
+        const record=Story.s;
+        setTimeout(() => {
+            if(Game.state==='play'&&Story.s===record&&!Dlg.active&&!sflag('c1d_claire')&&!sflag('c1d_magdy'))startDialogue('c1d_start');
+        },700);
     },
     frame(dt) { c1dShips(dt); }, sync() { C1D.ship = null; }, clockPassed() { },
     door() { return false; },
@@ -112,19 +115,19 @@ function c1dShips(dt) {
 scene('c1d_start', {
     speaker: 'System',
     text: `Twenty to nine, Tuesday morning. The train from Cairo comes in under the canopy and stops, because there is nowhere further to go: past the buffers there is only Port Said, and then the sea.\n\nThe air smells of salt and diesel and frying. Somewhere a ship's horn goes, long and low, like a cow the size of a building.\n\nYour phone buzzes in your pocket. Claire. Of course it is.`,
-    choices: [{ text: 'Answer it.', nextScene: 'c1d_claire1' }, { text: 'Let it ring. (Call her back later: P → CONTACTS.)', onSelect: () => Toast.show('The phone: P. CONTACTS to call. STORY is your story file.', 6) }],
+    choices: [{ text: 'Answer it.', nextScene: 'c1d_claire1' }, { text: 'Let it ring. (Call her back later: P → CONTACTS.)', onSelect: () => { sflag('c1d_missed_call',true); Toast.show('P   Contacts to call Claire. Story holds your notes.', 6); } }],
 });
 scene('c1d_claire1', {
     speaker: 'Claire',
     text: () => `"You're there? Good. Listen to me." Claire Fontaine, your editor, from a desk in Paris covered in other people's stories. "One week. I've put twelve thousand pounds on the expense account, and I want receipts. Real ones, not napkins."\n\nA pause, and the click of her lighter. "This woman, Hale. You think she's in trouble?"`,
     choices: [
         { text: '"She said if she stopped answering, follow the shipments. She\'s stopped answering."', nextScene: 'c1d_claire2' },
-        { text: '[French] "Claire, je pense qu\'elle a peur. Et elle n\'avait jamais peur."', onSelect: () => { skillXP('french', 10, 'Claire'); rel('claire', 3, true); }, nextScene: 'c1d_claire2' },
+        { text: '[French] "Claire, je pense qu\'elle a peur. Et elle n\'avait jamais peur."', onSelect: () => { sflag('c1d_fr_claire',true); skillXP('french', 10, 'Claire'); rel('claire', 3, true); }, nextScene: 'c1d_claire2' },
     ],
 });
 scene('c1d_claire2', {
     speaker: 'Claire',
-    text: `"Then follow them." The lighter again. "I've got you a stringer: Magdy Hanna. Photographer, knows the port, knows everybody, speaks Arabic, which you don't. He's meeting you off the train. He'll be the one with the sign."\n\n"And darling: don't get arrested. Do get the story. In that order, if you can manage it."\n\nShe hangs up before you can answer. She always does.`,
+    text: () => sflag('c1d_magdy')?'“Magdy says he found you. Good. He knows who handles the loans. Keep him in the picture, will you? Whatever you do, don’t put him in the paper.”':`"Then follow them." The lighter again. "I've got you a stringer: Magdy Hanna. Photographer, knows the port, knows everybody, speaks Arabic, which you don't. He's meeting you off the train. He'll be the one with the sign."\n\n"And darling: don't get arrested. Do get the story. In that order, if you can manage it."\n\nShe hangs up before you can answer. She always does.`,
     choices: [{ text: 'Put the phone away.', onSelect: () => c1dClaireDone() }],
 });
 function c1dClaireDone() {
@@ -141,8 +144,8 @@ scene('c1d_magdy', {
     speaker: 'Magdy Hanna',
     text: () => `A round man in a photographer's vest with too many pockets, a red cap and a moustache like a scrubbing brush, holding up a sheet of cardboard on which somebody has written your name in marker, very nearly correctly.\n\nHe sees you looking at it and lowers it with dignity. "Is close," he says. "Welcome to Port Said, the most beautiful city in Egypt. Magdy Hanna. Photographer, fixer, translator, guide, and if you need a wedding, I do weddings."\n\nHe shakes your hand like a man pumping water. "Claire says you are the best. Claire says also you never pay for coffee."`,
     choices: [
-        { text: '"Claire exaggerates. About the first part."', onSelect: () => rel('magdy', 3, true), nextScene: 'c1d_magdy2' },
-        { text: '"I\'ll pay for the coffee. What do you know about the port?"', nextScene: 'c1d_magdy2' },
+        { text: '"Claire exaggerates. About the first part."', onSelect: () => { sflag('c1d_greeting','joke'); rel('magdy', 3, true); }, nextScene: 'c1d_magdy2' },
+        { text: '"I\'ll pay for the coffee. What do you know about the port?"', onSelect: () => sflag('c1d_greeting','coffee'), nextScene: 'c1d_magdy2' },
     ],
 });
 scene('c1d_magdy2', {
@@ -156,12 +159,14 @@ scene('c1d_magdy3', {
     choices: [{ text: '"See you at the studio."', onSelect: () => c1dMagdyDone() }],
 });
 function c1dMagdyDone() {
+    if(sflag('c1d_magdy'))return;
     sflag('c1d_magdy', true); taskDone('c1d_magdy'); rel('magdy', 5, true);
     const m = Game.maps.ch1, e = m.ents.find(q => q.id === 'c1d_magdy'), st = m.ents.find(q => q.id === 'c1d_studio');
-    if (e && st) { e.walkTo = [st.x + st.w * 0.7, st.y + st.d + 10]; e.ghost = true; }
+    if (e && st) { e.noLook = true; e.walkTo = [st.x + st.w * 0.7, st.y + st.d + 10]; e.ghost = true; }
     storyNote('Magdy Hanna', 'Claire\'s stringer: a photographer in a vest with too many pockets. Knows the port; his cousin works nights in the container terminal. "First the hotel, then my studio. I\'ve asked some questions already, about your container."');
-    task('c1d_hotel', 'Check in at the hotel on the waterfront.');
-    task('c1d_studio', 'Magdy\'s studio, the street behind the hotel: coffee, and what he\'s found out.');
+    if (!sflag('c1d_studio')) task('c1d_studio', 'Magdy\'s studio, the street behind the hotel: coffee, and what he\'s found out.');
+    if (!sflag('c1d_hotel')) task('c1d_hotel', 'Check in at the hotel on the waterfront.');
+    Game.save();
 }
 
 // ---- the hotel: the desk, your room ----
@@ -170,7 +175,7 @@ scene('c1d_desk', {
     speaker: 'Desk Clerk',
     text: () => sflag('c1d_hotel')
         ? `The desk clerk looks up from his crossword. "Everything is satisfactory? The ships are not too loud? Some guests complain about the ships." He spreads his hands. "It is the Suez Canal. What can we do."`
-        : `Behind a mahogany desk worn pale by a century of elbows, a desk clerk in a blue jacket with gold buttons, grey hair combed flat. Your bag is already beside him; the porter was quicker than you.\n\n"Welcome, welcome. Your passport, please, and you are with the press?" He looks at your press card the way people look at a dog that might bite. "A journalist. We had a journalist in 1973. Very nice man. He drank."`,
+        : `Behind a mahogany desk worn pale by a century of elbows, a desk clerk in a blue jacket with gold buttons, grey hair combed flat. ${sflag('c1d_magdy')?'Your bag is already beside him. The porter was quicker than you.':'He clears a space for your bag beside a silver bell.'}\n\n"Welcome, welcome. Your passport, please, and you are with the press?" He looks at your press card the way people look at a dog that might bite. "A journalist. We had a journalist in 1973. Very nice man. He drank."`,
     get choices() {
         if (sflag('c1d_hotel')) return [{ text: 'Breakfast. (included until ten)', onSelect: () => c1dBreakfast() }, { text: '"Everything\'s fine."' }];
         return [
@@ -184,6 +189,7 @@ function c1dCheckIn(fr) {
     if (fr) { skillXP('french', 15, 'the hotel'); sflag('c1d_fr_desk', true); }
     pocket('Room key');
     storyNote('The hotel', fr ? 'The desk clerk was so pleased to be asked in French that he moved you to the fourth floor, "the best view in Port Said, the room where the Prince stayed in 1922, I think." Room 41.' : 'Room 41, fourth floor, on the canal side. The desk clerk had a journalist in 1973. He drank.');
+    Game.save();
     startDialogue(fr ? 'c1d_desk_fr' : 'c1d_desk_key');
 }
 scene('c1d_desk_fr', { speaker: 'Desk Clerk', text: `His whole face changes. "Ah! Vous parlez français!" He reaches past the key on the counter for a different one, a heavier one with a brass tassel. "Then you must have forty-one. The fourth floor, the best view in Port Said. A prince stayed in it in 1922, I think, or a cotton merchant. Somebody important."\n\n"Breakfast is until ten, on the house. Bienvenue à Port-Saïd."`, choices: [{ text: '"Merci beaucoup."' }] });
@@ -214,11 +220,11 @@ scene('c1d_stairs', {
 STORY_SCRIPTS.c1d_magdy_studio = 'c1d_magdy_studio';
 scene('c1d_magdy_studio', {
     speaker: 'Magdy Hanna',
-    text: () => sflag('c1d_studio')
-        ? `Magdy looks up from a wedding album he's retouching, a bride's face under his brush getting slowly younger. "The shipping agent. Third floor. Choose your face before you go up: buyer, clerk, or the boy with the parcel."`
+    text: () => sflag('c1d_hook') ? 'Magdy has a wedding album open on the bench. Your copy of the night list is tucked between two pictures of the groom.' : sflag('c1d_papers') ? '“Kern is at the waterfront café. I can see his car from the window. Give him a minute to order both coffees.”' : sflag('c1d_studio')
+        ? `Magdy looks up from a wedding album he's retouching, a bride's face under his brush getting slowly younger. "The shipping agent. Third floor. Choose your face before you go up: buyer, clerk, or a courier with a parcel."`
         : `Magdy is behind his counter in a studio full of other people's best days: brides in frames, babies on cushions, a painted backdrop of a Swiss lake that has been in a thousand wedding photos. An old enlarger in the corner, a curtain to the darkroom, and a brass coffee pot on a gas ring, already bubbling.\n\n"Sit, sit." He pours two tiny cups of coffee, thick as mud. "So. Your container."`,
     get choices() {
-        if (sflag('c1d_studio')) return [{ text: 'Leave him to his bride.' }];
+        if (sflag('c1d_studio')) return [...PortSide.studio(), { text: 'Leave him to his bride.' }];
         return [{ text: 'Drink the coffee. "Tell me."', onSelect: () => drink(15, 'Magdy\'s coffee, thick and sweet, with cardamom'), nextScene: 'c1d_studio2' }];
     },
 });
@@ -229,17 +235,18 @@ scene('c1d_studio2', {
 });
 scene('c1d_studio3', {
     speaker: 'Magdy Hanna',
-    text: `Magdy counts on his fingers. "A buyer: you want to ship something, very valuable, very quiet, like the Swiss. A clerk from the port, come about the paperwork: you fill in their forms better than they do. Or the boy with the parcel, who waits at the desk while nobody looks at him." He shrugs. "With your French, the clerk believes anything. The press card... the press card, sometimes it opens a door, sometimes it closes the whole building."\n\nHe finishes his coffee. "And my day rate is five hundred, plus expenses. Claire said you would pay me at the end. Claire says lots of things."`,
+    text: `Magdy counts on his fingers. "A buyer: you want to ship something, very valuable, very quiet, like the Swiss. A clerk from the port, come about the paperwork: you fill in their forms better than they do. Or a courier with a parcel, who waits at the desk while nobody looks at him." He shrugs. "With your French, the clerk believes anything. The press card... the press card, sometimes it opens a door, sometimes it closes the whole building."\n\nHe finishes his coffee. "And my day rate is five hundred, plus expenses. Claire said you would pay me at the end. Claire says lots of things."`,
     choices: [
         { text: '"Five hundred is fair. You\'ll get it at the end, I promise."', onSelect: () => { sflag('c1d_rate', 500); rel('magdy', 5, true); c1dStudioDone(); } },
-        { text: '[Haggling] "Three hundred, and the photos are yours to sell afterwards."', onSelect: () => { sflag('c1d_rate', 300); skillXP('haggling', 10, 'Magdy'); rel('magdy', -3, true); c1dStudioDone('haggled'); } },
+        { text: '[Haggling] "Three hundred. You keep the resale rights after our story runs."', onSelect: () => { sflag('c1d_rate', 300); skillXP('haggling', 10, 'Magdy'); rel('magdy', -3, true); c1dStudioDone('haggled'); } },
     ],
 });
 function c1dStudioDone(h) {
     sflag('c1d_studio', true); taskDone('c1d_studio');
     storyFile('vssu', 'Container VSSU 417882', 'VSSU: the owner code is the Vasse Foundation\'s (Switzerland: museum loans, exhibitions). Magdy\'s cousin saw it on the terminal\'s night list: in the stacks, row fourteen, waiting for a ship.');
-    storyNote('Magdy Hanna', (h ? 'He took three hundred a day, with a look, and the right to sell the photos afterwards. ' : 'Five hundred a day, paid at the end. ') + 'The Foundation\'s shipping agent: Maritime & General, third floor, the building with the brass plates. Go in as a buyer, a port clerk, or the boy with the parcel.');
+    storyNote('Magdy Hanna', (h ? 'He took three hundred a day, with a look, and the right to sell the photos once we go to press. ' : 'Five hundred a day, paid at the end. ') + 'The Foundation\'s shipping agent: Maritime & General, third floor, the building with the brass plates. Go in as a buyer, a port clerk, or a courier with a parcel.');
     task('c1d_agent', 'The shipping agent\'s office, third floor: get the container\'s papers. (Buyer, clerk, or delivery.)');
+    Game.save();
     storyNotice(h ? '"Three hundred," Magdy says. "My mother would be ashamed of both of us."' : 'Next: the shipping agent\'s office.');
 }
 
@@ -416,7 +423,7 @@ ROOMS.INT_STUDIO = {
         put(20, W + 40, FURN1D.umbrella()); put(116, W + 40, FURN1D.umbrella());
         put(pw - 70, W + 6, FURN1D.enlarger(), null, { label: 'Enlarger', say: ['System', 'An old enlarger for printing from film, polished and loved. "Digital is quick," Magdy says. "Film is true."'] });
         put(pw - 40, W + 6, FURN1D.coffee(), null, { label: 'Coffee', say: ['System', 'A brass coffee pot on a gas ring, and two tiny cups.'] });
-        put((pw >> 1) - 10, W + 52, FURN.desk(64, false), null, { label: 'The Counter', say: ['System', 'Magdy\'s counter: a wedding album open at a bride he\'s retouching, a magnifying glass, an ashtray full of pencil shavings, a rubber stamp: STUDIO MAGDY, PORT SAID, PHOTOS FOR ALL OCCASIONS.'] });
+        put((pw >> 1) - 10, W + 52, FURN.desk(64, false), 'c1d_magdy_counter', { label: 'Magdy Hanna', say: ['System', 'Magdy\'s counter: a wedding album open at a bride he\'s retouching, a magnifying glass, an ashtray full of pencil shavings, a rubber stamp: STUDIO MAGDY, PORT SAID, PHOTOS FOR ALL OCCASIONS.'] });
         personAt(map, (pw >> 1) + 22, W + 46, 'c1d_magdy_studio', 'Magdy Hanna', 'c1d_magdy', 0);
         put(pw - 44, ph - 66, FURN.plant());
     },

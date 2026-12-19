@@ -258,7 +258,7 @@ const Game = {
         needsTutorial();                                   // (once: what water and food do, poke/systems.js)
         area().frame(dt);                                  // the story's timed events, and the world matching the story
         const gz = area().giza;
-        if (gz && (Dlg.active || this.arrivalRais)) return;
+        if ((gz && (Dlg.active || this.arrivalRais)) || (area()===AREAS.journalist && (this.fade || Dlg.active))) return;
         if (gz) {
             GizaChance.step();
             GizaIncidents.step(dt, I);
@@ -336,6 +336,7 @@ const Game = {
         });
     },
     goOutside() {
+        if (area().beforeExit?.()) return;
         const up = this.map.up;
         if (up) {                                                      // a ladder up to the level above, not the open air
             Sfx.door(); clockAdvance(5); this.player.y = this.map.exit.y;
@@ -445,6 +446,7 @@ const Game = {
         if (Menu.open) Menu.draw(g);
         if (this.state === 'play' && !Mini.cur && !Menu.open) {
             if (area().giza && !Phone.open && !Picture.open && !WorldMap.open && !EndCard.open) GizaHud.notices(g, this.frameTime ?? 1 / 60);
+            else if (area()===AREAS.journalist) PortWatch.notices(g,this.frameTime ?? 1 / 60);
             else if (!area().giza) { Toast.draw(g, 1 / 60); Notice.draw(g, 1 / 60); }
         }
         if (WorldMap.open) WorldMap.draw(g);
@@ -485,6 +487,7 @@ const Game = {
         else if (m.outdoor) CampGround.draw(g, cx, cy, VW, VH);
         else if (giza) GizaInteriors.backdrop(g,m,cx,cy);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
+        if (m.outdoor && this.player.bg==='journalist') PortStreet.ground(g,cx,cy);
         const L = this.light(), night = L.dark > 0.5;
         // everything that stands, back to front
         const vis = [];
@@ -574,6 +577,11 @@ const Game = {
                     const dx = Math.round(d.x + d.w / 2 - cx), dy = Math.round(d.y + d.h - cy);
                     [[1, 0.1], [0.66, 0.13], [0.36, 0.16]].forEach(([k, al]) => TA.poly([[dx - 9, dy - 5], [dx + 9, dy - 5], [dx + 9 + Math.round(20 * k), dy - 3 + Math.round(30 * k)], [dx - 9 - Math.round(20 * k), dy - 3 + Math.round(30 * k)]], 'rgba(255,214,150,' + (al * a).toFixed(3) + ')'));
                 }
+                if (m.outdoor && area()===AREAS.journalist && PortReport.inYard()) {
+                    // Keep the silhouette legible without adding a visible torch to the stealth route.
+                    const x=Math.round(p.x-cx),y=Math.round(p.y-13-cy);
+                    for (const r of [33,25,19,14]) TA.ell(x,y,r,r+3,'rgba(192,211,249,'+(.095*L.dark)+')');
+                }
                 if (m.dark) { const x = Math.round(p.x - cx), y = Math.round(p.y - 14 - cy); [[1, 0.18], [0.66, 0.24], [0.36, 0.3]].forEach(([k, al]) => TA.ell(x, y, Math.round(90 * k), Math.round(72 * k), 'rgba(255,220,160,' + al + ')')); }   // your torch
             }
             g.globalCompositeOperation = 'multiply'; g.drawImage(this.tintC, 0, 0); g.globalCompositeOperation = 'source-over';
@@ -607,9 +615,10 @@ const Game = {
             }
         }
         if (giza) { GizaHud.draw(g); GizaNight.hud(g); return; }
-        Banner.draw(g);
+        if (area()===AREAS.journalist) PortWatch.hud(g);
+        else Banner.draw(g);
         Hud.draw(g);                                       // water, food, and the compass to the tracked task
-        if (this.hintT < 14 && !Dlg.active) Txt.draw(g, 'MOVE: WASD / arrows    RUN: Shift    LOOK / TALK: Space    MAP: M    MENU: Esc', VW >> 1, VH - 14, { col: '#ffffff', shadow: '#30302c', align: 'center' });
+        if (this.hintT < 14 && !Dlg.active && area()!==AREAS.journalist) Txt.draw(g, 'MOVE: WASD / arrows    RUN: Shift    LOOK / TALK: Space    MAP: M    MENU: Esc', VW >> 1, VH - 14, { col: '#ffffff', shadow: '#30302c', align: 'center' });
         if (Dlg.active) Dlg.draw(g);
     },
     tag(g, s, x, y) {

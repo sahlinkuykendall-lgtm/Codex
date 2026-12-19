@@ -12,6 +12,14 @@
 
 ---
 
+## The thirteenth case · P0.87
+
+The train arrives on Tuesday at 08:40. Answer Claire on the platform, call back or take her call at Magdy’s studio. Waiting at the gate brings the night shift on duty. The inspection waits for the player. Any terminal approach can lead to either vantage point. If spotted, retry from cover or let the crew screen you.
+
+The list accounts for twelve loan cases. A thirteenth travels as lifting gear. A rubbing is enough to ask Amira about it. Miriam’s note asks who paid the fifth fare and reminds the reporter of a promise to let her read the story. In Cairo the desk can publish the cargo discrepancy without naming a worker or revealing the book.
+
+Magdy takes the agreed fee on the ferry. If short, ask Paris to wire it. His negatives are separate from the player’s photographs. He permits only the van and clock to be shown. Cross back from Port Fouad for the 04:40 departure. At the station the player can still defer the decision.
+
 ## PREMISE
 
 Three days ago, Dr. Miriam Hale (whom you interviewed years ago about looted antiquities)
@@ -81,6 +89,10 @@ She stopped answering. Your editor **Claire** gave you a week and an expense acc
 | SQ-01D-03 | The Fish Market Fraud | Fish seller | Someone's rigging the scales. Expose them | Local rep, and a free-fish perk |
 | SQ-01D-04 | Canal Pilot's Tale | Retired canal pilot | His memories of the 1956 Suez Crisis (real history). Record them | Lore, and a lead: the Foundation shipped "cultural items" through the canal in the 1990s too |
 | SQ-01D-05 | The Stolen Press Card | Pickpocket | Get your press card back | Teaches the robbery recovery system |
+| SQ-01D-06 | The Balcony Letters | Woman on the balcony | Read the family letters | A printer in Cairo and a writing desk in Alexandria bring the letters back |
+| SQ-01D-07 | The Ship-Spotter | Boy at the canal | Photograph five ships | A sailmaker recognises the ships and a launch record gains a name |
+| SQ-01D-08 | The Simsimiyya | Waterfront musician | Replace a string and record the tune | A new answer in Cairo and a familiar tune in Alexandria |
+| SQ-01D-09 | The Old Lighthouse | Lighthouse keeper | Match the skyline or use the keeper’s slide after dark | A clue to reading another skyline |
 
 ## JOBS
 - Photography commissions (the port, weddings, tourists)
@@ -91,6 +103,7 @@ She stopped answering. Your editor **Claire** gave you a week and an expense acc
 - An 1869 canal-opening commemorative medal (Rare) hidden in an old customs house
 - A Foundation shipping ledger in Dieter's office safe (Lockpicking 1). It's evidence for
   the story file
+- A steamship poster rolled up at the department store
 
 ## LEAVING
 Train or Foundation car to **Ch2 Cairo**. Journalist-unique Ch2 hooks: Claire's calls, and

@@ -16,6 +16,7 @@ function encounters(c){
     function reminders(){
         const a=[];
         if(f.ch2_seat)return a;
+        if(CairoPress.lead(c))a.push('The Ministry archive in Zamalek is packing up the 1994 shipping index. Check it before tea.');
         if(upstairs()==='marwa')a.push('Safiya said Marwa locks the back stairs at El-Fishawy when the tea goes in.');
         if(upstairs()==='badr')a.push('Tarek said to use the hotel service lift in Zamalek before the first tea.');
         if(message&&!f.ch2_duty)a.push(r.c1_last==='signal'?'The duty message is waiting at the Ministry archive in Zamalek.':'Amira offered to meet at the Ministry archive in Zamalek before the café.');
@@ -219,7 +220,7 @@ function encounters(c){
             c.note('The Fahmy wedding','Samah needs a band from Madame Samira’s and a dress from the tailor. Both are in Shubra. Take them back to the wedding hall.');
         }
         if(!f.ch2_band||!f.ch2_dress)return say('Samah Fahmy','Samah is borrowing pins from her own sleeve to hold up a paper garland. “My husband promised to book the band. He thought they’d know from the invitation.”\n\n'+(!f.ch2_band?'“Try Madame Samira’s. The drummer plays tawla there every day.” ':'')+(!f.ch2_dress?'“The tailor wants paying twice. Take this carbon with you.”':'The dress hangs between two electric fans.'));
-        const music=f.ch2_band==='brass'?'Brass fills the street outside.':'The drummer taps the opening bars of the first dance.';
+        const music=f.ch2_ferry_song?'The drummer waits an extra beat. Across the room, the bride whistles the next line of The Last Ferry.':f.ch2_band==='brass'?'Brass fills the street outside.':'The drummer taps the opening bars of the first dance.';
         ask('Samah Fahmy','She takes a pin out of her mouth. “There. I’ve saved you a seat with the family.”\n\n'+music+' Youssef tries to hide behind the cake.',[
             ['Join the wedding · 1 hour',()=>{
                 c.pass(60);f.ch2_wedding=true;c.rel('youssef',25);
@@ -239,7 +240,11 @@ function encounters(c){
     function band(){
         ask('The drummer','“We’ve got another booking at nine. Does she want the brass in the street or the whole band inside?”',[
             ['Lead them in from the street.',()=>book('brass')],
-            ['Play the first dance inside.',()=>book('dance')],later
+            ['Play the first dance inside.',()=>book('dance')],
+            ...(r.c1d_simsim?[['Hum The Last Ferry from Port Said.',()=>{
+                f.ch2_band='dance';f.ch2_ferry_song=true;
+                say('The drummer','You hum the passage you recorded by the canal. He taps the table once. “I know that ferryman. He’s a beat late.”');
+            }]]:[]),later
         ]);
     }
     function book(kind){
@@ -343,7 +348,7 @@ function encounters(c){
         const q=[
             ['An old glass bead on modern nylon. Which date can you defend?','The date of the restringing.','The day the glass was made.','Thread goes through a bead more than once.'],
             [(f.ch2_garden==='memory'?'You remember Miriam’s upside-down label. ':'')+'A painted label reads 61. The hole for its string is at the bottom.','Turn it over. Read 19.','Enter 61.','The label hung from a string. Think which way it hung.'],
-            ['A coin struck in 1922 is sealed into a repaired floor. When did they mend it?','In 1922 or later.','Exactly 1922.','Check the oldest coin you’ve got on you. Did you put it there the day they struck it?']
+            [(r.c1d_sec_medal?'Hana rolls your 1869 canal medal along the workbench. “Here’s a question.” ':'')+'A coin struck in 1922 is sealed into a repaired floor. When did they mend it?','In 1922 or later.','Exactly 1922.','Check the oldest coin you’ve got on you. Did you put it there the day they struck it?']
         ];
         const n=f.ch2_lab||0;
         if(n===3)return say('Hana Mostafa','The bead has a new card. Date of restringing known. Date of manufacture uncertain. Your initials are right under hers.');
@@ -364,7 +369,8 @@ function encounters(c){
             ['Take the inside steps.',()=>{
                 f.ch2_view=true;
                 c.note('From Bab Zuweila','North beyond the tracks, the Fahmy wedding hall in Shubra. East, the caretaker’s home by the mausoleum. West, the landing offers work. Wassef keeps a stall by the station. Mint speech bubbles on the map mark people working outside.');
-                say('From Bab Zuweila','Over the washing lines you spot the Fahmys hanging garlands in Shubra. The ferry crew on the Nile landing are taking on hands. A row of school bags hangs outside a house someone has marked VACANT. You mark the places in your notes.');
+                const memory=r.c1d_light?(r.c1d_light_slide?'You remember the caretaker’s slide. Match one old roof to a new one, then find your bearings. ':'You shade the lens the way you did at the lighthouse. '):'';
+                say('From Bab Zuweila',memory+'Over the washing lines you spot the Fahmys hanging garlands in Shubra. The ferry crew on the Nile landing are taking on hands. A row of school bags hangs outside a house someone has marked VACANT. You mark the places in your notes.');
             }],
             ['Test the outside flight.',()=>say('Minaret keeper','A step rocks under your heel. The keeper puts out an arm. “Give the mortar another day. The other side’s safe.”')],later
         ]);
@@ -393,15 +399,21 @@ function encounters(c){
     }
     function shift(place){
         const press=place==='printers',photo=place==='gardens';
-        const rate=press?300:photo?200:400,minutes=press?30:photo?20:45;
+        const extraPrint=photo&&r.c1d_wedding&&!f.ch2_second_print;
+        const rate=press?300:photo?(extraPrint?300:200):400,minutes=press?30:photo?20:45;
         const complete=()=>{
             c.pass(minutes);
             const due=f.ch2_advance_due;
             if(due)f.ch2_advance_due=false;
             c.earn(rate-(due?100:0));
+            if(extraPrint){
+                f.ch2_second_print=r.c1d_wedding;
+                const idea=r.c1d_wedding==='family'?'As you did in Port Said, you offer a private print. “Two, please. One for each grandmother.”':'Remembering Magdy’s window, you ask about the display. “One for your wall if we can have one for ours.”';
+                return say('Photographer',idea+' The second print earns another hundred.\n\n'+rate+' EGP earned.'+(due?' You send Ibrahim his 100 EGP advance.':''));
+            }
             say(press?'Printer':photo?'Photographer':'Boatman',(press?'You stack the sheets while they dry. The last job through the press is a tiny card asking whoever borrowed the trolley to bring it back.':photo?'You catch the family reflected in the fountain. Their grandmother wants the print where nobody is looking at the camera.':'Three crates of lemons come aboard. On the trip back the boat rides higher, and your hands smell of peel.')+'\n\n'+rate+' EGP earned.'+(due?' You send Ibrahim his 100 EGP advance.':''));
         };
-        return [(press?'Run the press':photo?'Take portraits':'Load the ferry')+' · '+rate+' EGP, '+minutes+' min',complete];
+        return [(press?'Run the press':photo?(extraPrint?'Make two portrait prints':'Take portraits'):'Load the ferry')+' · '+rate+' EGP, '+minutes+' min',complete];
     }
     function dispatch(){
         const report=({
@@ -427,6 +439,7 @@ function encounters(c){
         }
         if(id==='hotel'&&upstairs()==='badr')add('Use Tarek’s lift code.',badr);
         if(id==='archive'){
+            if(CairoPress.lead(c))add('Check the 1994 shipping index.',()=>CairoPress.index(c));
             if(before&&message&&!f.ch2_duty)add(r.c1_last==='signal'?'Ask for the duty message.':'Meet Amira in private.',duty);
             if(before&&message&&f.ch2_duty&&!f.ch2_booth)add('Ring twice for Riham.',booth);
             if(f.ch2_street&&f.ch2_tomb==='missing')add('Look up Lime Kiln Lane.',deed);

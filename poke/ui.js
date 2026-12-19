@@ -47,6 +47,11 @@ const Dlg = {
             if (this.ct < 0.25) return;                         // a moment before it takes an answer, so mashing through text doesn't pick one
             // Skipping through dialogue must never choose a departure or spend
             // the last of the player's money. Confirm deliberate Giza decisions.
+            // Esc must never refuse a source's fee or sell a picture.
+            if (I.back && !I.ok && area()===AREAS.journalist && n>1 &&
+                !/^(?:leave|stay in|not now|another time|step away|keep looking|wait\.|go back|keep exploring)/i.test(this.choices[n-1])) {
+                Sfx.back(); return;
+            }
             if (I.back && !I.ok && area().giza && n > 1 && /^(?:c1a_(?:headlights|exit_|lena|safiya|tarek|arr1|codex|trenchA_find|call_amira|store_reseal)|survey_|vigil_|rounds_|detail_|trespass_|slip_|road_exchange)/.test(Story.cur || '')) {
                 Sfx.back(); return;
             }
@@ -276,7 +281,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.86', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.87', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };

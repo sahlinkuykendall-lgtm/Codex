@@ -89,6 +89,7 @@ const AlexLocals=(()=>{
             case 'train':line='“First time in town? The tram goes to the harbour. Catch it just east of the entrance.”';break;
             case 'bus':line=f.ch3_complete?'“Saved your seat. Your bag’s already on the list.”':'“We go east when you have a destination. Until then, the city tram runs both ways.”';break;
         }
+        AlexPress.offer(c,id,add);
         c.say(p.who,line,opts.length?[...opts,['Head back.',()=>{}]]:undefined);
     }
     return {visit};

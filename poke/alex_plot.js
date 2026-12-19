@@ -21,6 +21,7 @@ const AlexPlot=(()=>{
         c.film='train';
         c.seq([
             [r.ch2_travel==='car'?'The coastal road':'The northbound train',r.ch2_travel==='car'?'The driver kills the radio. “Open your window.” Long before you see the sea, you can taste it.':r.ch2_travel==='shift'?'Ink from the books you loaded at Ramses has printed a second ticket across your palm. Outside the glass, the first strip of blue.':'At the first glimpse of blue, a little girl changes sides of the carriage. Within a minute everyone is sitting on the left.'],
+            ...AlexPress.arrival(c),
             ['Bishoy   /   voice message','“Twenty-eight minutes. That’s how early the villa booked Miriam’s crossing. See if somebody watched her get on. Dina’s at the launch office.”'],
             ['The Eastern Harbour',r.ch2_reader==='foundation'?'The Theodora is already anchored over a line of marker buoys. On deck, a woman holds a photograph against the light. You recognise the torn edge of your own page.':'The Theodora swings at anchor. Every few minutes the crew drops a weighted line. Whatever they came for, they’re still looking.']
         ],()=>{
@@ -60,6 +61,7 @@ const AlexPlot=(()=>{
         c.note('The empty seat','The ferry had a view of the yacht. Miriam’s unused ticket is still on its spike. Check the carving in daylight at Pompey’s Pillar.');
         c.seq([['The west landing',basis+' At that angle a passenger could see the yacht, but the awning hides the gangway.'],
             ['Dina','She slides a ticket off a spike. “Both halves. Know what that means? Whoever paid for Miriam, nobody tore this ticket.”'],
+            ...AlexPress.lead(c),
             ['Dina','“Here’s my number. Go on, show me that little drawing.” She turns the tracing through a quarter turn. “That’s the gallery under Pompey’s Pillar. You want the light coming down the steps.”']]);
     }
     function daylight(c){
@@ -94,6 +96,7 @@ const AlexPlot=(()=>{
         c.note('House I   /   The daughter library','Forty scrolls under Kom el-Shoqafa. One label carries the little fork. Petamun’s letter sends us to the Pharos blocks beneath Qaitbay.');
         const l=c.old.flags.ch2_reader==='wassef'?'Wassef’s word cards make sense of the salt-stiffened lines.':'Bishoy reads from your photograph over the phone.';
         c.seq([['Kom el-Shoqafa',r.freed?'In the passage behind you, Lena coughs twice. A third cough turns into a laugh. “I had a perfectly good plan,” she says. She is still holding your sleeve.':'A scrape of iron behind the wall. Later you see Lena through a gap in the stone, hauling herself over the lip of the shaft. She sees you too.'],
+            ...AlexPress.recollection(c,r),
             ['House I', 'Forty scrolls. On one label, Sophocles. The Shepherds. You photograph the little fork beside the title. The same mark is on a comedy two jars over.'],
             ['Petamun’s first letter',l+' “The night the Serapeum burned, my brother came back for his sandals. I struck him for it. He had carried three men out barefoot.”'],
             ['Petamun','“I left the key where the lighthouse fell into the sea.” The number of jars, the route under the wall, the broken seal. For the first time, you can prove the book tells the truth.']
@@ -133,6 +136,7 @@ const AlexPlot=(()=>{
             ...(c.money>=500?[['Pay 500 EGP for the unlicensed boat.',()=>book('sabri',false,500)]]:[]),
             ['Look for legal passage.',()=>{c.pin='boat';c.say('The shed','Yannis takes work in place of a fare.');}],leave]);
         const opts=[];
+        AlexPress.berth(c,opts,book);
         if(c.old.chapter1?.ch1c_zaki_saved)opts.push(['Call Captain Zaki.   Favour',()=>book('zaki')]);
         if(f.ch3_poet==='returned')opts.push(['Accept the family berth.',()=>book('yannis')]);
         if(c.money>=3000)opts.push(['Pay Yannis 3,000 EGP.',()=>book('yannis',false,3000)]);
@@ -207,6 +211,7 @@ const AlexPlot=(()=>{
         }
         if(k==='tomb')return chamber(c,r);
         if(k==='dive')return landing(c);
+        if(k==='docket')return AlexPress.matched(c);
         if(k==='sight')return verified(c,'quay');
         if(k==='stars')return c.align();
     }

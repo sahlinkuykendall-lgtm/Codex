@@ -1,4 +1,10 @@
-# The Journalist's opening (Port Said, Chapter 1-D, poke-style): what's left
+# Port Said · Chapter 1-D · completed in P0.87
+
+All seven beats, side stories, jobs, secrets and interiors are playable on `chatgbt-version`. The reporter now continues through Cairo and Alexandria. Check the live choices in `story/03_CHOICES_AND_FLAGS.md` and run `poke_journalist.js`, `poke_port_side.js` and `poke_continuity.js` in `tools/poke_checks`.
+
+## Original development plan · archived
+
+The notes below record the initial plan and its old branch instructions. Current branch and testing instructions live in `story/08_PROJECT_NOTES.md`.
 
 Started 2026-10-10 after P0.60. **Source of truth:** `story/regions/ch01_opening_journalist.md`
 (the beats, side quests, jobs, secrets), `story/01_CHARACTERS.md` §Ch1-D (who's in it) and

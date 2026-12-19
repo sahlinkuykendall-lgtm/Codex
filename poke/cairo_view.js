@@ -46,6 +46,7 @@ const CairoView=(()=>{
         const a=pa(g),bh=shown*13+rh*rows+46,y=h-bh-7;
         if(!c.alex&&!c.film&&!c.mode&&!c.trip)CairoCinema.draw(g,c,actor,cast,room,c.time/60%24,y-3);
         CairoInk.plate(g,c,y-3);
+        if(c.bg==='journalist'&&!c.alex)CairoPress.plate(g,c,y-3);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');
         gem(a,x+13,y+11,4,gold);gem(a,x+13,y+11,1,blue);
@@ -223,6 +224,7 @@ const CairoView=(()=>{
             const items=Object.keys(c.bag).filter(k=>c.bag[k]);
             return items.map(k=>({title:k+(c.bag[k]>1?' ×'+c.bag[k]:''),body:k==='The Codex'?'The binding is coming apart along a line of paired holes. The thread has left two different sets of marks.':ITEM_INFO[k]?.desc||'Kept in your field bag.'}));
         }
+        if(c.show==='journal'&&c.pressFile)return CairoPress.pages(c);
         const h=c.old,q=c.goal();
         return [{title:q.title,body:q.text+'\n\n'+c.dist(c.place(q.id).district).name+'   /   '+c.place(q.id).name},
             ...CairoCorners.pages(c),{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
@@ -234,7 +236,7 @@ const CairoView=(()=>{
         if(key==='map'||key==='taxi')return CairoGuide.draw(g,c);
         const pause=key==='pause',settings=key==='settings';
         a.r(0,0,w,h,'#070e21a6');tile(a,x,y,bw,bh,ochre);
-        const title={pause:'Chapter II    /    The Third Chair',settings:'Settings',journal:'Casebook',bag:'Field bag'}[key];
+        const title={pause:'Chapter II    /    The Third Chair',settings:'Settings',journal:c.pressFile?'Story file   /   Private':'Casebook',bag:'Field bag'}[key];
         label(g,title,x+11,y+7,gold,'left',bw-104);
         label(g,c.money+' EGP',x+bw-10,y+7,mint,'right',88);
         a.hl(x+11,y+24,bw-22,'#3c4c68');
@@ -255,7 +257,8 @@ const CairoView=(()=>{
             lines.slice(c.page*n,(c.page+1)*n).forEach((s,i)=>label(g,s,right,Y+21+i*14,ivory,'left',ww));
             if(c.maxPage)label(g,'←    '+(c.page+1)+' / '+(c.maxPage+1)+'    →',right,Y+H-14,mint);
         }
-        const help=pause?'↑ ↓   Choose     ENTER   Select     ESC   Resume':settings?'↑ ↓  Choose     ← →  Change     ESC  Close':pages(c)[c.sel]?.track?'↑ ↓  Browse    ← →  Read    T  Follow    ESC  Close':'↑ ↓   Browse     ← →   Read     ESC  Close';
+        const report=key==='journal'&&c.bg==='journalist';
+        const help=report?'↑ ↓  Browse    ← →  Read    Q  '+(c.pressFile?'Casebook':'Story file')+(pages(c)[c.sel]?.track?'    T  Follow':'')+'    ESC  Close':pause?'↑ ↓   Choose     ENTER   Select     ESC   Resume':settings?'↑ ↓  Choose     ← →  Change     ESC  Close':pages(c)[c.sel]?.track?'↑ ↓  Browse    ← →  Read    T  Follow    ESC  Close':'↑ ↓   Browse     ← →   Read     ESC  Close';
         label(g,help,x+(bw>>1),y+bh-19,sky,'center',bw-17);
     }
     function proof(g,c,t,room){

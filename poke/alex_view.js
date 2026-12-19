@@ -168,16 +168,17 @@ const AlexView=(()=>{
         const a=pa(g),w=min(Game.VW-14,444),h=min(Game.VH-14,250),x=(Game.VW-w)>>1,y=(Game.VH-h)>>1;
         const tab=c.show,items=Alex.rows(c),n=items.length;
         a.r(0,0,Game.VW,Game.VH,'#08132296');plate(a,x,y,w,h);
-        const title={map:'Alexandria   /   City map',tram:'Alexandria   /   Tram',journal:'Casebook',bag:'Field bag',pause:'The Fifth Fare',settings:'Settings'}[tab];
+        const title={map:'Alexandria   /   City map',tram:'Alexandria   /   Tram',journal:'Casebook',press:'Story file',bag:'Field bag',pause:'The Fifth Fare',settings:'Settings'}[tab];
         label(g,title,x+11,y+7,gold,'left',w-113);label(g,c.money+' EGP',x+w-11,y+7,mint,'right',82);
         if(tab==='map'||tab==='tram')return map(g,c,x,y,w,h);
-        if(tab==='journal'){
+        if(tab==='journal'||tab==='press'){
             const item=items[c.sel],lines=Txt.wrap(item.text||item.body,w-32),cap=max(1,floor((h-93)/15));
             c.pages=Math.ceil(lines.length/cap)||1;c.page=clamp(c.page,0,c.pages-1);
-            label(g,(c.sel?'':'Current   /   ')+item.title,x+13,y+35,ivory,'left',w-26);
+            label(g,(c.sel||tab==='press'?'':'Current   /   ')+item.title,x+13,y+35,ivory,'left',w-26);
             a.hl(x+12,y+52,w-24,blue);
             for(const [i,s] of lines.slice(c.page*cap,c.page*cap+cap).entries())label(g,s,x+14,y+59+i*15,sky,'left',w-27);
-            label(g,(c.sel+1)+' / '+n+'    ↑ ↓   Entry'+(c.pages>1?'     ← →   Page':'')+'     Esc   Close',x+12,y+h-21,mint,'left',w-24);
+            const swap=c.bg==='journalist'?(tab==='press'?'    Q   Casebook':'    Q   Story file'):'';
+            label(g,(c.sel+1)+' / '+n+'    ↑ ↓   Entry'+(c.pages>1?'     ← →   Page':'')+swap+'     Esc   Close',x+12,y+h-21,mint,'left',w-24);
             return;
         }
         const cap=max(1,floor((h-55)/22)),start=clamp(c.sel-floor(cap/2),0,max(0,n-cap));
@@ -247,6 +248,7 @@ const AlexView=(()=>{
             const k=c.activity.kind;
             if(k==='tomb')AlexTomb.draw(g,c);
             else if(k==='dive')AlexDive.draw(g,c);
+            else if(k==='docket')AlexPress.draw(g,c);
             else puzzle(g,c);
             if(c.hold){a.r(0,0,w,h,'#081322b0');tag(g,'Paused     /     P   Resume',w/2,h/2-9,gold);}
         }else if(c.trip)tram(g,c);
