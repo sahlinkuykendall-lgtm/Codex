@@ -12,6 +12,14 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.82 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The map above the bed
+
+- Each of Cairo’s eight neighborhoods has a two-stop street story. Look for a mint speech bubble outdoors. Press **E** to talk, **J** to read a lead and **T** on a marked entry to follow it. Press **T** on the street to resume the main story.
+- Your way out of Giza and smaller decisions along the way can change who pitches in, which approach you can take and what you bring home. Either ending of a street story leaves a different mark elsewhere in Cairo. Sketch what you find and revisit Umm Hassan.
+- Updated all 32 landmark exteriors and the surrounding street blocks. Look for moving loft birds, railway workshops, Nile boathouses and wedding lights. Market traders close their stalls on Sunday in the Khan. Story doors and both bridges stay accessible.
+- The casebook and map show earned leads. The three private visits keep their existing conditions and stay off the map. No street favor is required to leave for Alexandria. The Chapter II departure is still frozen on return.
+- Added `poke_cairo_neighbors.js` and `poke_cairo_ink.js` to exercise the outdoor encounters, both results of each story, the sketch map and its two uses.
+
 ## POKE-STYLE P0.81 — 2026-12-18 — (branch `chatgbt-version`) Across Cairo
 
 - Expanded Cairo from 3,840 × 1,408 to 13,440 × 4,608 world pixels. Its eight districts now cover 128 blocks around two Nile crossings. The same 32 story locations remain open under their existing story conditions.

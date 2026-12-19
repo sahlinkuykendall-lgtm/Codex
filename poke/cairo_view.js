@@ -44,6 +44,7 @@ const CairoView=(()=>{
             return;
         }
         const a=pa(g),bh=shown*13+rh*rows+46,y=h-bh-7;
+        CairoInk.plate(g,c,y-3);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');
         gem(a,x+13,y+11,4,gold);gem(a,x+13,y+11,1,blue);
@@ -136,7 +137,8 @@ const CairoView=(()=>{
             const back=tick>span+92,walk=(back?tick-span-92:tick)<span;
             const u=101+round(clamp(back?span*2+92-tick:tick,0,span));
             const x=b.x+(v?(other?b.w-edge:edge):u)-cx;
-            const y=b.y+(v?u:(other?b.h-edge:edge))-cy;
+            let y=b.y+(v?u:(other?b.h-edge:edge))-cy;
+            if(!v&&other)y+=CairoCorners.skirt(c,x+cx,y+cy);
             if(x< -24||x>w+24||y< -10||y>h+43)continue;
             if(!v&&!other&&b.x%3360===1680&&b.y%2304===1152&&u<155)continue;
             const dir=walk?(v?(back?DIR.up:DIR.down):(back?DIR.left:DIR.right)):
@@ -160,6 +162,7 @@ const CairoView=(()=>{
             CairoBlocks.layers(g,b,cx,cy,t,hour,px,py,layers);
             pedestrians(g,c,b,cx,cy,hour,layers);
         }
+        CairoCorners.layers(g,c,cx,cy,hour,layers,car,actor,cast);
         if(!car)CairoRoute.trail(g,c,cx,cy);
         for(const p of c.places){
             const x=p.x-cx,y=p.y-cy;
@@ -167,7 +170,7 @@ const CairoView=(()=>{
             layers.push([y,()=>{
                 g.save();
                 if(py<p.y&&py>p.y-226&&abs(px-p.x)<132)g.globalAlpha=.38;
-                CairoFacades.draw(g,p,x,y,t,hour);
+                CairoFacades.draw(g,p,x,y,t,hour,c);
                 g.restore();
                 if(p===target)icon(a,x,y-56,gold,t);
                 if(!car&&y>=130&&Game.set.names&&abs(c.x-p.x)<166&&c.y>p.y&&c.y<p.y+147){
@@ -208,7 +211,7 @@ const CairoView=(()=>{
         const w=Game.VW,h=Game.VH,a=pa(g),n=Cairo.nearby(c),bw=min(w-120,196);
         tile(a,6,6,bw,37,rim,'#0d172de8');
         gem(a,17,17,4,gold);
-        label(g,c.taxiPin?'White taxi   /   T  Reset':c.pin?'Map pin   /   T  Reset':c.goal().title,26,10,gold,'left',bw-26);
+        label(g,c.taxiPin?'White taxi   /   T  Reset':CairoCorners.target(c)?'Outside   /   T  Reset':c.pin?'Map pin   /   T  Reset':c.goal().title,26,10,gold,'left',bw-26);
         label(g,direction(c),14,25,ivory,'left',bw-14);
         tile(a,w-112,6,106,37,rim,'#0d172de8');
         label(g,c.room?c.place(c.room).name:c.here().name,w-59,10,mint,'center',98);
@@ -236,8 +239,8 @@ const CairoView=(()=>{
         }
         const h=c.old,q=c.goal();
         return [{title:q.title,body:q.text+'\n\n'+c.dist(c.place(q.id).district).name+'   /   '+c.place(q.id).name},
-            ...c.notes,{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
-            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Press E at a door, person or glint. M opens the map. Pick a place and press Enter to follow it. T resets the route.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile.'}];
+            ...CairoCorners.pages(c),{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
+            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Press E at a door, person or glint. M opens the map. Pick a place and press Enter to follow it. T resets the route.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile.'}];
     }
     function overlays(g,c){
         const w=Game.VW,h=Game.VH,a=pa(g),bw=min(470,w-12),bh=min(326,h-10),x=(w-bw)>>1,y=(h-bh)>>1;
@@ -259,14 +262,14 @@ const CairoView=(()=>{
         }else{
             const notes=pages(c),note=notes[c.sel],lw=floor(bw*.4),right=x+lw+18,ww=bw-lw-30;
             const cap=floor(H/21),start=clamp(c.sel-floor(cap/2),0,max(0,notes.length-cap));
-            notes.slice(start,start+cap).forEach((n,i)=>row(g,x+8,Y+21*i,lw,21,c.sel===start+i,n.title));
+            notes.slice(start,start+cap).forEach((n,i)=>row(g,x+8,Y+21*i,lw,21,c.sel===start+i,(n.track?'→  ':'')+n.title));
             label(g,note.title,right,Y+2,gold,'left',ww);
             const lines=Txt.wrap(note.body,ww),n=max(1,floor((H-35)/14));
             c.maxPage=max(0,Math.ceil(lines.length/n)-1);c.page=min(c.page,c.maxPage);
             lines.slice(c.page*n,(c.page+1)*n).forEach((s,i)=>label(g,s,right,Y+21+i*14,ivory,'left',ww));
             if(c.maxPage)label(g,'←    '+(c.page+1)+' / '+(c.maxPage+1)+'    →',right,Y+H-14,mint);
         }
-        const help=pause?'↑ ↓   Choose     ENTER   Select     ESC   Resume':settings?'↑ ↓  Choose     ← →  Change     ESC  Close':'↑ ↓   Browse     ← →   Read     ESC  Close';
+        const help=pause?'↑ ↓   Choose     ENTER   Select     ESC   Resume':settings?'↑ ↓  Choose     ← →  Change     ESC  Close':pages(c)[c.sel]?.track?'↑ ↓  Browse    ← →  Read    T  Follow    ESC  Close':'↑ ↓   Browse     ← →   Read     ESC  Close';
         label(g,help,x+(bw>>1),y+bh-19,sky,'center',bw-17);
     }
     function proof(g,c,t,room){
@@ -339,7 +342,7 @@ const CairoView=(()=>{
             else if(c.film){a.r(0,0,w,h,ink);cinema(g,c);}
             else if(c.room)room(g,c,hour);
             else street(g,c,hour);
-            if(c.dialog)dialogue(g,c);
+            if(c.dialog){dialogue(g,c);}
             else if(c.show)overlays(g,c);
             else if(!c.trip)hud(g,c);
             if(c.shade>0&&!Game.set.motion){g.globalAlpha=c.shade/.24;a.r(0,0,w,h,ink);}

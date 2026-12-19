@@ -69,7 +69,7 @@ const Cairo=(()=>{
     }
     function snapshot(c){
         const d={};
-        for(const k of ['name','gender','bg','choices','egyptian','old','f','money','time','bag','notes','room','x','y','dir','visited','pin','taxiPin','layout','handoff'])d[k]=c[k];
+        for(const k of ['name','gender','bg','choices','egyptian','old','f','money','time','bag','notes','room','x','y','dir','visited','pin','taxiPin','streetPin','layout','handoff'])d[k]=c[k];
         return copy(d);
     }
     function save(c){
@@ -103,7 +103,7 @@ const Cairo=(()=>{
                 CairoGames.start(kind,this,(...args)=>{this.mode=null;done(...args);settle(this);});
             },
             finish(){
-                this.f.ch2_complete=true;this.f.stage='done';this.pin=null;
+                this.f.ch2_complete=true;this.f.stage='done';this.pin=null;this.taxiPin=null;this.streetPin=null;
                 // Revisit time and extra errands must never rewrite the departure.
                 this.handoff=copy({flags:this.f,clock:this.time,money:this.money,bag:this.bag,chapter1:this.old});
                 this.film='farewell';this.autosave();Sfx.save();
@@ -122,7 +122,8 @@ const Cairo=(()=>{
     function settle(c){
         if(c!==ctx||c.dialog||c.mode||Game.state!=='cairo')return;
         c.film=null;c.stop=.12;c.speed=0;
-        if(c.pin===c.room)c.pin=null;
+        CairoCorners.settle(c);
+        if(c.room&&c.pin===c.room&&!c.streetPin)c.pin=null;
         save(c);
     }
     function title(c){
@@ -147,6 +148,7 @@ const Cairo=(()=>{
             const s=stops[districts.indexOf(c.here())];
             if(hypot(c.x-s.x,c.y-s.y)<63)return {kind:'taxi',label:'Ride with Joe'};
             for(const p of places)if(abs(c.x-p.x)<36&&c.y>=p.y&&c.y<p.y+53)return {kind:'door',label:p.name,id:p.id};
+            return CairoCorners.nearby(c);
         }
         return null;
     }
@@ -158,6 +160,11 @@ const Cairo=(()=>{
         c.speed=0;
         if(n.kind==='talk')return interact(c,n.id);
         if(n.kind==='taxi')return panel(c,'taxi');
+        if(n.kind==='corner'||n.kind==='trace'){
+            if(n.kind==='corner')CairoCorners.use(c,n.id);
+            else CairoInk.use(c,n.id);
+            return settle(c);
+        }
         if(n.kind==='breakfast'){
             const options=[['Fill your canteen.',()=>{
                 c.bag.Canteen=1;c.f.ch2_water=true;
@@ -180,7 +187,7 @@ const Cairo=(()=>{
         }
         if(n.kind==='door'){
             c.room=n.id;c.taxiPin=null;c.visited[n.id]=true;c.x=240;c.y=240;c.dir=DIR.up;
-            if(c.pin===n.id)c.pin=null;
+            if(c.pin===n.id&&!c.streetPin)c.pin=null;
         }else{c.go(c.room);c.dir=DIR.down;}
         c.stop=.22;c.shade=.22;c.near=null;Sfx.door();save(c);
     }
@@ -227,6 +234,12 @@ const Cairo=(()=>{
     const menu=()=>['Resume','City map','Casebook','Field bag','Settings','Save now',window.CAIRO_PREVIEW?'Change departure':'Title screen'];
     function menuInput(c,I){
         const key=c.show;
+        if(key==='journal'&&I.track){
+            const page=CairoView.pages(c)[c.sel];
+            if(page.track)return CairoCorners.follow(c,page);
+        }
+        if(key==='map'&&I.casebook&&c.f.street_map==='wall')return CairoInk.guest(c);
+        if(key==='taxi'&&I.casebook&&c.f.street_map==='cab')return CairoInk.suggest(c);
         if(key==='map'&&I.cam&&!c.room)return findTaxi(c);
         if(I.back||I.menu||I.phone||(I.map&&key==='map')||(I.casebook&&key==='journal')||(I.kit&&key==='bag')){
             c.show=null;Sfx.back();return;
@@ -237,7 +250,8 @@ const Cairo=(()=>{
             c.col=(c.col+n+8)%8;c.sel=(c.sel+v+4)%4;
             if(!I.ok)return;
             const p=places[c.col*4+c.sel];
-            c.pin=p.id===c.goal().id?null:p.id;c.taxiPin=null;c.show=null;
+            c.streetPin=(key==='taxi'&&c.streetPin===p.id)?p.id:null;
+            c.pin=!c.streetPin&&p.id===c.goal().id?null:p.id;c.taxiPin=null;c.show=null;
             if(key==='map'){c.toast('Following   •   '+p.name);return;}
             if(hypot(c.x-p.x,c.y-p.y)<86)return c.toast('Already here   •   '+p.name);
             // Commit the arrival before showing the journey. A reload mid-
@@ -284,7 +298,7 @@ const Cairo=(()=>{
         if(I.casebook)return panel(c,'journal');
         if(I.kit)return panel(c,'bag');
         if(I.cam&&!c.room)return findTaxi(c);
-        if(I.track){c.taxiPin=null;c.pin=null;c.toast(c.goal().text);}
+        if(I.track){c.streetPin=null;c.taxiPin=null;c.pin=null;c.toast(c.goal().text);}
         c.notice=max(0,c.notice-dt);
         c.time+=dt*.5;
         walk(c,dt,I);

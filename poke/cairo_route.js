@@ -114,7 +114,7 @@ const CairoRoute=(()=>{
         }
         return rank;
     }
-    function target(c){return A.stops.find(p=>p.id===c.taxiPin)||c.target();}
+    function target(c){return A.stops.find(p=>p.id===c.taxiPin)||CairoCorners.target(c)||c.target();}
     function trail(g,c,cx,cy){
         if(c.dialog||c.show||Game.set.streetGuide===1)return;
         const a=pa(g),p=target(c),route=line(c,p),color=p.taxi?'#8df4ec':'#ffe497';

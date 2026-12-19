@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-18 for P0.81.
+sections at the end of every step. Branch edition updated 2026-12-18 for P0.82.
 
 ---
 
@@ -97,6 +97,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_cairo_neighbors.js # encounters, choices, casebook and save / reload
+node tools/poke_checks/poke_cairo_ink.js       # public directions, sketches and roof map
 node tools/poke_checks/poke_cairo_city.js    # street connectivity, door routes, taxi trips and old saves
 node tools/poke_checks/poke_cairo.js         # eight arrivals, chase, readers, choices, work and departures
 node tools/poke_checks/poke_cairo_handoff.js # end card, older saves, origins, title and resume
@@ -256,6 +258,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 - **Playtest entry.** A standalone sampler can set `window.CAIRO_PREVIEW` before boot with an isolated save and settings namespace. The sampler's Noor and eight departure records are fixtures. The main game has no shortcut around the first chapter.
 
 - **P0.81 · 2026-12-18.** `cairo_atlas.js` owns the 13,440 × 4,608 street grid, Nile crossings and old coordinates. `cairo_blocks.js` supplies the same obstacles to drawing, collision and walking directions. Use `cairo_route.js` for footpaths and `cairo_travel.js` for road itineraries. The taxi saves the arrival before playback, so skipping or reloading cannot charge the trip twice. Map and taxi selection share `cairo_guide.js`. C points to a stand and T restores the story lead.
+
+- **P0.82 · 2026-12-18.** `cairo_corners.js` ties public conversations to the pavement by landmark doors. The two dialogue files `cairo_west.js` and `cairo_east.js` store decisions in `c.f`. `cairo_neighbors.js` draws the workers and `cairo_ink.js` handles the discoveries and the roof. Keep the P0.81 layout number because the street geometry is unchanged. Street progress and sketches are optional. See the Cairo region file for the outcome table.
 
 ## 6. What's next
 

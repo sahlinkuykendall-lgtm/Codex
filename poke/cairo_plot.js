@@ -101,6 +101,8 @@ const CairoPlot = (() => {
         const f=c.f,h=c.old;
         if(f.stage!=='roof'){
             const choices=extra('roof',c);
+            const map=CairoInk.option(c);
+            if(map)choices.unshift(map);
             if(f.stage==='cafe' && c.time<2520)choices.unshift(['Wait here until Thursday at 6 pm.',()=>{c.until(1,18);c.say('','As the evening call to prayer rises, Youssef stops halfway through a sentence. For a minute you can hear the whole city breathing below you.');}]);
             choices.push(['Save in the room.',()=>{c.autosave();c.toast('Rested on the roof');}],leave);
             return c.say('Umm Hassan','“Your key still works.”\n\nThe city map curls off the wall above the pillow. A pin holds down each of Youssef’s taxi stops.',choices);
@@ -110,7 +112,7 @@ const CairoPlot = (() => {
             f.ch2_rent=rent?'week':'tea';
             if(!rent)c.pass(20);
             f.stage='cafe';
-            const lines=[['Umm Hassan',(rent?'She counts your rent.':'You take six teas downstairs and bring back seven glasses. “I’ve been looking for that one.”')+' She changes your new contact to Joe, white Lada. “His English is terrible.”']];
+            const lines=[['Umm Hassan',(rent?'She counts your rent.':'You take six teas downstairs and bring back seven glasses. “I’ve been looking for that one.”')+' She changes your new contact to Joe, white Lada. “His English is terrible. And mind Nagi’s pigeons downstairs. They know their way around Cairo better than he does.”']];
             if(official(c)){
                 f.ch2_courier=true;
                 lines.push(['Amira',(c.bg==='fixer'?'You meet her downstairs with the original. She examines the binding, then hands it back. ':'')+'“I refused the police courier. His reference is right. Even the typo is right. Somebody sent him a photograph of my desk. Keep the book. Sit somewhere you can see the door.”']);
@@ -490,6 +492,8 @@ const CairoPlot = (() => {
                     lines.push([driver?'Minibus driver':'Gamal',result]);
                     c.note('The minibus call',result);
                 }
+                const goodbye=CairoInk.goodbye(c);
+                if(goodbye)lines.push(goodbye);
                 lines.push(['Youssef',f.ch2_wedding?'You take the creased invitation from your pocket. The stairs to the Fahmy flat are sketched on the back.':'A photo of the corrected invitation. Samah’s name is on the first line. “I asked him to print my name a little smaller. Look at the bottom.”'],
                     ['','In very small letters beneath the address of the wedding hall,\n\nFor directions, call Joe. English excellent.']);
                 c.seq(lines,()=>{f.stage='done';c.finish();});

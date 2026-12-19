@@ -254,7 +254,7 @@ const CairoBlocks=(()=>{
                 .ell(u+4,y-51,5,5,dark).ell(u+4,y-53,5,5,hue);
         }
     }
-    function mausoleum(a,x,y){
+    function mausoleum(a,x,y,k){
         a.r(x-49,y-15,98,15,ink).r(x-47,y-13,94,11,'#a86643')
             .r(x-49,y-18,98,8,'#e39961').hl(x-49,y-18,98,cream)
             .r(x-43,y-37,86,21,copper).r(x-43,y-46,86,18,ochre).hl(x-43,y-46,86,cream);
@@ -265,6 +265,42 @@ const CairoBlocks=(()=>{
             a.r(u-4,y-61,9,42,dark).r(u-3,y-61,7,42,ochre).vl(u-3,y-61,37,'#ffbe77')
                 .r(u-6,y-55,13,4,copper).hl(u-6,y-55,13,cream).ell(u,y-62,5,6,copper).ell(u-1,y-63,4,5,ochre);
         }
+        // The stone yards carve different crest shapes above the sandstone frieze.
+        if(k%3===0){
+            for(let j=0;j<22;j++){
+                const r=round(20*(1-(j/22)**1.4));
+                a.hl(x-r-1,y-45-j,2*r+3,dark).hl(x-r,y-45-j,2*r+1,copper).hl(x-r+1,y-45-j,r+3,ochre);
+                for(let i=-2;i<=2;i++)a.px(x+round((i+.22*abs(j%6-3))*r/3),y-45-j,cream);
+            }
+            a.vl(x,y-71,5,ink).ell(x,y-69,2,2,'#f7bb5d');
+        }else if(k%3===1){
+            for(let j=-24;j<=24;j+=12)
+                a.r(x+j-4,y-52,8,6,copper).r(x+j-2,y-55,4,5,ochre).hl(x+j-2,y-55,4,cream);
+        }
+        a.hl(x-31,y-46,63,cream).hl(x-31,y-35,63,copper).hl(x-31,y-34,63,cream);
+        for(let u=x-23;u<x+30;u+=12){
+            a.line(u-5,y-40,u,y-44,copper).line(u,y-44,u+5,y-40,copper)
+                .line(u-5,y-40,u,y-36,cream).line(u,y-36,u+5,y-40,cream)
+                .ell(u,y-40,2,2,dark).px(u,y-41,cream);
+        }
+    }
+    function lawn(a,x,y,w,h,k){
+        const l=x-(w>>1),r=rng(k);
+        a.r(l,y-h,w,h,'#754733').r(l+1,y-h+1,w-2,h-4,'#f2c37d').r(l+4,y-h+4,w-8,h-9,'#5d784c')
+            .r(l+5,y-h+7,w-10,h-13,'#809d53');
+        for(let j=0;j<w;j++){
+            const u=l+7+r()*(w-20),v=y-6-r()*(h-15);
+            a.hl(u,v,3,'#6d8b42').px(u+1,v-1,'#abd063');
+            if(j%9===0)a.r(u+2,v-1,2,2,j%2?'#ffdf80':'#ec9d76');
+        }
+        a.r(l+3,y-99,w-6,31,'#d5bc79').r(x-18,y-h+4,36,h-8,'#d5bc79');
+        for(let j=0;j<6;j++)for(const s of [-1,1]){
+            const u=x+s*20,v=y-6-j*29;
+            if(j!==3)a.vl(u,v-24,23,'#417142').vl(u-s,v-24,23,'#f1db9b');
+        }
+        for(const v of [y-100,y-68])for(let j=l+5;j<l+w-19;j+=15){
+            if(abs(x-j)>33)a.hl(j,v,14,'#417142').hl(j,v+(v===y-100?1:-1),14,'#f1db9b');
+        }
     }
     function sprite(a,o,x,y){
         const k=o.seed%6,colour=['#ad4151','#157569','#354e7d','#c7552f','#6c4964','#c5843d'][k];
@@ -274,7 +310,8 @@ const CairoBlocks=(()=>{
                 crate(a,x-11,y,k);crate(a,x+12,y,k+1);crate(a,x+(k%2?9:-9),y-17,k+2);return;
             case 'shade':return shadeTable(a,x,y,colour);
             case 'stall':return stall(a,x,y,o.type,k,colour);
-            case 'tomb':return mausoleum(a,x,y);
+            case 'tomb':return mausoleum(a,x,y,k);
+            case 'grass':return lawn(a,x,y,o.w,o.h,k);
             case 'flowers':return CairoStreets.planter(a,x-(o.w>>1),y,o.w,k,colour);
         }
     }
@@ -315,7 +352,7 @@ const CairoBlocks=(()=>{
             case 'flat':
                 a.poly([[l,y-9],[l+w-2,y-25],[l+w+29,y+7],[l+w-8,y+13],[l+8,y+9]],shadow)
                     .r(l,y,w,5,'#1c112f52');
-                CairoTerrace.draw(g,x,y,w,h,style,k,hour);
+                CairoTerrace.draw(g,x,y,w,h,style,k,hour,t);
                 if(k%5!==0)windowBox(a,l+11,y,k);
                 if(k%4===1)windowBox(a,l+w-12,y,k+1);
                 if(k%5===1)tabby(a,l+31,y,t,k);
@@ -328,25 +365,6 @@ const CairoBlocks=(()=>{
                 return;
             case 'auto':return CairoStreets.vehicle(g,x,y,k%4+1,k%2?1:-1);
             case 'mosaic':return mosaic(a,x,y-floor(h/2),w/2);
-            case 'grass':{
-                a.r(l,y-h,w,h,'#754733').r(l+1,y-h+1,w-2,h-4,'#f2c37d').r(l+4,y-h+4,w-8,h-9,'#5d784c')
-                    .r(l+5,y-h+7,w-10,h-13,'#809d53');
-                const r=rng(k);
-                for(let j=0;j<w;j++){
-                    const u=l+7+r()*(w-20),v=y-6-r()*(h-15);
-                    a.hl(u,v,3,'#6d8b42').px(u+1,v-1,'#abd063');
-                    if(j%9===0)a.r(u+2,v-1,2,2,j%2?'#ffdf80':'#ec9d76');
-                }
-                a.r(l+3,y-99,w-6,31,'#d5bc79').r(x-18,y-h+4,36,h-8,'#d5bc79');
-                for(let j=0;j<6;j++)for(const s of [-1,1]){
-                    const u=x+s*20,v=y-6-j*29;
-                    if(j!==3)a.vl(u,v-24,23,'#417142').vl(u-s,v-24,23,'#f1db9b');
-                }
-                for(const v of [y-100,y-68])for(let j=l+5;j<l+w-19;j+=15){
-                    if(abs(x-j)>33)a.hl(j,v,14,'#417142').hl(j,v+(v===y-100?1:-1),14,'#f1db9b');
-                }
-                return;
-            }
             case 'inlay':
                 a.vl(x,y-h,164,trim+'7a').vl(x+3,y-h,164,'#ffde9088');
                 for(let j=0;j<4;j++)mosaic(a,x,y-h+j*49,9);
@@ -373,6 +391,16 @@ const CairoBlocks=(()=>{
         }
         g.drawImage(pic,l-10,y-h-1);
         if(o.kind==='stall'){
+            // The week starts on Wednesday. These are decorative market
+            // stalls only, so a quiet street never cancels an appointment.
+            const sunday=style==='khan'&&floor(Cairo.current?.time/1440)%7===4;
+            if(sunday||hour<6||hour>=(style==='coptic'?18:23)){
+                a.r(x-39,y-46,79,43,ink).r(x-37,y-46,75,40,'#68413f');
+                for(let u=x-37;u<x+35;u+=7)a.vl(u,y-46,40,'#492936').vl(u+1,y-45,39,'#a66246');
+                for(const v of [-40,-13])a.r(x-38,y+v,77,4,dark).hl(x-37,y+v,75,ochre);
+                a.vl(x,y-46,40,ink).r(x-7,y-26,15,4,ink).r(x-2,y-24,5,6,ochre).hl(x-2,y-24,5,cream);
+                return;
+            }
             if(k%3!==0)tending(a,x+7,y,t,k);
             for(const u of [x-37,x+37]){
                 a.vl(u,y-47,6,ink).r(u-3,y-42,7,9,dark).r(u-2,y-41,5,6,ochre).vl(u-1,y-41,5,cream);

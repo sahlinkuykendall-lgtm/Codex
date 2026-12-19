@@ -363,7 +363,7 @@ function encounters(c){
         ask('Minaret keeper','One flight is closed for repair. The stone steps on the other side have worn into low bowls. A knotted rope hangs against the inner wall.',[
             ['Take the inside steps.',()=>{
                 f.ch2_view=true;
-                c.note('From Bab Zuweila','North beyond the tracks, the Fahmy wedding hall in Shubra. East, the caretaker’s home by the mausoleum. West, the landing offers work. Wassef keeps a stall by the station.');
+                c.note('From Bab Zuweila','North beyond the tracks, the Fahmy wedding hall in Shubra. East, the caretaker’s home by the mausoleum. West, the landing offers work. Wassef keeps a stall by the station. Mint speech bubbles on the map mark people working outside.');
                 say('From Bab Zuweila','Over the washing lines you spot the Fahmys hanging garlands in Shubra. The ferry crew on the Nile landing are taking on hands. A row of school bags hangs outside a house someone has marked VACANT. You mark the places in your notes.');
             }],
             ['Test the outside flight.',()=>say('Minaret keeper','A step rocks under your heel. The keeper puts out an arm. “Give the mortar another day. The other side’s safe.”')],later

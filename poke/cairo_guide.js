@@ -14,7 +14,10 @@ const CairoGuide=(()=>{
         }
     }
     function marker(a,type,x,y,small=false){
-        if(type==='you'){
+        if(type==='chat'){
+            a.r(x-5,y-4,11,9,ink).r(x-3,y+4,4,2,ink).r(x-4,y-3,9,7,mint).hl(x-2,y+4,2,mint);
+            for(const i of [-2,0,2])a.px(x+i,y,ink);
+        }else if(type==='you'){
             a.ell(x,y,5,5,ink).ell(x,y,4,4,mint).ell(x,y,2,2,ink).px(x,y,ivory);
         }else if(type==='taxi'){
             // Chequered roof light.
@@ -120,6 +123,7 @@ const CairoGuide=(()=>{
         for(const p of c.places){
             const x=u(p.x),y=v(p.y);
             marker(a,ids.includes(p.id)?'story':c.visited[p.id]?'visited':'place',x,y,w<410);
+            if(CairoCorners.visible(c,p.id))marker(a,'chat',x+(x+18<w?13:-13),y);
             if(p===sel){
                 const rad=h<108?6:7;
                 corners(a,x-rad,y-rad,rad*2+1,rad*2+1,4,gold);
@@ -175,12 +179,15 @@ const CairoGuide=(()=>{
             a.r(xx,yy,bw,rh-2,active?teal:navy);
             if(active)a.r(xx,yy,3,rh-2,gold);
             marker(a,story?'story':c.visited[q.id]?'visited':'place',xx+12,mid);
-            const detail=!compact&&story?'Story':!compact&&c.visited[q.id]?'Visited':'';
-            const end=detail?min(bw*.27,Txt.width(detail)+3):0;
+            const chat=CairoCorners.visible(c,q.id);
+            if(chat)marker(a,'chat',xx+bw-10,mid);
+            const detail=chat?'':!compact&&story?'Story':!compact&&c.visited[q.id]?'Visited':'';
+            const end=chat?14:detail?min(bw*.27,Txt.width(detail)+3):0;
             text(g,q.name,xx+22,mid-7,active?ivory:blue,'left',bw-29-end);
             if(detail)text(g,detail,xx+bw-5,mid-7,story?gold:mint,'right',end);
         }
-        const help=compact?'←→ Area  ↑↓ Place  ENTER '+(taxi?'Ride':'Pin')+(!taxi&&!c.room?'  C Nearest taxi':'')+'  ESC Exit':
+        const help=!taxi&&c.f.street_map==='wall'?'←→ Area   ↑↓ Place   J Notes   ENTER Pin'+(!c.room?'   C Taxi':'')+'   ESC Exit':
+            taxi&&c.f.street_map==='cab'?'↑ ↓  Place   ← →  Area   J  Ask Joe   ENTER  Ride   ESC  Close':compact?'←→ Area  ↑↓ Place  ENTER '+(taxi?'Ride':'Pin')+(!taxi&&!c.room?'  C Nearest taxi':'')+'  ESC Exit':
             '← →   District      ↑ ↓   Place      ENTER   '+(taxi?'Ride':'Pin')+(!taxi&&!c.room?'      C   Nearest taxi':'')+'      ESC   Close';
         text(g,help,W>>1,rowY+2*rh+((tail-14)>>1),mint,'center',w-4);
         g.restore();

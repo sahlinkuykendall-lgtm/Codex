@@ -22,6 +22,27 @@ Joe’s starter, Ibrahim, Hassan, the missing house, the wedding, the papyrus, O
 
 The 32 story locations now sit among 128 blocks. Between visits the player can walk the riverfront, cut through market lanes or follow the main avenues to either bridge. Private buildings and courtyards give the districts their character. Only marked doors lead to playable interiors. The map estimates the walk to each landmark. Any of the eight taxi stands can take the player straight to that destination. Joe’s repair still unlocks a call from anywhere outdoors.
 
+## The map above the bed in P0.82
+
+People have been drawing directions for one another in the margins of Umm Hassan’s city map. Miriam left a few studies on the back. On the pavement the player can do the same, slowly noticing the people who make a city navigable. The sketches tell us something about Miriam without resolving the fifth fare, the reading of Martha’s name or the yacht sighting.
+
+| District | First conversation and second stop | What changes | Where the effect turns up |
+|---|---|---|---|
+| Zamalek | Leila outside the gallery, then Atef by the hotel | Lend the tinted panorama for a month or return it to the family | Nile gardens |
+| Shubra | Amal’s tawla board at Samira’s, then Hany at the garage | Keep a late seat or send a traveling set around the workshop | Caretaker’s neighborhood |
+| Ramses | Mai at the press, then Bashir at the station | Hang a ramp sign or distribute pocket maps | Downtown exchange |
+| City of the Dead | Ayman at the stone yard, then Rasha at the restoration bench | Restore the swallow on a wall or fit it to a drinking fountain | St. Mercurius |
+| Nile Corniche | Eid at the landing, then Basma at the hospital | Signal for families or hold the boat for the cleaners | El-Fishawy |
+| Downtown | Salah by the museum, then Inas at the lab | Hang the violet print in the garden or keep a workshop album | Ministry archives |
+| Islamic Cairo | Nagi below the roof, then Iman beside Bab Zuweila | Time Fig’s flight or give her a new loft | Fahmy wedding hall |
+| Coptic Cairo | Lydia by the church, then Fawzi at the book market | Return a work song to the street or bind a tactile score | Azbakeya books |
+
+A lead goes into the casebook when accepted. A second destination can be followed on foot or via the nearest taxi drop. Each decision puts one physical detail on another street. Give a direction from a known door and let the player find it. Completing both versions of a story in a single run is impossible. Neither version requires cash. The one-roll tawla game and the flight of Fig are local encounters. The tournament, café ownership and a collectible flock remain separate ideas.
+
+Two sketches prompt a conversation on the roof. Before renting, Joe makes the introduction. After renting, Umm Hassan calls. The wall copy opens the other lodgers’ notes on the map. Joe’s copy lets the player ask for a local lead in his taxi. Press J in the relevant panel. Both outcomes have a departure line if earned before leaving. A return to Cairo can finish a sketch or choose a home for the drawings without altering the recorded departure.
+
+The public speech bubbles never identify Marwa, Badr or Riham. Only the original invitations grant those visits. All eight street stories can be ignored, postponed or completed after the main route. The first roof visit, Thursday table, pursuit, reading, standing appointments and train keep their original requirements.
+
 ## Cairo on foot
 
 | District | Places to find |
