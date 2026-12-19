@@ -648,7 +648,7 @@ const Game = {
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
             this.keys = {};
-            if (this.state === 'cairo') this.I = {};
+            if (this.state === 'cairo') { this.I = {}; if (Cairo.current) CairoMotion.reset(Cairo.current); }
             if (this.state === 'play' && area().giza) { this.I = {}; GizaMovement.clear(); }
         });
 

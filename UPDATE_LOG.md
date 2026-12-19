@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.83 — 2026-12-18 — (branch `chatgbt-version`) Cairo • After hours
+
+- Smoother starts, braking from a sprint and corner assistance in tight spots. Cairo’s camera responds to actual movement and holds when you stop. Hold **V** outdoors to move quietly. During a tail this also shows the observer’s line of sight.
+- Families, customers and commuters move through the eight neighborhoods. Traffic responds to signals, pedestrians, queues, storms and the time of day. Watch for loading vans and curbside pickups.
+- Eight incidental street scenes include five optional interactions. What happens at the fruit scales in the Khan can make a difference at Ramses and Abdeen. Nothing blocks a street, stops the player mid-walk or locks a story appointment.
+- New environmental sound, a wordless evening motif, dust fronts, river reflections and dawn and sunset light. The existing volume, music and reduced motion settings apply. Brief, skippable close-ups accompany selected conversations. Advancing the line also advances the scene.
+- The route into Cairo determines whether someone can pick up your trail early. Slip behind a stall, turn a corner, double back to the car or speak to the man. Detection changes what people know. You keep the book and your next appointment.
+- P0.82 map and saves carry over. New checks in `tools/poke_checks/poke_cairo_life.js` cover all eight Giza departures, movement, surveillance outcomes, weather and street encounters.
+
 ## POKE-STYLE P0.82 — 2026-12-18 — (branch `chatgbt-version`) Cairo • The map above the bed
 
 - Each of Cairo’s eight neighborhoods has a two-stop street story. Look for a mint speech bubble outdoors. Press **E** to talk, **J** to read a lead and **T** on a marked entry to follow it. Press **T** on the street to resume the main story.

@@ -101,6 +101,8 @@ const CairoPlot = (() => {
         const f=c.f,h=c.old;
         if(f.stage!=='roof'){
             const choices=extra('roof',c);
+            const bell=CairoWatch.landlady(c);
+            if(bell)choices.push(bell);
             const map=CairoInk.option(c);
             if(map)choices.unshift(map);
             if(f.stage==='cafe' && c.time<2520)choices.unshift(['Wait here until Thursday at 6 pm.',()=>{c.until(1,18);c.say('','As the evening call to prayer rises, Youssef stops halfway through a sentence. For a minute you can hear the whole city breathing below you.');}]);
@@ -225,6 +227,8 @@ const CairoPlot = (() => {
         if(f.ch2_reader)return account(c);
         const lines=[['','Bishoy sets a third place by habit. He notices, then lays a fresh sheet of paper in front of the empty chair.'],
             ['Bishoy','“Miriam rang last week. She wanted an extra place for whoever had done the work.”\n\n“Who was that?”\n\n“I thought she’d tell me on Thursday.”']];
+        if(f.watch_gate==='seen'&&f.watch_door==='library')lines.push(['Bishoy','He draws the blind. “Was that man with the newspaper expecting an invitation too?”']);
+        else if(f.watch_gate==='decoy')lines.push(['Bishoy','“A man telephoned for the ferry timetable.” He looks at you. “This is a library.”']);
         if(h.codex&&c.bg==='archaeologist')lines.push(['Bishoy','You pass him the petrol receipt. “Who paid the fifth fare?”\n\n“She tried it on me too. I said you could be charged for a trunk.”\n\n“What did she say?”\n\n“She asked when I last saw a trunk pay its own way.”']);
         c.seq(lines,()=>c.say('Bishoy','“Would you like to tell me how you came by it?”',
             [[origin(c),()=>{f.ch2_confided=true;readers(c);}],['“Let me see the page first.”',()=>readers(c)],leave]));
@@ -432,6 +436,9 @@ const CairoPlot = (() => {
             function ask(key,label,text){
                 if(!f[key])options.push([label,()=>{f[key]=true;evidence(text);}]);
             }
+            if(f.watch_plate||f.watch_help==='desk')ask('watch_dispatch',f.watch_plate?'Show her the dispatch card for car 17.':'Read back the dispatch extension.',
+                'Lena sets down her glass. “Seventeen was to bring you here if you needed a ride.”\n\n“Then why didn’t he offer me one?”\n\nShe makes a short call. “Take that name off the collection sheet. All copies.”');
+            if(f.watch_decoy)ask('watch_ferry','“Did your man catch his ferry?”','“He sent us three hours of photographs of the wrong bank.” Lena almost smiles. “Very good light, though.”');
             if(h.lena_log==='kept'||f.ch2_hana_quote)ask('ch2_log_shown',h.lena_log==='kept'?'Lay the signed carbon on the table.':'Quote the line Hana cleared.','“Director consented.”\n\nLena puts down her fork. “It came printed on the form. I crossed it out because Miriam wasn’t there.”');
             if(c.bg==='archaeologist'&&h.c1_exit==='deal'&&h.c1_last==='receipt')ask('ch2_correction','Match the ride receipt to their ledger.','“A research grant?” Lena beckons the accountant. “Change that to transport. Initial it here, where Mr. Vasse can see.”');
             if(f.ch2_voucher)ask('ch2_duplicate',f.ch2_voucher==='photo'?'Show the second voucher.':'Name the desk that ordered both forms.','Vasse asks how much you received. “Five thousand. Once.” He tears the duplicate out of his ledger and gives it to you.');

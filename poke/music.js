@@ -144,6 +144,7 @@ const Music = {
         let lv = [0, 0.45, 1, 1.7][Game.set.music != null ? Game.set.music : 2] * 0.9;
         const t = ac.currentTime;
         if (this.cur === 'giza') lv *= this.field.level();
+        if (Game.state === 'cairo') lv *= CairoSound.scoreLevel();
         if (this.cur && TUNES[this.cur].radio) lv *= this.radioNear() || 1;          // (the radio's louder the closer you are)
         const want = lv > 0 ? this.target() : null;
         if (want !== this.cur && !this.fadeTo) {                          // fade out what's playing, then start the new one

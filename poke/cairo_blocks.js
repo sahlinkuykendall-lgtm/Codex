@@ -432,5 +432,5 @@ const CairoBlocks=(()=>{
             }]);
         }
     }
-    return {solids:b=>plan(b).solids,layers};
+    return {solids:b=>plan(b).solids,objects:b=>plan(b).objects,layers};
 })();

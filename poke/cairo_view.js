@@ -44,6 +44,7 @@ const CairoView=(()=>{
             return;
         }
         const a=pa(g),bh=shown*13+rh*rows+46,y=h-bh-7;
+        if(!c.film&&!c.mode&&!c.trip)CairoCinema.draw(g,c,actor,cast,room,c.time/60%24,y-3);
         CairoInk.plate(g,c,y-3);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');
@@ -87,7 +88,8 @@ const CairoView=(()=>{
     }
     function actor(g,c,sheet,x,y,dir,speed=0,cycle=0,phase=0){
         const t=c.t+phase,fr=speed?floor(cycle%12):floor(t*4)%12;
-        const img=GizaArt.preview(sheet,dir,speed===2?'run':speed?'walk':'idle',fr,(t%4)<.155);
+        const low=sheet===c.sheet&&c.low;
+        const img=GizaArt.preview(sheet,dir,low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle',fr,(t%4)<.155);
         pa(g).ell(x+1,y,10,3,'#251e39a0');
         g.drawImage(img,x-22,y-36);
     }
@@ -124,46 +126,23 @@ const CairoView=(()=>{
         }
         g.restore();
     }
-    // Each pavement has its own small loop. Porters wait to unload at
-    // awnings and walkers stop at the corners before heading back.
-    function pedestrians(g,c,b,cx,cy,hour,layers){
-        const density=b.district==='dead'?3:b.district==='khan'||b.district==='station'?9:6;
-        const count=hour<5||hour>23?Math.ceil(density*.45):density;
-        const w=Game.VW,h=Game.VH,a=pa(g);
-        for(let j=0;j<count;j++){
-            const seed=b.i*17+j,v=j%4>=2,other=j%2,pace=27+seed*11%21;
-            const span=(v?b.h:b.w)-202,edge=69+seed%8;
-            const tick=(c.t*pace+hash2(seed,28)*(span+92)*2)%((span+92)*2);
-            const back=tick>span+92,walk=(back?tick-span-92:tick)<span;
-            const u=101+round(clamp(back?span*2+92-tick:tick,0,span));
-            const x=b.x+(v?(other?b.w-edge:edge):u)-cx;
-            let y=b.y+(v?u:(other?b.h-edge:edge))-cy;
-            if(!v&&other)y+=CairoCorners.skirt(c,x+cx,y+cy);
-            if(x< -24||x>w+24||y< -10||y>h+43)continue;
-            if(!v&&!other&&b.x%3360===1680&&b.y%2304===1152&&u<155)continue;
-            const dir=walk?(v?(back?DIR.up:DIR.down):(back?DIR.left:DIR.right)):
-                (v?(other?DIR.left:DIR.right):(other?DIR.up:DIR.down));
-            layers.push([y,()=>{
-                actor(g,c,cast(seed%23),x,y,dir,walk?1:0,u/3.8,seed);
-                if(seed%5===1&&dir!==DIR.up){
-                    const dx=x-6+(dir===DIR.right?5:dir===DIR.left?-5:0);
-                    a.r(dx,y-16,13,9,'#744134').r(dx+1,y-15,11,6,'#db9250').hl(dx,y-15,13,'#ffcf7c').vl(dx+5,y-15,2,'#fff7b5');
-                }
-            }]);
-        }
-    }
     function street(g,c,hour,car=null){
         const a=pa(g),w=Game.VW,h=Game.VH,px=round((car||c).x),py=round((car||c).y),t=c.t;
-        const cx=clamp(px-(w>>1),0,CairoAtlas.width-w),cy=clamp(py-14-(h>>1),0,CairoAtlas.height-h);
+        const [fx,fy]=car?[px,py]:CairoMotion.camera(c);
+        const cx=clamp(fx-(w>>1),0,CairoAtlas.width-w),cy=clamp(fy-(car?14:min(32,floor(h*.11)))-(h>>1),0,CairoAtlas.height-h);
         CairoStreets.draw(g,cx,cy,t,hour,c.districts,c.places);
         const layers=[],target=car?null:CairoRoute.target(c);
         for(const b of CairoAtlas.blocks){
             if(b.x>cx+w||b.x+b.w<cx||b.y>cy+h+164||b.y+b.h<cy)continue;
             CairoBlocks.layers(g,b,cx,cy,t,hour,px,py,layers);
-            pedestrians(g,c,b,cx,cy,hour,layers);
+            CairoCrowds.layers(g,c,b,cx,cy,hour,layers,actor,cast);
         }
         CairoCorners.layers(g,c,cx,cy,hour,layers,car,actor,cast);
-        if(!car)CairoRoute.trail(g,c,cx,cy);
+        CairoEvents.layers(g,c,cx,cy,hour,layers,car,actor,cast);
+        if(!car){
+            CairoRoute.trail(g,c,cx,cy);
+            CairoWatch.layers(g,c,cx,cy,layers,actor,cast);
+        }
         for(const p of c.places){
             const x=p.x-cx,y=p.y-cy;
             if(x< -138||x>w+138||y< -36||y>h+223)continue;
@@ -175,8 +154,9 @@ const CairoView=(()=>{
                 if(p===target)icon(a,x,y-56,gold,t);
                 if(!car&&y>=130&&Game.set.names&&abs(c.x-p.x)<166&&c.y>p.y&&c.y<p.y+147){
                     const tw=Txt.width(p.name)+14;
-                    tile(a,x-(tw>>1),y-85,tw,18,p===target?ochre:rim);
-                    label(g,p.name,x,y-83,p===target?gold:ivory,'center');
+                    const ny=c.watch?max(71,y-85):y-85;
+                    tile(a,x-(tw>>1),ny,tw,18,p===target?ochre:rim);
+                    label(g,p.name,x,ny+2,p===target?gold:ivory,'center');
                 }
             }]);
         }
@@ -197,6 +177,7 @@ const CairoView=(()=>{
         else layers.push([py-cy,()=>actor(g,c,c.sheet,px-cx,py-cy,c.dir,c.speed,c.anim,1)]);
         layers.sort((a,b)=>a[0]-b[0]).forEach(entry=>entry[1]());
         CairoStreets.light(g,cx,cy,t,hour,c.districts,c.places);
+        CairoAir.draw(g,c,cx,cy,hour,car);
     }
     function direction(c){
         const p=CairoRoute.target(c);
@@ -216,6 +197,7 @@ const CairoView=(()=>{
         tile(a,w-112,6,106,37,rim,'#0d172de8');
         label(g,c.room?c.place(c.room).name:c.here().name,w-59,10,mint,'center',98);
         label(g,date(c),w-59,25,ivory,'center',99);
+        if(!c.room)CairoWatch.hud(g,c);
         if(n){
             const s='E   '+(n.kind==='door'?'Enter   ':n.kind==='look'?'Inspect   ':'')+n.label;
             const ww=min(w-18,Txt.width(s)+28);
@@ -240,7 +222,7 @@ const CairoView=(()=>{
         const h=c.old,q=c.goal();
         return [{title:q.title,body:q.text+'\n\n'+c.dist(c.place(q.id).district).name+'   /   '+c.place(q.id).name},
             ...CairoCorners.pages(c),{title:'The road in',body:C1A_LAST[h.c1_last]&&c.bg==='archaeologist'?C1A_LAST[h.c1_last]:'The journey from '+(c.bg==='inspector'?'Saqqara':c.bg==='fixer'?'Marsa Tarfa':'Port Said')+' brought you to Cairo with the Codex.'},
-            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Press E at a door, person or glint. M opens the map. Pick a place and press Enter to follow it. T resets the route.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile.'}];
+            {title:'Getting around',body:'Move with WASD or the arrows. Shift to run. Hold V to move quietly. Press E at a door, person or glint. M opens the map. Pick a place and press Enter to follow it. T resets the route.\n\nA green speech bubble means someone outside has a story. In the casebook, press T on a lead to follow it.\n\nPress C outside to find a white taxi. Joe can take you to any marked door, even in your district. Choose with the arrows and Enter. The two bridges cross the Nile. If someone follows you, put a corner between you or slip into a taxi.'}];
     }
     function overlays(g,c){
         const w=Game.VW,h=Game.VH,a=pa(g),bw=min(470,w-12),bh=min(326,h-10),x=(w-bw)>>1,y=(h-bh)>>1;

@@ -43,6 +43,22 @@ Two sketches prompt a conversation on the roof. Before renting, Joe makes the in
 
 The public speech bubbles never identify Marwa, Badr or Riham. Only the original invitations grant those visits. All eight street stories can be ignored, postponed or completed after the main route. The first roof visit, Thursday table, pursuit, reading, standing appointments and train keep their original requirements.
 
+## After hours in P0.83
+
+**Street life.** A worker at the fruit scales in the Khan can teach an approach to a baggage charge at Ramses. The records there can inform a dispute about two chalk lines near Abdeen. In Coptic Cairo, a stalled cab can leave a wedding guest stranded. His arrival is visible in Shubra. Once the player has dealt with Ibrahim, a man in a suit can pass Joe an envelope in Zamalek. Let the player decide what to make of it. A family in the City of the Dead and kite flyers along the Nile have their own concerns. These are optional, local scenes. When they occur depends on hour, weather, day and prior decisions. None of them needs to hold the player in place.
+
+**The man with the newspaper.** A filed Giza case or a ride under the Foundation’s name can draw an observer to the street after renting the room. On a private receipt, convoy, anonymous warning or quiet departure, the lodging attracts no early tail. Only after the café and the encounter with Ibrahim can the second newspaper appear at Bab Zuweila. Knowing a street does not identify the person who called Amira, open a private door or give the observer a view of the Codex.
+
+| Result | What can follow |
+|---|---|
+| Lose sight of him or switch taxis | Keep the destination private. Cover and the safe lane matter. |
+| Catch the dispatch card on camera | Ask Lena about car 17 at dinner. A plate alone proves no crime. |
+| Ask for the wrong ferry | The conversation can come back at dinner. |
+| Give away the street | Joe hears from a passenger. A sighting at the lodging can lead to a choice with Umm Hassan. The tea sellers can shorten the next search, or a dispatch extension can prompt a question at dinner. |
+| Enter a watched doorway | The watcher can report the door. Bishoy may draw the blind at the library. All reading and attribution choices remain available. |
+
+An observer waits while the player reads. A save during an active encounter resumes it. A completed encounter cannot charge, confiscate an item, expire an invitation or replay on a revisit. At departure, retain the result flags and end any active surveillance.
+
 ## Cairo on foot
 
 | District | Places to find |

@@ -191,6 +191,77 @@ const CairoNile=(()=>{
             a.line(93,69,116,64,iron).vl(108,66,9,iron).r(112,62,4,3,gold);
         });
     }
+    // A moving hull and its reflection share the same pixel art. The wake
+    // breaks the reflection into narrow, differently displaced fragments.
+    function mirror(n,phase){
+        return tile('mirror'+n+'-'+phase,136,57,a=>{
+            const sprite=n===3?ferry():felucca(n);
+            for(let i=0;i<55;i+=2){
+                const shift=round((1+i*.075)*sin(i*1.33+phase*Math.PI/4));
+                a.g.globalAlpha=(1-i/60)*(i%6===0 ? .42 : .25);
+                a.g.drawImage(sprite,0,94-round(i*1.6),126,2,5+shift,i,126,i%4===0?1:2);
+            }
+        });
+    }
+    function gild(g,cx,cy,t,hour){
+        const a=pa(g),{left,right}=CairoAtlas;
+        const sky=CairoAir.sample(Cairo.current||{time:hour*60,x:cx+Game.VW/2});
+        const gold=sky.golden,day=sky.daylight,night=1-day;
+        const x0=max(cx,left),x1=min(cx+Game.VW,right);
+        if(x0>=x1)return;
+        g.save();
+        g.beginPath();g.rect(x0,cy,x1-x0,Game.VH);g.clip();
+        const mid=(left+right)/2,x=round(mid+285*cos((hour-6)*Math.PI/12));
+        if(gold>.01){
+            // The projection of the sky moves from east to west by evening.
+            const grad=g.createLinearGradient(x-540,0,x+540,0);
+            const color=sky.dawn?'#ecac8c':'#fa824a';
+            grad.addColorStop(0,'#73529c56');grad.addColorStop(.24,color+'58');
+            grad.addColorStop(.45,color+'ac');grad.addColorStop(.5,'#ffe09fb0');
+            grad.addColorStop(.55,color+'ac');grad.addColorStop(.76,color+'58');
+            grad.addColorStop(1,'#73529c56');
+            g.globalAlpha=gold*(1-.65*sky.storm);
+            g.fillStyle=grad;g.fillRect(x0,cy,x1-x0,Game.VH);
+        }
+        if(day>.01&&x0<x+230&&x1>x-230){
+            g.globalAlpha=(.25+.74*gold)*day*(1-.76*sky.storm);
+            const palette=['#fff7bb','#ffce6d','#ff926c'].map((h,i)=>mix('#e8ffde',h,min(1,3*gold))+['da','cf','90'][i]);
+            for(let j=floor(cy/3)-1;j<=(cy+Game.VH)/3+1;j++){
+                // Broken, fine sun track. Random offsets stay anchored in
+                // water coordinates when the camera or viewport changes.
+                const y=j*3+round(sin(j+t));
+                const u=x+21*sin(j*.13+t*.66)+6*sin(j+t*2);
+                for(let k=0;k<3;k++){
+                    const seed=j*3+k,z=(hash2(seed,81)-.5)*(72+117*k);
+                    const dx=round(u+z+sin(t*1.2+j*.4+k)*11);
+                    const width=round((11+12*hash2(seed,56))*(1+.62*cos(t*1.9+seed)));
+                    a.hl(dx,y,width,palette[k]);
+                    if(!k&&j%12===0){
+                        const r=round(1.6+1.4*cos(j*7+t*1.6));
+                        a.vl(dx+4,y-r,2*r+1,'#fff6cc').hl(dx-2,y,13,'#ffffed');
+                    }
+                }
+            }
+        }
+        if(night>.02){
+            // Reflected shop lights hug the two banks, behind the jetties.
+            for(const side of [-1,1]){
+                const u=side<0?left+45:right-66;
+                if(x0>u+90||x1<u-70)continue;
+                for(let i=floor(cy/140);i<=floor((cy+Game.VH)/140);i++){
+                    const color=(i+(side===1?1:0))%2?'#ffaa55':'#71ffe6';
+                    const base=i*140+13;
+                    for(let j=0;j<31;j++){
+                        const s=sin(j*.15+i+t);
+                        g.globalAlpha=night*(.56-.014*j);
+                        const offset=round(s*10+27*hash2(i,j)+10*sin(j+t*2));
+                        a.hl(u+side*offset,base+j*3,5+13*hash2(i+1,j),j%6?color:'#fffadb');
+                    }
+                }
+            }
+        }
+        g.restore();
+    }
     function boat(g,x,y,t,n,dir,lit){
         if(lit){
             glow(g,x+dir*44,y-14,16,1,'#ffae4d');return;
@@ -201,6 +272,7 @@ const CairoNile=(()=>{
             const k=(j*7+t*28)%62;
             a.hl(-51-k,j%2?-9-k*.14:k*.13,3+j%7,'#a9e7d2a0');
         }
+        g.drawImage(mirror(n,floor(t*5)%8),-67,2);
         g.drawImage(n===3?ferry():felucca(n),-62,-97);
         g.restore();
     }
@@ -246,10 +318,15 @@ const CairoNile=(()=>{
                     if(yy<cy-4||yy>cy+Game.VH+2||xx<cx-18||xx>cx+Game.VW+4)continue;
                     const n=sin(seed*.28+t*1.4);
                     a.hl(xx+5*n,yy+sin(t+i),3+6*(1+n),i%7?'#87dcc888':'#ffefb6a8');
-                    if(i%13===0&&n>.8)a.vl(xx+9,yy-2,5,ivory).hl(xx+5,yy,8,ivory);
+                    if(i%13===0&&n>.35){
+                        g.globalAlpha=(n-.35)*1.45;
+                        a.vl(xx+9,yy-2,5,ivory).hl(xx+5,yy,8,ivory);
+                        g.globalAlpha=1;
+                    }
                 }
             }
         }
+        gild(g,cx,cy,t,hour);
         for(const bank of [-1,1]){
             const u=bank<0?x:right+10;
             if(u<cx-100||u>cx+Game.VW+100)continue;

@@ -314,53 +314,18 @@ const CairoStreets = (() => {
             if(van)for(let i=13;i<36;i+=5)a.vl(i,5,24,'#9f9686').vl(i+1,5,24,hi);
         });
     }
-    // Phase-lock each pair of approaching vehicles to the green lights.
-    // Hermite interpolation keeps wheel speed continuous where short streets
-    // meet long ones. The river span has no intersection in its middle.
-    const period=9;
     const clock=t=>Game.set.motion===1?18:t;
-    function hiding(x,y){
-        const trip=Game.state==='cairo'&&Cairo.current?.trip;
-        return trip&&Math.hypot(trip.x-x,trip.y-y)<118;
-    }
-    function traffic(cx,cy,t,paint){
-        const {xs,ys,bridges}=CairoAtlas;
-        function along(nodes,cross,v,index){
-            const edge=v?Game.VH:Game.VW, origin=v?cy:cx;
-            for(let i=0;i<nodes.length-1;i++){
-                const l=nodes[i],r=nodes[i+1],len=r-l;
-                if(r<origin-96||l>origin+edge+96)continue;
-                const m0=(len+(i?l-nodes[i-1]:len))*.5;
-                const m1=(len+(i+2<nodes.length?nodes[i+2]-r:len))*.5;
-                for(const dir of [-1,1])for(let k=0;k<2;k++){
-                    const phase=(v?4.5:0)+1.3+k*1.8+.36*(hash2(index,4*k+dir)-.5);
-                    const turn=(t-phase)/period, cycle=Math.floor(turn);
-                    const seed=hash2(index*17+dir*3+k,(cycle-i*dir)%97+97);
-                    if(seed<.19)continue;
-                    const p=dir===1?turn-cycle:1-(turn-cycle);
-                    const pos=l+len*p+p*(1-p)*((m0-len)*(1-p)-(m1-len)*p);
-                    if(pos<origin-94||pos>origin+edge+94)continue;
-                    const x=v?cross-dir*22:Math.round(pos), y=v?Math.round(pos):cross+dir*22+12;
-                    if(hiding(x,y))continue;
-                    paint(x,y,Math.floor((seed-.19)*5/.81),dir,v);
-                }
-            }
-        }
-        for(const y of bridges)if(y>=cy-72&&y<=cy+Game.VH+72)along(xs,y,false,y);
-        for(const x of xs)if(x>0&&x<CairoAtlas.width&&x>=cx-75&&x<=cx+Game.VW+75)along(ys,x,true,x);
-    }
     const bulbs=['#ff6147','#ffcb5a','#51e6b3'];
-    function activeBulb(t,v){
-        const p=(t+(v?4.5:0))%period;
-        return p<3.75?2:p<4.5?1:0;
-    }
-    function eachSignal(cx,cy,t,paint){
-        for(const x of CairoAtlas.xs)for(const y of CairoAtlas.bridges){
-            if(!visible(cx,cy,x,y,110))continue;
-            for(const d of [-1,1]){
-                if(x===2760&&d===1||x===3960&&d===-1)continue;
-                paint(x+d*59,y-d*59,activeBulb(t,false));
-                paint(x+d*59,y+d*59,activeBulb(t,true));
+    function eachSignal(cx,cy,paint){
+        for(const x of CairoAtlas.xs){
+            if(x<=0||x>=CairoAtlas.width||x<cx-125||x>cx+Game.VW+125)continue;
+            for(const y of CairoAtlas.ys){
+                if(y<=0||y>=CairoAtlas.height||!visible(cx,cy,x,y,125))continue;
+                if((x===2760||x===3960)&&!CairoAtlas.bridges.includes(y))continue;
+                for(const d of [-1,1]){
+                    paint(x+d*59,y-d*59,CairoTraffic.bulb(Cairo.current,x,y,false));
+                    paint(x+d*59,y+d*59,CairoTraffic.bulb(Cairo.current,x,y,true));
+                }
             }
         }
     }
@@ -368,25 +333,6 @@ const CairoStreets = (() => {
         a.ell(x+7,y,11,3,shadow).r(x-4,y-3,9,4,ink).r(x-1,y-25,3,23,ink).vl(x,y-25,22,'#bea87d')
          .r(x-4,y-41,9,19,ink).vl(x-4,y-40,17,brass).hl(x-4,y-41,8,'#ffe4af').hl(x-6,y-42,12,ink);
         for(let i=0;i<3;i++)a.ell(x,y-37+6*i,2,2,i===lit?bulbs[i]:'#53404a');
-    }
-    function cone(a,x,y){
-        a.ell(x+4,y,9,2,shadow).r(x-6,y-3,12,4,ink)
-         .poly([[x-4,y-3],[x-1,y-13],[x+1,y-13],[x+4,y-3]],'#ef6134').hl(x-2,y-7,5,'#fff2cf').hl(x-4,y-3,9,brass);
-    }
-    function localTraffic(g,cx,cy){
-        const a=pa(g);
-        for(const b of CairoAtlas.blocks){
-            if(b.y===0||CairoAtlas.bridges.includes(b.y))continue;
-            const west=b.x+172,east=b.x+b.w-166;
-            if(visible(cx,cy,west,b.y,106)&&!hiding(west,b.y)){
-                if(b.i%11===0){
-                    vehicle(g,west,b.y-12,3,-1);
-                    for(const i of [-60,-41,49,70])cone(a,west+i,b.y-7);
-                    for(let i=-26;i<42;i+=19)a.r(west+i,b.y-8,16,7,'#593733').r(west+i,b.y-8,14,3,'#de925b');
-                }else vehicle(g,west,b.y-14,1+b.i%4,-1);
-            }
-            if(visible(cx,cy,east,b.y,106)&&!hiding(east,b.y)&&b.i%3!==0)vehicle(g,east,b.y+41,(b.i+2)%5,1);
-        }
     }
     function eachLight(cx,cy,paint){
         for(const b of CairoAtlas.blocks){
@@ -405,10 +351,10 @@ const CairoStreets = (() => {
                 if(visible(cx,cy,x,y,78))paint(x,y);
         }
     }
-    function plaza(g,cx,cy,t,districts) {
+    function plaza(g,cx,cy,districts) {
         const a=pa(g);
         eachLight(cx,cy,(x,y)=>stamp(g,'curbLamp',x-10,y-61,34,67,p=>lamp(p,10,61)));
-        eachSignal(cx,cy,t,(x,y,lit)=>stamp(g,'signal'+lit,x-8,y-44,28,50,p=>signal(p,8,44,lit)));
+        eachSignal(cx,cy,(x,y,lit)=>stamp(g,'signal'+lit,x-8,y-44,28,50,p=>signal(p,8,44,lit)));
         for(const d of districts){
             const x=d.x+1680-130,y=d.y+1152-62;
             if(!visible(cx,cy,x,y,108))continue;
@@ -426,9 +372,8 @@ const CairoStreets = (() => {
         roads(g,cx,cy);
         if(cx+Game.VW>=CairoAtlas.left-80&&cx<=CairoAtlas.right+80)
             CairoNile.draw(g,cx,cy,t,hour);
-        localTraffic(g,cx,cy);
-        traffic(cx,cy,t,(x,y,k,dir,v)=>(v?vertical:vehicle)(g,x,y,k,dir));
-        plaza(g,cx,cy,t,districts);
+        CairoTraffic.draw(g,Cairo.current,cx,cy,vehicle,vertical);
+        plaza(g,cx,cy,districts);
         g.restore();
     }
     function glow(g,x,y,r,ratio,color) {
@@ -468,7 +413,7 @@ const CairoStreets = (() => {
             glow(g,x,y-45,9,1,'#fff498');
         }
         eachLight(cx,cy,litLamp);
-        eachSignal(cx,cy,t,(x,y,lit)=>glow(g,x,y-37+6*lit,8,1,bulbs[lit]));
+        eachSignal(cx,cy,(x,y,lit)=>glow(g,x,y-37+6*lit,8,1,bulbs[lit]));
         if(cx+Game.VW>=CairoAtlas.left-80&&cx<=CairoAtlas.right+80)
             CairoNile.light(g,cx,cy,t,hour);
         for(const p of places) {
@@ -479,7 +424,8 @@ const CairoStreets = (() => {
                 for(const side of [-1,1]) glow(g,p.x+71*side,p.y-40,42,1,'#a05e2a');
             }
         }
-        traffic(cx,cy,t,(x,y,k,dir,v)=>{
+        CairoTraffic.each(Cairo.current,cx,cy,(x,y,k,dir,v,q,opacity)=>{
+            g.globalAlpha=.84*night*opacity;
             if(v){
                 for(const d of [-11,11]){
                     glow(g,x+d,y+dir*37,26,.98,'#fcbc64');
@@ -493,5 +439,5 @@ const CairoStreets = (() => {
         g.restore();
     }
     function taxi(g,x,y,dir=1){vehicle(g,x,y,0,dir);}
-    return {draw,light,taxi,vehicle,vertical,palm,tree,planter,bench,lamp};
+    return {draw,light,taxi,vehicle,vertical,palm,tree,planter,bench,lamp,update:CairoTraffic.update,nearest:CairoTraffic.nearest};
 })();
