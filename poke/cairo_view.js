@@ -44,7 +44,7 @@ const CairoView=(()=>{
             return;
         }
         const a=pa(g),bh=shown*13+rh*rows+46,y=h-bh-7;
-        if(!c.film&&!c.mode&&!c.trip)CairoCinema.draw(g,c,actor,cast,room,c.time/60%24,y-3);
+        if(!c.alex&&!c.film&&!c.mode&&!c.trip)CairoCinema.draw(g,c,actor,cast,room,c.time/60%24,y-3);
         CairoInk.plate(g,c,y-3);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');

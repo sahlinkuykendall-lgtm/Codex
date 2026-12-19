@@ -74,6 +74,7 @@ const Cairo=(()=>{
     }
     function save(c){
         inMemory=snapshot(c);
+        Alex.invalidate();
         try{localStorage.setItem(slot(),JSON.stringify(inMemory));c.unsaved=false;return true;}
         catch(e){c.unsaved=true;return false;}
     }
@@ -107,7 +108,8 @@ const Cairo=(()=>{
                 // Revisit time and extra errands must never rewrite the departure.
                 this.handoff=copy({flags:this.f,clock:this.time,money:this.money,bag:this.bag,chapter1:this.old});
                 this.film='farewell';this.autosave();Sfx.save();
-                this.say('End of Chapter II    /    The Third Chair','Your departure for Alexandria is recorded. Chapter III is still ahead. You can revisit Cairo without changing that record.',[
+                this.say('End of Chapter II    /    The Third Chair','Your departure is recorded. You can return to Cairo later without changing the account you sent ahead.',[
+                    ['Continue to Alexandria.',()=>Alex.open(this)],
                     ['Keep exploring Cairo.',()=>{this.film=null;this.go('train');}],
                     [window.CAIRO_PREVIEW?'Return to departures.':'Return to the title.',()=>title(this)]
                 ]);
@@ -132,7 +134,11 @@ const Cairo=(()=>{
         Game.state='title';Title.sel=0;
     }
     function interact(c,id){
-        if(!CairoPlot.interact(id,c)&&!CairoLeads.interact(id,c)){
+        if(id==='train'&&c.handoff){
+            c.say('The northbound platform','Your original ticket is on file. The copy you left with Bishoy stays in Cairo.',[
+                ['Travel to Alexandria.',()=>Alex.open(c)],['Stay in Cairo.',()=>{}]
+            ]);
+        }else if(!CairoPlot.interact(id,c)&&!CairoLeads.interact(id,c)){
             const [title,s]=CairoExhibits[id];
             c.say(title,s);
         }
@@ -313,6 +319,6 @@ const Cairo=(()=>{
         const hour=ctx.time%1440/60;
         return hour<5||hour>19?'night':'cairo';
     }
-    return {freeze,open,preview,available,update,draw:g=>CairoView.draw(g,ctx),music,solid,host,nearby,menu,settings,
+    return {freeze,open,preview,available,revisit(){const d=inMemory||read(slot());if(d)launch(d);},update,draw:g=>CairoView.draw(g,ctx),music,solid,host,nearby,menu,settings,
         get current(){return ctx;},invalidate(){cache=null;}};
 })();

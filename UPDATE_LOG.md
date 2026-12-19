@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P0.84 — 2026-12-18 — (branch `chatgbt-version`) Alexandria • The Fifth Fare
+
+- Continue at the end of Cairo or take the northbound connection at Ramses after a departure. A completed Cairo ticket also unlocks Alexandria on the title screen. The game keeps separate chapter saves.
+- On the waterfront, reconstruct Miriam’s crossing with Dina. The account you sent, who read the Codex, how you travelled and whom you protected can change what you see or hear.
+- Walk eight districts, visit sixteen interiors and take the tram. Press **M** for the illustrated map, **C** to find the nearest tram, **T** to return to the main lead, **J** for notes and **K** for your bag. **E** interacts. An original score accompanies the coast.
+- Tour the Serapeum, then enter after closing on a permit or watch the lamps and hold **V**. Solve the jackal seal, face a rising tide and discover the first House. The timed rescue has an untimed option. Decide what happens to the scrolls.
+- Hire a boat or earn a berth. Two ways to correct the crew count change the dive and the relief shift. Explore the Pharos blocks, look for coins, chart the submerged sites and recover the bronze star disk. **M** opens the dive chart. **Q** switches unlimited air on or off during the briefing and on the chart. **P** pauses both expeditions.
+- The first playable route through Chapter III ends with the eastbound ticket. The Delta is still in development. Locations and events in the design notes that remain on the drawing board are listed in the chapter file.
+
 ## POKE-STYLE P0.83 — 2026-12-18 — (branch `chatgbt-version`) Cairo • After hours
 
 - Smoother starts, braking from a sprint and corner assistance in tight spots. Cairo’s camera responds to actual movement and holds when you stop. Hold **V** outdoors to move quietly. During a tail this also shows the observer’s line of sight.

@@ -12,6 +12,18 @@
 
 ---
 
+## Playable in P0.84 • The Fifth Fare
+
+The first pass follows the main story to the Delta ticket. The regional outline below also describes future expansions. The main chapter can be completed without optional work or cash. The steam of a morning market, a guard changing shifts and a crew signing a sheet all run on local time. A dialogue waits for input.
+
+- **Arrival.** Read the frozen Cairo record. Train, work ticket and car have different arrivals. Hana is the consenting witness for the binding. The launch worker’s consent covers at most the time and stamp. Never put her name or address on a sheet. A sealed record or a wrong log match leads to the same playable viewpoint. The ticket remains untorn. No one can yet say where Miriam went.
+- **The first House.** A daytime tracing supplies wave, reed, sun. Hoda issues the night permit. Stealth has a safe wait if caught. The cistern and the scrap from the Hall of Caracalla are optional. Save the rescue as `ch3_lena_freed` plus `ch3_rescue` (lifted, late or left). Lena survives every outcome. A player can take the photographs to the library before settling custody. A report pays 2,000 EGP, doubled with the index. A sale leaves a thumbprint.
+- **The launches.** Hire Yannis, work in lieu, earn the family berth, pay Sabri 500 EGP or call Zaki if the Fixer saved him. The photograph comparison is an optional dialogue. Carbon requires the low approach, radio the statue ascent. The crew change scenes are conversations at Dina’s desk, with a blue tracing or the two short calls. Keep an unvisited opportunity out of the journal. Boarding the bus closes the shift.
+- **Revisits.** Misr Station leads back to Cairo. A chapter remains playable after its departure, with the previous handoff fixed. Repeat dives at Qaitbay can finish the three survey photographs and ten coins. Do not repeat rescue, custody, boat charges or the disk award.
+- **Local work.** The Kouris letter, manuscript comparison, survey photographs, the depot phone call, Nabi Daniel clue and conditional look at the freight ledger are playable. The loft and relay do not yet have their own maps. The full yacht break-in, the King’s coins, Abu Qir wreck, fish-market runs, tram race, extra jobs and property systems remain design ideas. The estimates in the outline describe the target region.
+
+---
+
 ## ARRIVAL
 The train from Cairo, the sea air, and the long curve of the corniche. The price line comes
 from **Captain Yannis**, whose dive boat is at the Eastern Harbour.
@@ -133,3 +145,4 @@ The crew changes when you board transport out of Alexandria. On later visits the
 
 ## LEAVING
 Microbus to **Ch4 The Delta** (Tanis).
+

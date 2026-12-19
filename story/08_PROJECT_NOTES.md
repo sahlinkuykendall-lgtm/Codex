@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-18 for P0.83.
+sections at the end of every step. Branch edition updated 2026-12-18 for P0.84.
 
 ---
 
@@ -97,6 +97,7 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_alex.js           # nine accounts, travel, rescue, dive, saves and return
 node tools/poke_checks/poke_cairo_life.js      # movement, surveillance, clock and street scenes
 node tools/poke_checks/poke_cairo_neighbors.js # encounters, choices, casebook and save / reload
 node tools/poke_checks/poke_cairo_ink.js       # public directions, sketches and roof map
@@ -264,6 +265,8 @@ Add a playthrough file for each new opening (next: `poke_journalist.js`). An are
 
 - **P0.83 · 2026-12-18.** Cairo’s `cairo_motion.js` controls movement and framing. `cairo_traffic.js` and `cairo_crowds.js` share signal phases. `cairo_air.js` samples the local clock for the river, sky, pedestrian, road, sound and visibility systems. `cairo_sound.js` generates its own audio. `cairo_cinema.js` stages existing lines without advancing them. The street scenes in `cairo_events.js` persist decisions in the chapter flags. `cairo_watch.js` also saves an active observer in the Cairo snapshot until the encounter resolves. Keep layout 81 because all door coordinates are stable. The flags in the frozen handoff can be read at the next chapter. Live position, sound and camera state stay in Cairo.
 
+- **P0.84 · 2026-12-18.** Alexandria is playable from the Cairo train record to the Delta bus. See `story/regions/ch03_alexandria.md` for scope. `Alex` in `poke/alex.js` owns chapter saves, input and transitions. The sampler offers four example journeys in its own storage. Reuse Cairo’s input-driven dialogue and movement. `AlexCity` shares geography between navigation and collisions. `AlexPlot` and `AlexLocals` own the main and optional conversations. `AlexTomb` and `AlexDive` are transient activities with safe entry checkpoints. `AlexView` handles the street, interiors, map, stars and viewpoint. Coast, streets, buildings, rooms and ambient sound have their own files.
+
 ## 6. What's next
 
-Read `story/regions/ch02_cairo.md` for the playable subset and the remaining optional designs. Alexandria should read the Cairo save’s `handoff` once. That snapshot includes `flags`, `clock`, `money`, `bag` and `chapter1`. In particular preserve the reader, crossing consent, account credit, Radwan’s evidence, parcel, Vasse response and crew outcomes. Compare both sealed and public accounts, a no-cash shift and a failed pursuit. Keep the four final archive outcomes for Chapter 14. The Journalist still needs the continuation at the shipping agent.
+Read `story/regions/ch04_delta.md` before building Tanis and Lake Manzala. Use the frozen Alexandria `handoff` once, keeping its `flags`, `bag`, `clock`, `money` and nested `chapter2` record (including `chapter1`). Keep carbon versus radio, both relief scenes, the case where the shift was missed, Hoda’s report, Sabri’s leak, Lena’s rescue and the photographic copy distinct. The disk gives a destination in Alexandria. Align it against the actual sky at Tanis. Do not award a pledge until the Delta decision or settle one of the four archive outcomes before Chapter 14. The Journalist still needs the continuation at the shipping agent.

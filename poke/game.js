@@ -216,6 +216,7 @@ const Game = {
             if (!this.fade.done && this.fade.t >= 0.22) { this.fade.done = true; this.fade.fn(); }
             if (this.fade.t >= 0.5) this.fade = null;
         }
+        if (this.state === 'alex') { Music.tick(); Alex.update(dt,I); return; }
         if (this.state === 'cairo') {
             Music.tick();
             if (!this.fade) Cairo.update(dt, I);
@@ -424,6 +425,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if (this.state === 'alex') return AlexView.draw(g,Alex.current);
         if (this.state === 'cairo') return Cairo.draw(g);
         if (GizaVigil.playing()) { GizaVigil.film(g); return; }
         if (GizaMotor.active()) { GizaMotor.draw(g); return; }
@@ -626,7 +628,7 @@ const Game = {
         window.addEventListener('keydown', e => {
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
-            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && this.state === 'play' && area().giza ? 'act' : MAPK[k];
+            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
             if (e.repeat && held === 'left' && this.state === 'intro' && (Intro.phase === 'story' || Intro.phase === 'arrival')) {
                 e.preventDefault(); return;
             }
@@ -648,12 +650,14 @@ const Game = {
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
             this.keys = {};
+            if (this.state === 'alex') { this.I = {}; Alex.blur(); }
             if (this.state === 'cairo') { this.I = {}; if (Cairo.current) CairoMotion.reset(Cairo.current); }
             if (this.state === 'play' && area().giza) { this.I = {}; GizaMovement.clear(); }
         });
 
         this.state = 'title';
-        if (window.CAIRO_PREVIEW) Cairo.preview();
+        if (window.ALEX_PREVIEW) Alex.preview();
+        else if (window.CAIRO_PREVIEW) Cairo.preview();
         let last = performance.now();
         const loop = (now) => {
             const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;

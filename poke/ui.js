@@ -236,7 +236,7 @@ const Title = {
         this.darkC.set(c, cv);
         return cv;
     },
-    items() { return (Cairo.available() ? ['CAIRO'] : []).concat(Game.hasSave() ? ['CONTINUE'] : [], ['NEW GAME', 'SETTINGS']); },
+    items() { return (Alex.available()?['ALEXANDRIA']:[]).concat(Cairo.available() ? ['CAIRO'] : [], Game.hasSave() ? ['CONTINUE'] : [], ['NEW GAME', 'SETTINGS']); },
     update(dt, I) {
         this.t += dt;
         const it = this.items();
@@ -245,7 +245,8 @@ const Title = {
         if (I.ok) {
             Sfx.ok();
             const k = it[this.sel];
-            if (k === 'CAIRO') Cairo.open();
+            if (k === 'ALEXANDRIA') Alex.open();
+            else if (k === 'CAIRO') Cairo.open();
             else if (k === 'CONTINUE') Game.fadeTo(() => Game.load());
             else if (k === 'NEW GAME') Game.fadeTo(() => { Game.state = 'intro'; Intro.start(); });
             else { Menu.open = true; Menu.page = 'settings'; Menu.fromTitle = true; Menu.sel = 0; }
@@ -275,7 +276,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P0.83', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P0.84', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
