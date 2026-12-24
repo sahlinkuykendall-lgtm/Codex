@@ -270,7 +270,7 @@ ITEM_INFO['The Codex'] = { key: 1, get desc() { return Game.player.bg === 'inspe
 scene('c1b_blackcar_seen', {
     speaker: 'System',
     text: () => `Up the steps, into the cold air. It is ${clockStr()}.\n\nAcross the desert, on the escarpment's edge, headlights: a big black car, coming slowly up the road from the village with no hurry about it at all, and turning in at the inspectorate's gate.\n\n${Story.s.clock >= 24 * 60 ? 'Past midnight' : 'Nearly midnight'}. On a Tuesday. "A black car comes for Fathi on Tuesdays," Samy said, and Karim told him to be quicker than it.`,
-    choices: [{ text: 'Keep the Codex close, and go and see. Carefully.', onSelect: () => { sflag('c1b_saw_car', true); taskDone('c1b_out'); task('c1b_blackcar', 'A black car has turned in at the inspectorate, in the middle of the night. Go and see, without being seen. (Beat 5, the black car, comes in the next update.)'); } }],
+    choices: [{ text: 'Keep the Codex close, and go and see. Carefully.', onSelect: () => { sflag('c1b_saw_car', true); taskDone('c1b_out'); task('c1b_blackcar', 'A black car has turned in at the inspectorate. Approach the yard under cover and listen to the handover.'); } }],
 });
 TASK_TARGETS.c1b_night = () => Game.map.key === 'INT_SERAPEUM' ? { room: 'INT_SERAPEUM', id: 'c1b_cabinet', out: 'c1b_serapeum' } : nightNow() ? 'c1b_serapeum' : 'c1b_ghafhut';
 TASK_TARGETS.c1b_out = () => 'c1b_serapeum';

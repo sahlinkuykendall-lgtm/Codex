@@ -121,7 +121,7 @@ scene('c1b_rw_handover2', {
         storyNote('Colonel Khaled Radwan', 'Tourist and Antiquities Police, Cairo. Came in a black Mercedes past midnight to "collect evidence" from Fathi: a sealed box "from Shelf 4B", for "the Foundation" (Mr. Vasse). He weighed the box and didn\'t open it. It was empty. He looked like a man who hates himself.');
         storyNote('Director Fathi Mansour', 'Handed Colonel Radwan a sealed evidence box "from Shelf 4B" at midnight: "The ledger has been corrected. A clerical error. It was never here." The box was empty, and I have what should have been in it.');
         Radwan.leave();
-        task('c1b_panic', 'Karim\'s man will open the cooler bag and find a brick. Then Samy will come looking for the Codex. Keep it close. (Beat 6, Samy\'s panic, comes in the next update.)');
+        task('c1b_panic', 'When Karim finds the brick, Samy will come looking for the Codex. Stay outside for a few minutes and watch for a message from the Serapeum.');
     } }],
 });
 STORY_SCRIPTS.c1b_fathi_yard = STORY_SCRIPTS.c1b_radwan = STORY_SCRIPTS.c1b_rwdriver = () => 'c1b_rw_seen';

@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-18 for P0.87.
+sections at the end of every step. Branch edition updated 2026-12-24 for P1.00.
 
 ---
 
@@ -99,7 +99,9 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ```
 node tools/poke_checks/poke_journalist.js     # platform to Cairo via 3 entrances × 3 departures × 2 payment decisions
 node tools/poke_checks/poke_port_side.js      # nine stories, commissions, film and secrets
-node tools/poke_checks/poke_continuity.js     # 26 departure states × 3 readers × 3 credits to the Delta ticket
+node tools/poke_checks/poke_continuity.js     # 26 departure states × 3 readers × 3 credits through the finale
+node tools/poke_checks/poke_voyage.js        # five browser journeys, activities, returns, endings and saved reports
+node tools/poke_checks/poke_branches.js 1200 # simulated choices and access, no rendering
 node tools/poke_checks/poke_cairo_local.js    # 48 addresses, 24 stories, 59 outcomes, pins and saves
 node tools/poke_checks/poke_navigation.js     # saved quest line settings, maps and pins
 node tools/poke_checks/poke_alex.js           # nine accounts, travel, rescue, dive, saves and return
@@ -280,6 +282,11 @@ Add a playthrough file for each new opening. An area can define
 - **P0.87 · 2026-12-18.** The Journalist now has a complete route. `ch1d_report.js` owns progression and the clock limits before the inspection. `ch1d_watch.js` handles the terminal lamps and objective. `ch1d_exit.js` settles payment once and freezes the departure. `ch1d_games.js`, `ch1d_side.js`, `ch1d_rooms.js` and `ch1d_street.js` support the investigation. See `cairo_press.js` and `alex_press.js` for the reporting thread and the two city notebooks.
 - The 18 opening tests use the game’s interactions, positioning the player near distant doors. The separate continuity check adds 12 Port Said departures to the previous 14. Each of the 26 reaches the Delta ticket with each reader and attribution, then returns via Cairo. Other decisions rotate across runs. See the master choices file for the permission rules.
 
+- **P1.00 · 2026-12-24.** All four backgrounds can finish the story through Chapter XIV. See [the chapter check](CAMPAIGN_CHECK_P100.md). `voyage.js` copies the Alexandria departure record once. It keeps saves for the road, the descent checkpoint and up to 24 recent epilogues under separate keys. A new game with a different background takes the higher of its starting XP and half the previous completed trip's XP per skill. Money resets. The original Fixer crossing object is now `DhowVoyage`.
+- `voyage_delta.js` contains IV–VIII. `voyage_river.js` contains IX–XIII and the alternate northern route. `voyage_final.js` contains XIV, the seven-key puzzle content, eligibility rules and ending reports. `voyage_ending.js` illustrates the reports. `voyage_art.js`, `voyage_view.js`, `voyage_life.js` and `voyage_finds.js` share location geometry. `voyage_games.js` owns the 20 activities. Only a confirmed success commits the associated decision.
+- A side story stores the next step number. A value of -1 means completed and -2 means the opportunity expired. Keep each step's availability tests free of state changes. Rebuild locations from the saved chapter and flags. Never derive the identity of a person claimed at Luxor from a later relationship score.
+- The Fixer now saves the sailing segment and deck state. The Inspector's capped clock still permits the Serapeum message. Old Inspector tasks are refreshed on load. The Cairo return objective now leads to the train.
+
 ## 6. What's next
 
-Extend the 234 journeys when the next chapter is ready. Read `story/regions/ch04_delta.md` before building Tanis and Lake Manzala. Use the frozen Alexandria `handoff` once, keeping its `flags`, `bag`, `clock`, `money` and nested `chapter2` record (including `chapter1`). Keep carbon versus radio, both relief scenes, the case where the shift was missed, Hoda’s report, Sabri’s leak, Lena’s rescue and the photographic copy distinct. The disk gives a destination in Alexandria. Align it against the actual sky at Tanis. Do not award a pledge until the Delta decision or settle one of the four archive outcomes before Chapter 14. For the Journalist, preserve Magdy’s limits on the negatives, the pilot’s consent, the publication decision and where the docket went. A private rubbing must never turn into a photograph.
+Collect human playtest notes on pacing and the clarity of clues in the longer routes. Keep the pre-descent checkpoint and saved Alexandria ticket compatible. Review changes with the chapter checks before moving the branch.

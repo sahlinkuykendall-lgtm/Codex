@@ -258,7 +258,7 @@ const Watch = {
     store() { return Game.maps.ch1.ents.find(e => e.id === 'c1c_fuelstore'); },
     doorPt() { const s = this.store(); return [s.x + s.w / 2, s.y + s.d + 10]; },
     on() { return dusk1C() && !!sflag('c1c_summoned'); },
-    alert() { const a = sflag('c1c_watch_alert'); return a != null && Story.s.clock - a < 30; },
+    alert() { const a = sflag('c1c_watch_alert'); return a != null && Story.s.clock < CLOCK_END && Story.s.clock - a < 30; },
     range() { return (this.alert() ? 6.5 : 5) * TILE; },
     ensure(m) {
         if (this.map !== m) { this.map = m; this.e = m.people.find(q => q.id === 'c1c_watchman') || null; this.fm = m.people.find(q => q.id === 'c1c_fuelman') || null; }

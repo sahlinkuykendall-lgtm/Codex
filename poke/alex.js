@@ -98,7 +98,8 @@ const Alex=(()=>{
                 this.f.stage='done';this.f.ch3_complete=true;
                 this.handoff=copy({flags:this.f,clock:this.time,money:this.money,bag:this.bag,chapter2:this.old});
                 save(this);Sfx.save();
-                this.say('End of Chapter III   /   The Fifth Fare','The driver clips a brass star to the mirror. Every time the bus turns, a spot of light travels across your hand. The Delta is the next chapter. Your departure is recorded.',[
+                this.say('End of Chapter III   /   The Fifth Fare','The driver clips a brass star to the mirror. Every time the bus turns, a spot of light travels across your hand. He puts the list of passengers on your knee. “Count us again when we get to Tanis.” Your ticket is saved.',[
+                    ['Continue to the Delta.',()=>Voyage.open(this)],
                     ['Keep exploring Alexandria.',()=>this.go('bus')],
                     [window.ALEX_PREVIEW?'Choose another journey.':'Return to title.',()=>title(this)]
                 ]);

@@ -1,6 +1,6 @@
 # THE CODEX OF GIZA — MASTER STORY BIBLE
 
-**Branch edition · P0.63 · 17 December 2026.** The Archaeologist can play through the decision to leave Giza. The regional files from Cairo through the final descent are the story plan. A reference to a future scene or ending in these notes does not mean that scene is playable.
+**Branch edition · P1.00 · 24 December 2026.** All four openings can reach the finale and the four archive endings. The region files are design references. The [chapter check](CAMPAIGN_CHECK_P100.md) describes the playable routes and how they were tested. Time estimates in design notes have not been measured in playtests.
 
 **Status: authoritative.** This replaces the old `MASTER_LORE_BIBLE.md` and `NEW_CHARACTERS.md`.
 Every other file in `story/` hangs off this one. If a region file needs a fact that isn't

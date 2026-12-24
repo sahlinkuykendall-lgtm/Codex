@@ -92,6 +92,7 @@ const OUT_AND_RADWAN = () => {
   L.push('radwan ' + (Dlg.active ? Dlg.pages[0][0].slice(0, 30) : 'nothing'));
   TT.pick('Keep listening'); TT.pick('Stay down'); TT.settle();
   TT.at(36.5, 12); TT.until(() => sflag('c1b_panic_msg'), 40);
+  if (!sflag('c1b_panic_msg')) throw Error('No warning after the handover at '+clockStr());
   L.push('message ' + !!sflag('c1b_panic_msg') + ' ' + JSON.stringify(TT.st()));
   return L;
 };
@@ -137,6 +138,8 @@ const NOTE_AND_EXIT = (exit) => {
   p = await start(b, errs);
   console.log('D', await p.evaluate('(' + MORNING.toString() + ')()'));
   console.log('D service room', await p.evaluate('(' + SERVICE_ROOM.toString() + ')()'));
+  // Arriving after a long exploration must still trigger the next message.
+  await p.evaluate(() => { Story.s.clock=CLOCK_END; });
   console.log('D', await p.evaluate('(' + OUT_AND_RADWAN.toString() + ')()'));
   console.log('D', await p.evaluate('(' + GALLERIES_AGAIN.toString() + ')(false)'), await p.evaluate('(' + SAMY.toString() + ')(false)'));
   console.log('D end', await p.evaluate('TT.pick("somewhere safe"); TT.pick("Run for the steps"); TT.pick(0); TT.sim(1); (' + NOTE_AND_EXIT.toString() + ')("A week")'));

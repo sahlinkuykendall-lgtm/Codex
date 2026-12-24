@@ -12,6 +12,17 @@ Other docs:
 
 ---
 
+## POKE-STYLE P1.00 — 2026-12-24 — (branch `chatgbt-version`) The second column
+
+- All four openings continue through Cairo and Alexandria to the last shift at Giza. Take the minibus to Tanis from the Alexandria departure card or return to the bus with an existing ticket.
+- Chapters IV–XIV add 16 interior locations and four off-road discoveries per region. Siwa and Lake Nasser are optional trips. Chapter XIII has separate Sinai and river routes. The route determines who you can meet, which records you find and whose help is available later.
+- Use **M** to select an address, **C** to travel and **E** to pin. **T** returns the compass to the main story. **J** opens the casebook. On foot, **C** takes a field photograph. **Q** can complete an activity without choosing what to do next.
+- The Book and the Library have separate outcomes. The final chapter has four endings with illustrated accounts of the people you met. The winch keeps a separate checkpoint. Past journeys retain the original ending even after a replay.
+- After the chapter review, the Inspector can receive the Serapeum warning at the end of the clock. The Fixer can resume at sea. Returning to Cairo points to the station. A missed deadline no longer counts as a completed quest. A collection left underwater stays out of the inventory.
+- See [the chapter check](story/CAMPAIGN_CHECK_P100.md) for the routes, scope and limits of testing.
+
+---
+
 ## POKE-STYLE P0.87 — 2026-12-18 — (branch `chatgbt-version`) Port Said • The thirteenth case
 
 - All four backgrounds now lead through Cairo and Alexandria to the Delta ticket. The Journalist follows Miriam’s email from the railway platform to the night inspection of VSSU 417882. Work the shipping desk, meet Kern, cross the terminal, document the unlisted case and make the ferry. Settle with Magdy before choosing a departure at the station.

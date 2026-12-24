@@ -22,7 +22,7 @@ const LAUNCH = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} :
         await p.waitForFunction(()=>window.POKE_READY);
         const passed=await p.evaluate(()=>{
             const original=Game.SAVE,motion=Game.set.motion;
-            const suffixes=['','_cairo','_alex'];
+            const suffixes=['','_cairo','_alex','_road','_road_history','_road_cage'];
             let slot=original+'_continuity';
             while(suffixes.some(s=>localStorage.getItem(slot+s)!==null))slot+='_';
             const snapshot=key=>JSON.stringify(suffixes.map(s=>localStorage.getItem(key+s)));
@@ -509,6 +509,50 @@ const LAUNCH = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} :
                 check(Game.state==='alex'&&json(current().handoff)===fixed,'Delta ticket changed on return');
                 if(current().bg==='journalist')alexFile(current());
             }
+            // Use the actual nested ticket created above. Quick completion
+            // samples one decision per stop and uses the in-game activity assist.
+            // poke_voyage separately checks travel, visits, replay and side stories.
+            const endings=new Set(),prices=new Set(),regions=new Set();
+            function complete(i){
+                const a=Alex.current,h=json(a.handoff),v=Voyage;
+                const c=v.launch(v.initial(a),true);
+                const press=k=>v.update(.1,{[k]:true});
+                check(c.name===a.name&&c.bg===a.bg&&c.ch===4&&c.money===a.money,'Tanis arrival');
+                check(c.f.ch3_scrolls===a.f.ch3_scrolls&&c.f.ch2_credit===a.handoff.chapter2.flags.ch2_credit,'missing provenance');
+                let turn=0;
+                while(!c.ending&&turn++<980){
+                    if(c.dialog){
+                        const d=c.dialog;
+                        if(Array.isArray(d.next)){
+                            const n=d.next.length;
+                            const east=i%2?/Luxor copy/:/eastern road|Join the guides/;
+                            const prefer={
+                                6:[i%2?/desert permit|Siwa caravan/:/temple route/],
+                                11:i%3?[ /Nubian Museum/, /Lake Nasser/ ]:[east],
+                                12:[east],
+                                14:[/Burn the archive/,/Hear his offer/,
+                                    [/site number|emergency deposit/,/Hand over the field/,/collector’s packing/,/Bring a flame/][i%4]]
+                            }[c.ch]||[];
+                            d.sel=c.booked?0:(i+turn)%n;
+                            if(!c.booked)for(const re of prefer){
+                                const k=d.next.findIndex(r=>re.test(r[0]));
+                                if(k>=0){d.sel=k;break;}
+                            }
+                        }
+                        press('ok');continue;
+                    }
+                    if(c.game){press('tool');press('ok');continue;}
+                    const s=v.current(c),goal=c.goal(),p=c.place(goal?.at);
+                    check(s&&p&&v.canRide(c,p),'no route in '+c.def.title);
+                    regions.add(c.def.title);
+                    const l=v.leads(c,p,goal.spot).find(l=>l.main);
+                    check(l&&v.choices(c,s).length,'no choice for '+goal.title);
+                    v.scene(c,l);
+                }
+                check(c.ending&&c.credits&&c.report.length>10&&c.f.ch14_book,'incomplete finale');
+                check(json(c.origin)===h&&json(a.handoff)===h,'Alexandria ticket changed');
+                endings.add(c.ending);prices.add(c.f.ch14_book);
+            }
             try{
                 let i=0;
                 for(const [bg,exit,last,press] of departures){
@@ -518,6 +562,7 @@ const LAUNCH = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} :
                         const prior=depart(bg,exit,last,i,reader,press),chapter1=localStorage.getItem(slot);
                         const ticket=cairo(i,reader,credit,prior);
                         alexandria(i,reader,credit,ticket);
+                        complete(i);
                         check(chapter1&&chapter1===localStorage.getItem(slot),'Chapter I save changed');
                         journeys.add(route);i++;
                     }
@@ -528,7 +573,8 @@ const LAUNCH = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} :
                     invitations.size===6&&fares.size===3&&scrolls.size===3&&
                     rescues.size===3&&boats.size===3&&empty>0&&retries>0,'route coverage');
                 check(snapshot(original)===untouched,'original saves changed');
-                return {journeys:journeys.size,journalist:reports.size,entryPairs:shifts.size,
+                check(endings.size===4&&regions.size===12,'campaign coverage '+[...endings]+' / '+[...regions]);
+                return {journeys:journeys.size,endings:[...endings],book:[...prices],regions:regions.size,journalist:reports.size,entryPairs:shifts.size,
                     interviews:[...interviews],evidence:[...evidence],dockets:[...dockets],
                     sources:[...sources],registers:[...registers],berths:[...berths],
                     appointments:orders.size,chases:[...chases],

@@ -42,6 +42,13 @@ const HELP = () => {
     settle() { for (let t = 0; t < 0.7; t += 0.05) { Game.I = {}; Game.update(0.05); } },
     wait(mins) { clockAdvance(mins); if (Game.set.time === 5) Game.hour = storyHour(); TT.settle(); },
     st() { return { clock: clockStr(), money: money(), debt: debt(), heat: Story.s.heat, tasks: Story.s.tasks.filter(t => !t.done).map(t => t.id).join(',') }; },
+    resumeAtSea(deck) {
+      const bag = JSON.stringify(Game.bag), clock = Story.s.clock;
+      if (!Game.save()) throw new Error('Cannot save on ' + deck);
+      Game.load();
+      if (Game.map.key !== deck || Game.solidAt(Game.player.x, Game.player.y)) throw new Error('Stranded after loading ' + deck);
+      if (JSON.stringify(Game.bag) !== bag || Story.s.clock !== clock) throw new Error('Inventory or time changed on ' + deck);
+    },
   };
 };
 async function start(b, errs, name) {
@@ -74,12 +81,13 @@ const TRUCK10 = how => {
   return 'package ' + sflag('c1c_package') + ' at ' + clockStr();
 };
 // out to sea, open the case, the ship
-const SEA = () => {
+const SEA = (checkSave = false) => {
   const L = [];
   TT.go('c1c_zaki'); TT.talk('c1c_zaki'); TT.pick('Cast off'); TT.settle();
   TT.until(() => Game.map.key === 'INT_DHOW' && Dlg.active, 240);
   L.push('at sea ' + Game.map.key + ' ' + clockStr());
   TT.pick('Look around'); TT.drain(1);
+  if (checkSave) TT.resumeAtSea('INT_DHOW');
   TT.label('The Wheel'); TT.pick('Take it out'); TT.pick('Cut the wire'); TT.pick('Run your thumb'); TT.pick('Peel it'); TT.pick('Read it again'); TT.pick('Green, twice'); TT.pick('Take us in'); TT.drain(2);
   L.push('opened ' + sflag('c1c_opened') + ' bag ' + Object.keys(Game.bag).filter(k => /Codex|tracker/i.test(k)).join(', '));
   TT.talk('c1c_zaki_deck'); TT.pick('Hamburg'); TT.settle();
@@ -107,9 +115,11 @@ const STEPS = { MORNING, TRUCK10, SEA, HOME, END };
   }));
   console.log('L save', await p.evaluate(() => { Game.save(); Game.story = null; Game.load(); return { package: sflag('c1c_package'), offer: sflag('c1c_offer'), map: Game.map.key }; }));
   console.log('L sea', await p.evaluate(() => {
-    const L = SEA();
+    const L = SEA(true);
     TT.sim(1); Ship.listen = 1; Ship.phase = 'back'; startDialogue('c1c_overhear');           // (what a full listening meter does)
     L.push('overheard ' + Story.cur); TT.pick('Back to the ladder'); TT.drain(1);
+    TT.resumeAtSea('INT_SHIP');
+    if (!Ship.on || Ship.phase !== 'back') throw new Error('Lost the path back to the ladder');
     TT.talk('c1c_ladder'); TT.pick('Down the ladder'); TT.pick('Get to the bow'); TT.win({ won: true, hull: 0.8 }); TT.settle();
     TT.pick('Stop the boat'); TT.win({ ok: true, blood: 0.6 }); TT.pick('Take the wheel. Home'); L.push(HOME());
     TT.go('c1c_bwlight'); TT.talk('c1c_bwlight'); TT.pick('Throw the tracker'); TT.drain(2);

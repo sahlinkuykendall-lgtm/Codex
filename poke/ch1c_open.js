@@ -28,8 +28,52 @@ Object.assign(ITEM_INFO, {
 // ============================================================
 const VOYAGE_PTS = [[60.5, 26.2], [66, 31], [67.6, 38.6], [73.5, 40.6], [78.6, 44], [78, 52], [77, 59.5]];   // tile coords of the dhow's foot
 const VOYAGE_SAY = { 1: 'Out between the moored boats, the engine just above a murmur, no lights. Zaki steers by the shapes of things.', 3: 'Past the coast guard post: lit windows, a television, the crew at their dinner. Nobody looks out.', 5: 'Round the Shark\'s own point. Bassem\'s villa, every light on, and someone on the terrace with a glass, looking the other way.' };
-const Voyage = {
+const DhowVoyage = {
     on: false, i: 0, d: null, z: null, trail: [],
+    reset() {
+        this.on = Ship.on = false;
+        this.d = this.z = Ship.map = Ship.capt = Ship.mate = null;
+        this.trail = []; Ship.crew = [];
+    },
+    // At sea the usual "outside the room" save point is open water. Preserve
+    // the crossing or the deck itself, without replaying any choices or costs.
+    snapshot() {
+        if (this.on) return { sailing: true, i: this.i, x: this.d.x, y: this.d.y };
+        if (!sflag('c1c_at_sea')) return;
+        const { x, y } = Game.player;
+        return { x, y, ship: Game.map.key === 'INT_SHIP' ? Ship.snapshot() : undefined };
+    },
+    restore(sea) {
+        if (sflag('c1c_ship_done')) return;
+        const active = id => Story.s.tasks.some(t => t.id === id && !t.done);
+        const p = Game.player;
+        if (!sflag('c1c_at_sea')) {
+            // Older saves made during the crossing recorded a point on the sea.
+            if (sea?.sailing || (!sea && active('c1c_sail') && Game.solidAt(p.x,p.y))) {
+                this.start();
+                if (this.on && sea) {
+                    this.i = sea.i;
+                    this.d.x = sea.x; this.d.y = sea.y;
+                    this.place();
+                }
+            }
+            return;
+        }
+        // Legacy saves have the quest phase but no deck coordinates.
+        if (sea?.ship || active('c1c_listen') || active('c1c_flee')) {
+            Ship.restore(sea?.ship, active('c1c_flee'));
+        } else {
+            this.deck();
+        }
+        if (sea && !Game.solidAt(sea.x, sea.y)) {
+            p.x = sea.x; p.y = sea.y;
+        }
+    },
+    deck() {
+        const room = Game.maps.INT_DHOW = buildRoom('INT_DHOW', window.POKE_MAP, VOYAGE_PTS[0].map(n => n * TILE));
+        Game.player.x = room.pw * 0.42; Game.player.y = room.ph - 60;
+        Game.enter(room);
+    },
     start() {
         const m = Game.maps.ch1; this.d = m.ents.find(e => e.id === 'c1c_dhow'); this.z = m.ents.find(e => e.id === 'c1c_zaki');
         if (!this.d) return this.end();
@@ -66,9 +110,9 @@ const Voyage = {
         if (this.d) this.d.gone = true; if (this.z) this.z.gone = true;           // (they're out at sea now)
         sflag('c1c_at_sea', true);
         Game.fadeTo(() => {
-            const room = Game.maps.INT_DHOW = buildRoom('INT_DHOW', window.POKE_MAP, [VOYAGE_PTS[0][0] * TILE, VOYAGE_PTS[0][1] * TILE]), p = Game.player;
-            p.x = room.pw * 0.42; p.y = room.ph - 60; p.dir = DIR.up;
-            Game.enter(room); clockAdvance(25); if (Game.set.time === 5) Game.hour = storyHour();
+            Game.player.dir = DIR.up;
+            this.deck();
+            clockAdvance(25); if (Game.set.time === 5) Game.hour = storyHour();
             startDialogue('c1c_sea1');
         });
     },
@@ -76,14 +120,13 @@ const Voyage = {
 function voyageHold() {                                          // no walking off, and nothing to talk to, while the boat carries you (installed on first use: Game loads after this file)
     if (Game._voyageHold) return; Game._voyageHold = true;
     const _mp = Game.movePlayer, _ft = Game.findTarget;
-    Game.movePlayer = function (dt) { if (Voyage.on) { this.player.frame = 0; return; } return _mp.call(this, dt); };
-    Game.findTarget = function () { if (Voyage.on) return null; return _ft.apply(this, arguments); };
+    Game.movePlayer = function (dt) { if (DhowVoyage.on) { this.player.frame = 0; return; } return _mp.call(this, dt); };
+    Game.findTarget = function () { if (DhowVoyage.on) return null; return _ft.apply(this, arguments); };
 }
 // Zaki: "Cast off" once everything's ready
 (function () {
-    const sc = STORY.c1c_zaki_ready, t0 = sc.text, orig = typeof t0 === 'function' ? t0 : () => t0;
-    sc.text = () => orig().replace('\n\n(The sailing is the next part of the story: coming soon.)', '');
-    Object.defineProperty(sc, 'choices', { get() { return prepDone('fuel') && prepDone('route') && prepDone('kit') ? [{ text: '"Cast off, Zaki."', onSelect: () => Game.fadeTo(() => Voyage.start()) }, { text: '"Not yet."' }] : [{ text: '"Soon, Zaki."' }]; }, configurable: true });
+    const sc = STORY.c1c_zaki_ready;
+    Object.defineProperty(sc, 'choices', { get() { return prepDone('fuel') && prepDone('route') && prepDone('kit') ? [{ text: '"Cast off, Zaki."', onSelect: () => Game.fadeTo(() => DhowVoyage.start()) }, { text: '"Not yet."' }] : [{ text: '"Soon, Zaki."' }]; }, configurable: true });
 })();
 
 // ============================================================
@@ -184,8 +227,8 @@ function c1cOpened() {
 // ---- the hooks ----
 (function () {
     const A = AREAS.fixer, _frame = A.frame, _over = A.overlay, _sync = A.sync;
-    A.frame = function (dt) { _frame.call(this, dt); Voyage.frame(dt); };
-    A.overlay = function (g, cx, cy) { if (_over) _over.call(this, g, cx, cy); Voyage.draw(g, cx, cy); };
+    A.frame = function (dt) { _frame.call(this, dt); DhowVoyage.frame(dt); };
+    A.overlay = function (g, cx, cy) { if (_over) _over.call(this, g, cx, cy); DhowVoyage.draw(g, cx, cy); };
     A.sync = function () { _sync.call(this); const m = Game.maps.ch1; if (m && sflag('c1c_at_sea')) for (const id of ['c1c_dhow', 'c1c_zaki']) { const e = m.ents.find(q => q.id === id); if (e) { e.gone = true; World.setSolid(m, e, false); } } };
     const _watch = A.watch; A.watch = function () { return sflag('c1c_at_sea') ? ' At sea, past the reef.' : _watch.call(this); };
 })();

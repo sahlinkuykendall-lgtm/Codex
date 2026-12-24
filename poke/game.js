@@ -42,6 +42,7 @@ const Game = {
     save() {
         const p = this.player, out = this.outdoorPos();
         const data = { v: 2, gizaLayout: area().giza ? GizaRoad.layout : undefined, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
+        if (p.bg === 'fixer') data.sea = DhowVoyage.snapshot();
         try { localStorage.setItem(this.SAVE, JSON.stringify(data)); Cairo.invalidate(); return true; } catch (e) { return false; }
     },
     load() {
@@ -53,6 +54,12 @@ const Game = {
         this.resetWorld();                                 // (after the background is known: it decides the area)
         this.journal = d.journal || []; this.bag = d.bag || {}; this.seen = d.seen || {}; this.taken = d.taken || {};
         this.story = Story.restore(d.story);
+        // Inspector saves from before the handover still carry the old task copy.
+        if (this.player.bg === 'inspector') for (const t of this.story.tasks) {
+            if (!/comes in the next update/.test(t.text)) continue;
+            if (t.id === 'c1b_blackcar') t.text = 'A black car has turned in at the inspectorate. Approach the yard under cover and listen to the handover.';
+            if (t.id === 'c1b_panic') t.text = 'When Karim finds the brick, Samy will come looking for the Codex. Stay outside for a few minutes and watch for a message from the Serapeum.';
+        }
         if (area().giza && sflag('codex') && !sflag('ch1_complete')) {
             // Recover an older save interrupted between taking the book
             // and choosing a car. The store offers that choice again.
@@ -65,6 +72,7 @@ const Game = {
         if (this.set.time === 4 && d.hour != null) this.hour = d.hour;
         for (const e of this.maps.ch1.ents) if (e.id && this.taken[e.id]) World.removeEnt(this.maps.ch1, e);
         this.enter(this.maps.ch1);
+        if (this.player.bg === 'fixer') DhowVoyage.restore(d.sea);
         if (area().giza) {
             // Previous versions may have saved out in the open where a
             // building, parked truck or the relocated trench now stands.
@@ -84,6 +92,7 @@ const Game = {
         this.state = 'play';
     },
     resetWorld() {
+        DhowVoyage.reset();
         const A = area();                                  // the background's own place (poke/areas.js)
         if (this.campFor !== A) { this.camp = A.layout(); this.campFor = A; }
         CampGround.init(this.camp);
@@ -109,6 +118,7 @@ const Game = {
     },
     newGame() {
         this.resetWorld();
+        Voyage.inherit();
         const m = this.maps.ch1, p = this.player;
         p.x = m.spawn[0]; p.y = m.spawn[1]; p.dir = DIR.up;
         this.enter(m);
@@ -220,6 +230,11 @@ const Game = {
             this.fade.t += dt;
             if (!this.fade.done && this.fade.t >= 0.22) { this.fade.done = true; this.fade.fn(); }
             if (this.fade.t >= 0.5) this.fade = null;
+        }
+        if (this.state === 'voyage') {
+            Voyage.update(dt,I);
+            if(this.state==='voyage')AlexSound.tick(Voyage.currentGame);
+            return;
         }
         if (this.state === 'alex') { Music.tick(); Alex.update(dt,I); return; }
         if (this.state === 'cairo') {
@@ -431,6 +446,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if (this.state === 'voyage') return VoyageView.draw(g,Voyage.currentGame);
         if (this.state === 'alex') return AlexView.draw(g,Alex.current);
         if (this.state === 'cairo') return Cairo.draw(g);
         if (GizaVigil.playing()) { GizaVigil.film(g); return; }
@@ -642,7 +658,7 @@ const Game = {
         window.addEventListener('keydown', e => {
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
-            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
+            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'voyage' || this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
             if (e.repeat && held === 'left' && this.state === 'intro' && (Intro.phase === 'story' || Intro.phase === 'arrival')) {
                 e.preventDefault(); return;
             }
@@ -664,6 +680,7 @@ const Game = {
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
             this.keys = {};
+            if (this.state === 'voyage') { this.I={};CairoMotion.reset(Voyage.currentGame); }
             if (this.state === 'alex') { this.I = {}; Alex.blur(); }
             if (this.state === 'cairo') { this.I = {}; if (Cairo.current) CairoMotion.reset(Cairo.current); }
             if (this.state === 'play' && area().giza) { this.I = {}; GizaMovement.clear(); }

@@ -84,6 +84,24 @@ const SHIP_ROUTES = [                                                   // [poin
 ];
 const Ship = {
     on: false, map: null, crew: [], capt: null, mate: null, listen: 0, sus: 0, seeing: false, phase: 'listen',
+    snapshot() {
+        const crew = this.crew.map(({e,i,dir,pause,face,t}) => ({x:e.x,y:e.y,i,dir,pause,face,t}));
+        return {phase:this.phase, listen:this.listen, sus:this.sus, crew};
+    },
+    restore(data, fleeing) {
+        const room = Game.maps.INT_SHIP = buildRoom('INT_SHIP', window.POKE_MAP, [0, 0]);
+        Game.player.x = room.pw >> 1; Game.player.y = room.ph - 34;
+        Game.enter(room);
+        this.start(room);
+        this.phase = fleeing ? 'back' : data?.phase || 'listen';
+        if (!data) return;
+        this.listen = data.listen; this.sus = data.sus;
+        this.crew.forEach((guard, index) => {
+            const {x,y,i,dir,pause,face,t} = data.crew[index];
+            Object.assign(guard, {i,dir,pause,face,t});
+            Object.assign(guard.e, {x,y,sortY:y});
+        });
+    },
     start(map) {
         this.map = map; this.on = true; this.listen = 0; this.sus = 0; this.phase = 'listen'; this.crew = [];
         SHIP_ROUTES.forEach((R, k) => {

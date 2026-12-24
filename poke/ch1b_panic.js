@@ -25,7 +25,7 @@ ITEM_INFO['Dart pistol'] = { desc: 'A vet\'s dart pistol, Ministry issue, for th
         _frame.call(this, dt);
         const s = Story.s;
         if (sflag('c1b_radwan_seen') && sflag('c1b_rw_left_at') == null) sflag('c1b_rw_left_at', s.clock);
-        if (!sflag('c1b_panic_msg') && sflag('c1b_rw_left_at') != null && s.clock - sflag('c1b_rw_left_at') >= 8 && Game.map === Game.maps.ch1) {
+        if (!sflag('c1b_panic_msg') && sflag('c1b_rw_left_at') != null && (s.clock >= CLOCK_END || s.clock - sflag('c1b_rw_left_at') >= 8) && Game.map === Game.maps.ch1) {
             sflag('c1b_panic_msg', true); taskDone('c1b_panic');
             storyMessage('Ghaffir, Serapeum', 'Inspector. Samy is here. He came past me like a mad dog and went down into the galleries with a torch and a knife. He is turning everything over. My son is hiding in the pump room. Please come.');
             task('c1b_standoff', 'Samy is down in the Serapeum\'s galleries with a torch and a knife, looking for the Codex, and the night ghaffir is hiding from him in the pump room. Go down.');

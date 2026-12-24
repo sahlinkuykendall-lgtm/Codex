@@ -306,7 +306,7 @@ const GizaTitle = (() => {
         g.save();g.imageSmoothingEnabled=false;back(g,t,w,h,true);
         if(!word)word=lettering();
         const items=this.items(),n=items.length, tall=plate.narrow;
-        const scale=min((tall?w*.91:w*.48)/220,h*(tall?.36:.48)/127,2.2);
+        const scale=min((tall?w*.91:w*.48)/220,h*(n>=5?.32:tall?.36:.48)/127,2.2);
         const x=round(w*(tall?.5:.264)),y=round(h*(tall?.047:.08)),lw=round(220*scale),lh=round(127*scale);
         g.drawImage(word,x-(lw>>1),y,lw,lh);
         const glow=sin(t*1.9);
@@ -328,11 +328,12 @@ const GizaTitle = (() => {
                 gem(a,u,mid,4,gold);gem(a,u,mid,2,'#105063');
             }
             icon(a,items[i],left+17,mid,on);
-            label(g,items[i],x+7,mid-6,on?ivory:'#b3c3ce','center');
+            const caption=items[i]==='CONTINUE'&&n>3?'CHAPTER I':items[i];
+            label(g,caption,x+7,mid-6,on?ivory:'#b3c3ce','center');
         }
         if(footer)fit(g,'↑ ↓  Choose    ENTER  Select',x,h-19,min(w-12,2*x-9),'#afbccb','center');
-        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P0.87':'P0.87',w-9,h-19,w*.39,'#9da7bc','right');
-        else fit(g,'P0.87',w>>1,h-16,w-10,'#a6aebe','center');
+        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P1.00':'P1.00',w-9,h-19,w*.39,'#9da7bc','right');
+        else fit(g,'P1.00',w>>1,h-16,w-10,'#a6aebe','center');
         g.restore();
     };
     // Four prologue paintings. Work from a common width and preserve

@@ -1,6 +1,8 @@
 # Chapter 14 — Beneath Giza
 
-**Act III finale · planned chapter · 2–3 hours**
+**Act III finale · playable in P1.00**
+
+These notes describe the scene design. The [chapter check](../CAMPAIGN_CHECK_P100.md) covers the playable version.
 
 The plateau, Khafre's causeway, the Sphinx enclosure and the Osiris Shaft. The door behind the plaster, Petamun's Library and the people who carried it here belong to the fiction.
 

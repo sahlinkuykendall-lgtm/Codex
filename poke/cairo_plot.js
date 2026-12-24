@@ -59,7 +59,7 @@ const CairoPlot = (() => {
             if (ids.length) return {id:ids[0],options:ids,title:'The first entry',text:ids.map(i=>names[i]||'Finish at the library').join(' • ')};
             break;
         }
-        case 'done': return {id:'roof',title:'Cairo revisited',text:'Visit old friends and follow up on open leads.'};
+        case 'done': return {id:'train',title:'Cairo revisited',text:'Follow up on open leads or return to Ramses Station to resume your journey to Alexandria.'};
         }
         return {id:'train',title:'The other half',text:f.ch2_clue?'Take the train, hire a car or work a shift for the fare.':'Compare the two fragments at the station. Leave for Alexandria when ready.'};
     }

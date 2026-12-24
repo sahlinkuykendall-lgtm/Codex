@@ -188,7 +188,7 @@ scene('c1c_zaki_ready', {
     speaker: 'Captain Zaki',
     text: () => {
         const miss = [!prepDone('fuel') && 'diesel', !prepDone('route') && 'a way past the coast guard', !prepDone('kit') && 'Rana\'s kit'].filter(Boolean);
-        return `Zaki is on the dhow's deck in the dark, the locker key round his neck, the lamp unlit.\n\n` + (miss.length ? `"The package is aboard. But we're not going anywhere without ${miss.join(', and ')}." He taps the key. "It'll keep. Go."` : `"The package is aboard. Diesel in the tanks. The coast guard eating their dinner." He looks out at the black harbour mouth. "When you're ready, habibi. Not before."\n\n(The sailing is the next part of the story: coming soon.)`);
+        return `Zaki is on the dhow's deck in the dark, the locker key round his neck, the lamp unlit.\n\n` + (miss.length ? `"The package is aboard. But we're not going anywhere without ${miss.join(', and ')}." He taps the key. "It'll keep. Go."` : `"The package is aboard. Diesel in the tanks. The coast guard eating their dinner." He looks out at the black harbour mouth. "When you're ready, habibi. Not before."`);
     },
     choices: [{ text: '"Soon, Zaki."' }],
 });

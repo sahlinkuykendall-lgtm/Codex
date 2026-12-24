@@ -13,7 +13,7 @@ const AlexPlot=(()=>{
         dive:['fort','Dive beneath Qaitbay','Meet your boat at the citadel. The launch waits for you.'],
         disk:['launch','Read the bronze disk','Take it to the chart in Dina’s office.'],
         delta:['bus','Take the Delta minibus','The disk points east to Tanis. Finish any business on this shift.'],
-        done:['train','Explore Alexandria','The Delta ticket is saved. Misr Station connects to Cairo.']
+        done:['bus','Travel to the Delta','Board your minibus for Tanis. Misr Station connects to Cairo.']
     };
     function goal(c){const [id,title,text]=leads[c.f.stage]||leads.window;return {id,title,text};}
     function intro(c){
@@ -230,6 +230,8 @@ const AlexPlot=(()=>{
         if(id==='catacombs'&&f.stage==='jars')return custody(c);
         if((id==='boat'||id==='market')&&f.stage==='skipper')return skipper(c,id==='market');
         if(id==='fort'&&f.stage==='dive')return dive(c);
+        if(id==='bus'&&f.stage==='done'&&c.handoff)return c.say('The eastbound minibus','“Your bag’s under the seat. Ready?”',[
+            ['Travel to the Delta.',()=>Voyage.open(c)],['Stay in Alexandria.',()=>{}]]);
         if(id==='bus'&&f.stage==='delta')return c.say('The eastbound minibus','The harbour shift changes when you leave. Your seat is covered. This records your departure for the Delta.',[
             ['Board for Tanis.',()=>c.finish()],['Stay in Alexandria.',()=>{}]]);
         if(id==='train'&&!window.ALEX_PREVIEW)return c.say('Misr Station','A return ticket takes you back to Cairo. Your original departure stays on file.',[
