@@ -41,6 +41,8 @@ const VoyageView=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,x,y);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,x,y);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,x,y);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'voyage',c,x,y);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'voyage',c,x,y);
         if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,x,y);
         for(const p of seen){
             const u=p.x-x,v=p.y-y,open=Voyage.canRide(c,p);
@@ -70,6 +72,8 @@ const VoyageView=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'voyage',c,0,0);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'voyage',c,0,0);
         if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,0,0);
         if(c.dialog||c.show)return;
         const target=c.target();

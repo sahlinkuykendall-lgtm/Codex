@@ -108,6 +108,8 @@ const DepthFX=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'start',Game,cx,cy);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'start',Game,cx,cy);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'start',Game,cx,cy);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'start',Game,cx,cy);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'start',Game,cx,cy);
         if(typeof Passage!=='undefined')Passage.scene(g,'start',Game,cx,cy);
     }
     function campLight(g,m,cx,cy,L,giza){

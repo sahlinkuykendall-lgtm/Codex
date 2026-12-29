@@ -23,6 +23,11 @@ const StageInput=(()=>{
         const k={left:held(14)||axis(0,-1),right:held(15)||axis(0,1),up:held(12)||axis(1,-1),down:held(13)||axis(1,1),
             act:held(0),run:held(5),sneak:held(4),back:held(1),tool:held(2),desk:held(3),map:held(8),menu:held(9),
             cam:held(6),track:held(7),casebook:held(10),reels:held(11),kit:axis(2,1),pebble:axis(2,-1),phone:axis(3,-1),help:axis(3,1)};
+        // Releasing LB before X must not fire a tool. If both buttons went
+        // down together, a greeting alone should not count as sneaking.
+        if(k.tool&&(prior.greet||k.sneak&&onFoot())){
+            k.greet=true;k.tool=false;k.sneak=k.sneak&&!!prior.sneak;
+        }
         if(locked){
             if(Object.values(k).some(Boolean))return {};
             locked=false;
@@ -67,7 +72,7 @@ const StageInput=(()=>{
             const y=44+i*17;if(i%2)a.r(16,y-1,448,16,'#0d1e33');
             label(g,row[0],21,y,gold,97);label(g,row[1],120,y,paper,167);label(g,row[2],292,y,mint,169);
         }
-        label(g,'Settings   /   Reduced motion is available.    H or Esc   Close',20,271,blue(),437);
+        label(g,'G  /  LB + X   Greet a nearby worker        H or Esc   Close',20,271,blue(),437);
     }
     const blue=()=>'#b2cee4';
     function startRead(){

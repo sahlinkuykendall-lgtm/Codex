@@ -854,6 +854,7 @@ const AlexStreets=(()=>{
         const queue=[];
         for(const o of props)if(visible(o,L,T,R,B))queue.push([o.y,()=>object(g,o,t,c.time)]);
         promenade(g,c,t,hour,L,T,R,B,queue);
+        if(typeof Neighbors!=='undefined')Neighbors.layer(g,'alex',c,L,T,queue);
         queue.sort((a,b)=>a[0]-b[0]);
         for(const [,paint] of queue)paint();
     }

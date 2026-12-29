@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-29 for P2.10.
+sections at the end of every step. Branch edition updated 2026-12-29 for P2.20.
 
 ---
 
@@ -100,6 +100,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 node tools/poke_checks/poke_sunlight.js      # shadow directions, obstructions, interior light and archived views
 node tools/poke_checks/poke_glass.js         # windows, depth and reflected scenery
 node tools/poke_checks/poke_passage.js       # storms, impressions, focus and reduced motion
+node tools/poke_checks/poke_neighbors.js     # routes, shifts, 18 variants and two-person delivery cycles
+node tools/poke_checks/poke_street_memory.js # greetings, witnesses, relays and save isolation
 node tools/poke_checks/poke_desk.js          # separate slots, gamepad, photos, reading, object inspection
 node tools/poke_checks/poke_director.js      # travel, regional arrivals, discoveries and epilogue
 node tools/poke_checks/poke_living.js        # opening characters, regional work and visible consequences
@@ -313,7 +315,11 @@ Add a playthrough file for each new opening. An area can define
 
 - **P2.10 · 2026-12-29.** `sunlight.js` builds a local list of occluders for each view, including rooms. `glass.js` collects the window shapes from the actual artwork, and reuses the sprites of visible boats to draw broken reflections. `passage.js` advances the weather, surface marks and focal plane around the original game loop. The Giza wind still controls the story clock events. Never use visual shadow masks for patrol logic. Test the three lighting levels, moving camera, storm and reduced motion after changing these passes.
 
+- **P2.20 · 2026-12-29.** [Street guide](STREET_GUIDE_P220.md). `neighbors.js` plans civilian routes and inserts the workers in the existing depth queues. They do not enter collision lists or the target selector. `street_memory.js` reads only what is observable in public. It stores greetings and short-lived news separately under the journey prefix after a chapter save. G and LB + X are reserved for greeting on foot. Keep the original camera, scripts and four outcomes. Compare the 1,200-route simulation and the save continuity report with P2.00.
+
 ## 6. What's next
+
+Watch a new player find the lamp tender, leave for a meal and return after a save. Check the density near the launch office and the clarity of door signs at night.
 
 Try a physical controller and headphones on a second machine. Check a day and night crossing, a long conversation and a hold action. Watch a new player find Journeys and return from the desk to the same conversation or room.
 

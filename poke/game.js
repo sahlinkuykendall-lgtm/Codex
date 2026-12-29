@@ -118,6 +118,7 @@ const Game = {
     },
     newGame() {
         this.resetWorld();
+        if(typeof StreetMemory!=='undefined')StreetMemory.fresh();
         Voyage.inherit();
         const m = this.maps.ch1, p = this.player;
         p.x = m.spawn[0]; p.y = m.spawn[1]; p.dir = DIR.up;
@@ -533,6 +534,7 @@ const Game = {
             const dog = Bosta.ent();
             if (dog) vis.push(dog);
         }
+        if(m.outdoor&&typeof Neighbors!=='undefined')Neighbors.layer(g,'start',this,cx,cy,vis);
         vis.sort((a, b) => a.sortY - b.sortY);
         // soft shadows first, so they fall on the ground and never across a sprite
         if (giza) GizaArt.shadows(g, vis, cx, cy, m, L);
@@ -700,6 +702,7 @@ const Game = {
             if (k === 'b') this.I.desk = true;
             if (k === 'r') this.I.reels = true;
             if (k === 'l') this.I.read = true;
+            if (k === 'g') this.I.greet = true;
             if (k === 'h') this.I.help = true;
         });
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });

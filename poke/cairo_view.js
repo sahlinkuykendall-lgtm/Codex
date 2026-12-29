@@ -232,6 +232,8 @@ const CairoView=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'cairo',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,0,0);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'cairo',c,0,0);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'cairo',c,0,0);
         if(typeof Passage!=='undefined')Passage.scene(g,'cairo',c,0,0);
         if(!c.dialog){
             icon(a,240,99,c.goal().id===c.room?gold:mint,c.t);
@@ -293,6 +295,7 @@ const CairoView=(()=>{
             else CairoStreets.taxi(g,px-cx,py-cy+12,car.dir);
         }]);
         else layers.push([py-cy,()=>actor(g,c,c.sheet,px-cx,py-cy,c.dir,c.speed,c.anim,1)]);
+        if(typeof Neighbors!=='undefined')Neighbors.layer(g,'cairo',c,cx,cy,layers);
         layers.sort((a,b)=>a[0]-b[0]).forEach(entry=>entry[1]());
         CairoStreets.light(g,cx,cy,t,hour,c.districts,c.places);
         CairoAir.draw(g,c,cx,cy,hour,car);
@@ -302,6 +305,8 @@ const CairoView=(()=>{
             if(typeof Sunlight!=='undefined')Sunlight.scene(g,'cairo',c,cx,cy);
             if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,cx,cy);
             if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,cx,cy);
+            if(typeof Neighbors!=='undefined')Neighbors.scene(g,'cairo',c,cx,cy);
+            if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'cairo',c,cx,cy);
             if(typeof Passage!=='undefined')Passage.scene(g,'cairo',c,cx,cy);
         }
     }

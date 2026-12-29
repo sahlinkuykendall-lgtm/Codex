@@ -333,8 +333,8 @@ const GizaTitle = (() => {
         }
         Expeditions.title(g);
         if(footer)fit(g,'↑ ↓  Choose    ENTER  Select    H  Help',x,h-19,min(w-12,2*x-9),'#afbccb','center');
-        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P2.10':'P2.10',w-9,h-19,w*.39,'#9da7bc','right');
-        else fit(g,'P2.10',w>>1,h-16,w-10,'#a6aebe','center');
+        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P2.20':'P2.20',w-9,h-19,w*.39,'#9da7bc','right');
+        else fit(g,'P2.20',w>>1,h-16,w-10,'#a6aebe','center');
         g.restore();
     };
     // Four prologue paintings. Work from a common width and preserve

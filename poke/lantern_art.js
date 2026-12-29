@@ -178,6 +178,8 @@ const LanternArt=(()=>{
             if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,0,0);
             if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
             if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
+            if(typeof Neighbors!=='undefined')Neighbors.scene(g,'voyage',c,0,0);
+            if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'voyage',c,0,0);
             if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,0,0);
         }
         if(album||c.dialog||c.show)return;

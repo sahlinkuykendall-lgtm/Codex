@@ -33,6 +33,7 @@ const Expeditions=(()=>{
     }
     function saved(chapter){
         if(active()<0||Game.state==='trials')return;
+        if(typeof StreetMemory!=='undefined')StreetMemory.save(chapter);
         const id=Game.SAVE;cached.delete(id);
         need={id,chapter};
     }

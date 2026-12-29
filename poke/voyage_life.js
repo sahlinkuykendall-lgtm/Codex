@@ -214,6 +214,7 @@ const VoyageLife=(()=>{
                 if(x>cx-60&&x<cx+Game.VW+60)list.push([y+19,()=>van(b,x-cx,y+17-cy,'#97804b')]);
             }
         }
+        if(typeof Neighbors!=='undefined')Neighbors.layer(g,'voyage',c,cx,cy,list);
         list.push([c.y,()=>player(g,c,round(c.x-cx),round(c.y-cy))]);
         list.sort((x,y)=>x[0]-y[0]);for(const e of list)e[1]();
         if(exchange)LivingWorld.remark(g,c,...exchange);

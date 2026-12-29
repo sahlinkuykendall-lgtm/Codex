@@ -12,6 +12,13 @@ Other docs:
 
 ---
 
+## POKE-STYLE P2.20 — 2026-12-29 — (branch `chatgbt-version`) The working day
+
+- 108 pairs of workers cover twelve trades across four openings, Cairo, Alexandria and the later regions, including both Chapter XIII routes. Watch a supplier make a delivery, take a receipt, sit down for a meal and walk home.
+- Press G next to a street worker to greet them. Workers remember earlier greetings. A person with a clear view may react to what you do. Someone who was elsewhere can hear about it from a witness. No word reaches more than two further people in a chain.
+- The workers can look up at you, shelter from the dust or raise an umbrella. Their schedules and local gossip never move a quest character, change a guard’s state or close a story entrance.
+- See the [street guide](story/STREET_GUIDE_P220.md) for a spoiler-free walking tour and the regression checks. P2.00 remains available at commit `25b1ffe1c9c97e08303caac654b9f105562f9393`.
+
 ## POKE-STYLE P2.10 — 2026-12-29 — (branch `chatgbt-version`) From sunrise to lamplight
 
 - Look for shadows moving across the dig, light falling through open doors and the dark side of a wall. Sky conditions affect the strength of direct sunlight. Watch the reflected boats and the rooms behind shop windows.

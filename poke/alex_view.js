@@ -72,6 +72,8 @@ const AlexView=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'alex',c,l,t);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,l,t);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,l,t);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'alex',c,l,t);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'alex',c,l,t);
         if(typeof Passage!=='undefined')Passage.scene(g,'alex',c,l,t);
         g.restore();
         if(!c.dialog&&!c.show){
@@ -102,6 +104,8 @@ const AlexView=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'alex',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,0,0);
+        if(typeof Neighbors!=='undefined')Neighbors.scene(g,'alex',c,0,0);
+        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'alex',c,0,0);
         if(typeof Passage!=='undefined')Passage.scene(g,'alex',c,0,0);
         if(!c.dialog&&!c.show){
             tag(g,p.who,240,85,gold);
