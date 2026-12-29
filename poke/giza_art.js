@@ -540,6 +540,8 @@ const GizaArt = (() => {
     function shadows(g, vis, cx, cy, m, L) {
         const a = pa(g);
         const outage=m.outdoor && GizaNight.offline(m);
+        const directional=typeof Sunlight!=='undefined'&&DepthFX.level()>0;
+        if(directional)Sunlight.startShadows(g,vis,cx,cy,m,L);
         const lowSun = m.outdoor && L.dark < 0.6 ? clamp(Math.abs(Game.hour - 12) / 6) : 0;
         const length = m.outdoor ? 0.42 + lowSun * 0.57 : 0.17;
         for (const e of vis) {
@@ -553,16 +555,21 @@ const GizaArt = (() => {
             const w = c.width, h = c.height, large = w > 69 && w >= e.w - 10;
             if (large) {
                 const d = Math.min(34, h * 0.38), l = round(length * d);
-                a.poly([[x + 6, y - 1], [x + w - 5, y - d], [x + w - 5 + l, y - d + 8],
+                if(!directional)a.poly([[x + 6, y - 1], [x + w - 5, y - d], [x + w - 5 + l, y - d + 8],
                         [x + w - 5 + l, y + l * 0.46], [x + 4 + l, y + l * 0.46]], 'rgba(48,24,63,0.26)');
                 a.r(x + 5, y - 2, w - 10, 4, 'rgba(52,24,44,0.26)');
             } else {
                 const rx = e.person ? 8 : Math.max(3, Math.min(17, round(w * 0.31)));
                 a.ell(x + (w >> 1), y, rx, Math.max(2, round(rx * 0.3)), 'rgba(38,17,42,0.32)');
                 if (h < 13) continue;
+                if(directional&&!e.person)continue;
                 if (!m.outdoor && GizaInteriors.project(g,m,e,mask(c),x,y,e.person?sole:h-1))continue;
                 if (m.outdoor && e.person && L.dark > .03 &&
                     GizaAtmosphere.project(g,e,mask(c),x,y,sole,L.dark,outage)) continue;
+                if(directional){
+                    Sunlight.cast(g,c,x+actorWidth/2,y,actorWidth/2,sole,Game.hour,!m.outdoor);
+                    continue;
+                }
                 g.save();
                 const k = Math.min(length, 50 / h);
                 g.transform(1, 0, -k, -k * 0.57, x, y);
@@ -669,9 +676,11 @@ const GizaArt = (() => {
                     const fire = e.id === 'rest_brazier';
                     const pulse = !still && (li.flicker || fire) ? 0.96 + 0.04 * sin(t * 11 + x + cx) + 0.02 * cos(t * 16) : 1;
                     const power = amount * pulse;
+                    const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipStart(tg,x,y,far,e);
                     if (li.far) pool(tg, x, y, far, far * 0.73, li.c, 0.31 * power);
                     pool(tg, x, y, r, r * 0.86, li.c, power * (fire ? 1 : 0.86));
                     if (m.outdoor && r > 70) pool(tg, x + 2, y + 27, r * 0.76, r * 0.4, li.c, power * 0.34);
+                    if(clipped)tg.restore();
                     lights.push({x, y, color: li.c, r, power, fire, lamp: e.id && e.id.startsWith('ow_pathlamp')});
                 }
                 // The mechanic works by a caged amber pilot light. It
@@ -684,7 +693,11 @@ const GizaArt = (() => {
                     if (e.person) {
                         const x = round(e.x - cx), y = round(e.y - 14 - cy);
                         pool(tg, x, y, e.me ? 48 : 27, e.me ? 56 : 36, '#ffe9de', amount * (e.me ? 0.63 : 0.34));
-                        if (e.me && m.dark) pool(tg, x, y, 122, 97, '#ffdd98', 0.76);
+                        if (e.me && m.dark) {
+                            const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipStart(tg,x,y,122);
+                            pool(tg, x, y, 122, 97, '#ffdd98', 0.76);
+                            if(clipped)tg.restore();
+                        }
                     } else if (e.life) {
                         const x = round(e.x - cx), y = round(e.y - 14 - cy);
                         pool(tg, x, y, e.camel ? 56 : 36, e.camel ? 52 : 44, '#ffe4b5', 0.38 * amount);
@@ -704,6 +717,7 @@ const GizaArt = (() => {
                     if (!d.b || d.b.gone) continue;
                     const x = round(d.x + d.w / 2 - cx), y = round(d.y + d.h - cy);
                     if (x < -85 || x > w + 85 || y < -70 || y > h + 80) continue;
+                    const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipStart(tg,x,y,98,d.b);
                     pool(tg, x, y - 5, 95, 63, '#ffa446', 0.76 * amount);
                     tg.fillStyle = '#ffd374';
                     for (let i = 0; i < 37; i++) {
@@ -711,6 +725,7 @@ const GizaArt = (() => {
                         tg.globalAlpha = amount * 0.54 * (1 - i / 37);
                         tg.fillRect(x - dx, y + i - 5, dx * 2, 1);
                     }
+                    if(clipped)tg.restore();
                 }
             }
             tg.restore();

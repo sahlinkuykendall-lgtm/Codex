@@ -377,6 +377,7 @@ const CairoStreets = (() => {
         if(cx+Game.VW>=CairoAtlas.left-80&&cx<=CairoAtlas.right+80)
             CairoNile.draw(g,cx,cy,t,hour);
         CairoDepth.pavement(g,cx,cy,places,eachLight);
+        if(typeof Passage!=='undefined')Passage.ground(g,Cairo.current,cx,cy,true);
         CairoTraffic.draw(g,Cairo.current,cx,cy,vehicle,vertical);
         plaza(g,cx,cy,districts);
         g.restore();
@@ -413,10 +414,12 @@ const CairoStreets = (() => {
         }
         function litLamp(x,y) {
             if(!visible(x,y)) return;
+            const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,x,y,75);
             CairoDepth.light(g,x,y);
             glow(g,x,y,65,.52,'#ef8733');
             glow(g,x,y-45,24,1,'#ff942c');
             glow(g,x,y-45,9,1,'#fff498');
+            if(blocked)g.restore();
         }
         eachLight(cx,cy,litLamp);
         eachSignal(cx,cy,(x,y,lit)=>glow(g,x,y-37+6*lit,8,1,bulbs[lit]));
@@ -424,12 +427,14 @@ const CairoStreets = (() => {
             CairoNile.light(g,cx,cy,t,hour);
         for(const p of places) {
             if(!visible(p.x,p.y)) continue;
+            const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,p.x,p.y,135);
             CairoDepth.light(g,p.x,p.y,true);
             glow(g,p.x,p.y-4,69,.58,'#ef853d');
             glow(g,p.x,p.y-17,33,1,'#9d4e1e');
             if(p.id!=='gate' && p.id!=='shrine' && p.id!=='tomb') {
                 for(const side of [-1,1]) glow(g,p.x+71*side,p.y-40,42,1,'#a05e2a');
             }
+            if(blocked)g.restore();
         }
         for(const p of CairoLocal.all){
             if(!visible(p.x,p.y))continue;
@@ -438,6 +443,7 @@ const CairoStreets = (() => {
         }
         CairoTraffic.each(Cairo.current,cx,cy,(x,y,k,dir,v,q,opacity)=>{
             g.globalAlpha=.84*night*opacity;
+            const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,x,y,90);
             if(v){
                 for(const d of [-11,11]){
                     glow(g,x+d,y+dir*37,26,.98,'#fcbc64');
@@ -447,6 +453,7 @@ const CairoStreets = (() => {
                 glow(g,x+dir*47,y-8,39,.38,'#fcbc64');
                 glow(g,x-dir*31,y-13,10,.7,'#f13523');
             }
+            if(blocked)g.restore();
         });
         g.restore();
     }

@@ -174,8 +174,11 @@ const LanternArt=(()=>{
         if(!album)layers.push([c.y,player]);
         layers.sort((a,b)=>a[0]-b[0]);for(const l of layers)l[1]();
         if(!album){
+            if(typeof Glass!=='undefined')Glass.scene(g,'voyage',c,0,0);
+            if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,0,0);
             if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
             if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
+            if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,0,0);
         }
         if(album||c.dialog||c.show)return;
         for(const [i,xx,yy] of [[0,u,v-73],[1,w,h-61],[2,x,y-59]]){

@@ -561,6 +561,11 @@ const AlexCoast=(()=>{
         const p=light(c),t=Game.set.motion?0:c.t,l=floor(left),r=ceil(right);
         const a=pa(g),sun=round(l+(r-l)*(.59+.08*sin(l/480)));
         waterline(g,p,l,r,t,sun);
+        if(typeof Glass!=='undefined'&&DepthFX.level()){
+            if(l<590&&r>232)Glass.ripple(g,fort(p),238,152,88,57,t,.76,1.51);
+            if(l<5744&&r>5360)Glass.ripple(g,bridge(p),5360,151,80,57,t,.82,1.35);
+            if(l<3206&&r>3000)Glass.ripple(g,waterfront(p),3000,159,99,57,t,.76,1.68);
+        }
         Atmosphere.traffic(g,c,l,r,t,sun);
         if(l<590&&r>232)g.drawImage(fort(p),238,64);
         if(l<5744&&r>5360)g.drawImage(bridge(p),5360,71);

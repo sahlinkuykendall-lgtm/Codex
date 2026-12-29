@@ -11,7 +11,7 @@
 const Game = {
     VW: 480, VH: 270, scale: 3,
     state: 'boot',
-    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, depth: 2, questLines: 0, time: 5, sv: 2 },
+    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, depth: 2, weather: 0, questLines: 0, time: 5, sv: 2 },
     player: { x: 0, y: 0, dir: 0, frame: 0, anim: 0, name: '', gender: 'm', choices: null, bg: 'archaeologist', egyptian: false, sheet: null },
     maps: {}, map: null,
     journal: [], bag: {}, seen: {}, taken: {}, story: null,
@@ -513,6 +513,7 @@ const Game = {
         else if (giza) GizaInteriors.backdrop(g,m,cx,cy);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
         if (m.outdoor && this.player.bg==='journalist') PortStreet.ground(g,cx,cy);
+        if(m.outdoor&&typeof Passage!=='undefined')Passage.ground(g,this,cx,cy);
         const L = this.light(), night = L.dark > 0.5;
         // everything that stands, back to front
         const vis = [];
@@ -522,6 +523,7 @@ const Game = {
             if (e.person) { if (e.x > cx - 20 && e.x < cx + VW + 20 && e.y > cy - 8 && e.y < cy + VH + 36) vis.push(e); }
             else if (sp) { const x = e.x + sp.ox, y = e.y + sp.oy; if (x < cx + VW && x + sp.c.width > cx && y < cy + VH && y + sp.c.height > cy) vis.push(e); }
         }
+        if(m.outdoor&&typeof Glass!=='undefined') Glass.pool(g,m,vis,cx,cy);
         const me = { person: p, x: p.x, y: p.y, sortY: p.y, me: true };
         if (!giza || !GizaIntrusion.hidden()) vis.push(me);
         if (giza) {
@@ -547,6 +549,7 @@ const Game = {
                 else A.ell(left + (cw >> 1) + 2, bottom, Math.max(4, Math.round(cw * 0.42)), Math.max(2, Math.min(5, Math.round(cw * 0.12))), g.fillStyle);
             }
         }
+        if(!giza&&typeof Sunlight!=='undefined')Sunlight.startShadows(g,vis,cx,cy,m,L);
         const glints = [];
         for (const e of vis) {
             if (e.custom) { e.custom(g, cx, cy); continue; }
@@ -565,6 +568,7 @@ const Game = {
                     if (!giza) Atmosphere.prop(g, img, e, cx, cy);
                     else g.drawImage(img, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
                 }
+                if(m.outdoor&&typeof Glass!=='undefined') Glass.start(g,e,cx,cy);
                 if (sp.sparkle) glints.push(e);              // (drawn after the light of the hour, so they show at night too)
             }
         }
@@ -589,9 +593,11 @@ const Game = {
                     const li = e.light; if (!li || e.gone || (e.nightOnly && !night)) continue;
                     const x = Math.round((e.person || !e.w ? e.x : e.x + e.w / 2) + li.x - cx), y = Math.round((e.person || !e.w ? e.y : e.y + e.d) + li.y - cy);
                     const lr = li.far || li.r; if (x < -lr || x > VW + lr || y < -lr || y > VH + lr) continue;
+                    const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipStart(tg,x,y,lr,e);
                     const fl = li.flicker ? 1 + Math.sin(this.time * 11 + e.x) * 0.06 : 1, [r, gg, b] = hex(li.c), a = L.dark;
                     if (li.far) [[1, 0.06], [0.72, 0.08]].forEach(([k, al]) => TA.ell(x, y, Math.round(li.far * k * fl), Math.round(li.far * k * fl * 0.8), 'rgba(' + r + ',' + gg + ',' + b + ',' + (al * a).toFixed(3) + ')'));
                     [[1, 0.16], [0.7, 0.2], [0.42, 0.26], [0.2, 0.3]].forEach(([k, al]) => TA.ell(x, y, Math.round(li.r * k * fl), Math.round(li.r * k * fl * 0.8), 'rgba(' + r + ',' + gg + ',' + b + ',' + (al * a).toFixed(3) + ')'));
+                    if(blocked)tg.restore();
                 }
                 // buildings people live and work in: a low amber glow round the foot of the walls (not a lamp's
                 // round pool: wide and flat, the light of rooms), and a fan of light on the ground from each door
@@ -609,7 +615,7 @@ const Game = {
                     const x=Math.round(p.x-cx),y=Math.round(p.y-13-cy);
                     for (const r of [33,25,19,14]) TA.ell(x,y,r,r+3,'rgba(192,211,249,'+(.095*L.dark)+')');
                 }
-                if (m.dark) { const x = Math.round(p.x - cx), y = Math.round(p.y - 14 - cy); [[1, 0.18], [0.66, 0.24], [0.36, 0.3]].forEach(([k, al]) => TA.ell(x, y, Math.round(90 * k), Math.round(72 * k), 'rgba(255,220,160,' + al + ')')); }   // your torch
+                if (m.dark) { const x = Math.round(p.x - cx), y = Math.round(p.y - 14 - cy); const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipStart(tg,x,y,95); [[1, 0.18], [0.66, 0.24], [0.36, 0.3]].forEach(([k, al]) => TA.ell(x, y, Math.round(90 * k), Math.round(72 * k), 'rgba(255,220,160,' + al + ')')); if(blocked)tg.restore(); }   // your torch
             }
             g.globalCompositeOperation = 'multiply'; g.drawImage(this.tintC, 0, 0); g.globalCompositeOperation = 'source-over';
         }

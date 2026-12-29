@@ -24,6 +24,7 @@ const GizaMenu = (() => {
         names:'Show the name of a nearby person or object you face.',
         notices:'Show a short message when someone remembers your choice.',
         objective:'Full folds into a bearing as you walk. Press T for details. M still marks your destination.',
+        weather:'Local follows the region. Storm brings rain or blowing sand. The Giza story wind always stays on.',
         depth:'Set shadows, surface detail and reflected light. Classic keeps the original scenery.',
         motion:'Reduce camera movement and discovery animations at Giza.',
         controls:'View movement, interaction and exploration keys.'
@@ -381,6 +382,17 @@ const GizaMenu = (() => {
             A.g.save();A.g.beginPath();A.g.rect(x,y,w,h);A.g.clip();
             DepthFX.awning(A.g,cx,Y+5,false,{time:1260});
             A.g.restore();
+        } else if(key==='weather') {
+            const wet=value===2||!value&&sin(time*.6)>0;
+            if(wet) A.r(x,y,w,h,'#1a274976');
+            for(let i=0;i<4;i++) {
+                const u=cx-27+i*16,v=y+12+(i%2?5:0);
+                A.ell(u,v,18,7,wet?'#556080':'#e5c9a1').ell(u,v-3,12,6,wet?'#747d98':cream);
+            }
+            if(wet)for(let i=0;i<17;i++){
+                const u=cx-34+(i*29)%70,v=y+25+floor((time*40+i*13)%(h-29));
+                A.line(u,v,u-2,v+3,'#bce5ef');
+            }
         } else if(key==='motion') {
             const dx=value?0:round(5*sin(time*1.9));
             for(const i of [-1,1]) for (const j of [-1,1]) {
@@ -398,7 +410,7 @@ const GizaMenu = (() => {
         const {count,first}=windowed(list.length+1,m.sub,cap,step);
         const right=x+left-(count<=list.length?7:0);
         const short={textSpeed:'Dialogue',time:'Time',run:'Run',zoom:'Zoom',volume:'Sound',
-            music:'Music',names:'Names',notices:'Notices',objective:'Main goal',motion:'Motion',depth:'Lighting'};
+            music:'Music',names:'Names',notices:'Notices',objective:'Main goal',motion:'Motion',weather:'Weather',depth:'Lighting'};
         for(let i=first;i<first+count;i++){
             const r=list[i], top=y+(i-first)*step, on=i===m.sub, ty=top+(step>>1)-6;
             const v=r?r.opts[Game.setIndex(r.key)||0]:'Open';
@@ -431,7 +443,7 @@ const GizaMenu = (() => {
             paragraph(A,hint,X,Y,W,max(1,floor((y+h-Y)/13)),muted);
         } else {
             A.hl(x,y+cap+1,w,line);
-            const concise={time:'Story follows events. Moving cycles in 12 minutes.', motion:'Reduce camera moves in Giza.',depth:'Set shadows and reflected light.',
+            const concise={time:'Story follows events. Moving cycles in 12 minutes.', motion:'Reduce camera moves in Giza.',depth:'Set shadows and reflected light.',weather:'Set local skies, calm or a passing front.',
                 textSpeed:'Change dialogue speed.',names:'Show nearby names.',notices:'Show choice notices.',
                 volume:'Adjust sound effects.',music:'Adjust the soundtrack.',run:'Hold Shift to reverse this.',zoom:'See more or get closer.',
                 objective:'Guide to the next goal at Giza.', controls:'View the keys.'};

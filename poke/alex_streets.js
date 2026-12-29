@@ -25,6 +25,11 @@ const AlexLight=(()=>{
     }
     function cast(g,image,x,y,anchor,base,h,scale=1,inside=false){
         const n=strength();if(!n)return;
+        if(typeof Sunlight!=='undefined'){
+            if(inside&&Alex.current)Sunlight.begin('alex',Alex.current);
+            Sunlight.cast(g,image,x,y,anchor,base,h,inside,base>160,true);
+            return;
+        }
         const night=h<6||h>=18,dir=inside?Math.max(-.55,Math.min(.55,(x-240)/225)):direction(h);
         const dx=inside?dir:night ? .18 : -dir*.69;
         const dy=inside ? .42 : night ? .35 : .26+Math.abs(dir)*.26;
@@ -51,11 +56,13 @@ const AlexLight=(()=>{
     }
     function lantern(g,x,y,h,r=1){
         const a=pa(g);
+        const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,x,y,Math.max(92,h+45));
         pool(g,x,y,43*r,39*r,'#ff9739',.28);
         pool(g,x,y,16*r,16*r,'#ffd358',.48);
         pool(g,x,y+h,67*r,25*r,'#ffb955',.33);
         a.poly([[x-3,y+2],[x+3,y+2],[x+26*r,y+h],[x-25*r,y+h]],'#ffbf4730')
             .ell(x,y+h,18*r,4*r,'#ffce7545').hl(x-5,y+h,12,'#ffea957b');
+        if(clipped)g.restore();
     }
     return {cast,rim,pool,strength,lantern};
 })();
@@ -620,6 +627,7 @@ const AlexStreets=(()=>{
                 }
                 const n=AlexLight.strength();
                 if(n){
+                    if(typeof Sunlight!=='undefined')Sunlight.motor(g,x,y,side?72:170,side?32:63,c);
                     g.save();g.globalAlpha*=n;
                     a.ell(x+5,y+2,side?35:91,side?7:11,'#20153760');
                     if(night){
@@ -630,6 +638,7 @@ const AlexStreets=(()=>{
                     g.restore();
                 }
                 if(side){
+                    if(typeof Passage!=='undefined')Passage.wheels(g,c,q,x,y,dir,false);
                     CairoStreets.vehicle(g,x,y,q.kind,dir);
                     if(q.v<30)a.r(x-30*dir-1,y-15,4,4,'#ff5230');
                 }else tram(g,x,y,dir,q.wait>0.4&&q.wait<4.58);
@@ -789,6 +798,7 @@ const AlexStreets=(()=>{
         return silhouettes.get(key);
     }
     function pavingLight(g,c,L,T,R,B,hour,night){
+        if(typeof Sunlight!=='undefined')Sunlight.begin('alex',c,L,T);
         const n=AlexLight.strength(),a=pa(g);
         if(!n)return;
         const edge=max(245,T),evening=hour>=16.75||hour<7.4;
@@ -817,9 +827,12 @@ const AlexStreets=(()=>{
             if(o.x<L-170||o.x>R+170||o.y<T-85||o.y>B+8)continue;
             AlexLight.cast(g,silhouette(o),o.x,o.y,74,128,hour);
             if(night&&o.k==='lamp'){
+                if(typeof Sunlight!=='undefined')Sunlight.lamp(o.x,o.y);
+                const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,o.x,o.y,88);
                 g.save();g.globalAlpha*=n;
                 AlexLight.pool(g,o.x,o.y,88,49,'#f0843d',.44);
                 g.restore();
+                if(clipped)g.restore();
             }
         }
     }
@@ -836,6 +849,7 @@ const AlexStreets=(()=>{
             g.restore();
         }
         wires(g,L,T,R,B,night);
+        if(typeof Passage!=='undefined')Passage.ground(g,c,L,T,true);
         vehicles(g,c,L,T,R,B,night);
         const queue=[];
         for(const o of props)if(visible(o,L,T,R,B))queue.push([o.y,()=>object(g,o,t,c.time)]);

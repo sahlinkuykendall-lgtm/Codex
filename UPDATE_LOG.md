@@ -12,6 +12,13 @@ Other docs:
 
 ---
 
+## POKE-STYLE P2.10 — 2026-12-29 — (branch `chatgbt-version`) From sunrise to lamplight
+
+- Look for shadows moving across the dig, light falling through open doors and the dark side of a wall. Sky conditions affect the strength of direct sunlight. Watch the reflected boats and the rooms behind shop windows.
+- Footprints, scuffed sand and wet tyre marks fade as a front passes. Rain spatters on roads, runs from doorways and sounds quieter inside. A subtle change of focus keeps the speaker and the dialogue clear.
+- Under Settings, try Weather with Local, Calm or Storm. Lighting offers Classic, Soft and Full. Reduced motion suppresses moving rain, gusts and changes of focus. Giza’s existing wind, stealth tests and discovery timing are preserved.
+- Graphics remain independent of which doors open, what guards see and what choices a player can make. The 2.00 campaign and its save keys are unchanged.
+
 ## POKE-STYLE P2.00 — 2026-12-29 — (branch `chatgbt-version`) The traveller’s desk
 
 - Watch for illustrated clues in Giza, a taxi pulling up in Cairo and the harbour crew in Alexandria. Chapters IV–XIV have new arrival scenes, including both routes through XIII. The current epilogue draws on this traveller’s journey.

@@ -328,12 +328,12 @@ const Atmosphere=(()=>{
         museum:'page',dock:'rigging',library:'page',masons:'chisels',roof:'wing',tailor:'canvas',stalls:'murmur'};
     const library=new Map(),live=new Set(),random=rng('footfalls and harbours');
     let context,output,reverb,busOwner=null,place='',prior=null,lastSteps=0,gait=0,side=1;
-    let nextAir=0,nextPoint=0,nextPeople=0,lastClue=0,foundUntil=0,passage=false;
+    let nextAir=0,nextPoint=0,nextPeople=0,nextWeather=0,lastClue=0,foundUntil=0,passage=false;
     let levelGoal=0,factor=1,emotion='open',focused=true;
     function clip(ac,key){
         if(library.has(key))return library.get(key);
-        const air=['wind','wash','rush','wheel','engine'].includes(key);
-        const len=air?3.6:['wood','sand','soil','stone','gravel','rug','metal'].includes(key)?.28:2.45;
+        const air=['wind','wash','rush','wheel','engine','rain'].includes(key);
+        const len=air?3.6:['wood','sand','soil','stone','gravel','rug','metal','splash'].includes(key)?.28:2.45;
         const b=ac.createBuffer(1,R(SR*len),SR),d=b.getChannelData(0),rand=rng('acoustic texture '+key);
         function layer(at,dur,hz,end,gain,noise=false,rise=.008,decay=4,rate=0){
             let phase=0,smooth=0,last=0;
@@ -366,6 +366,19 @@ const Atmosphere=(()=>{
         case 'metal':step(247,.42,3800,.35);ring(.01,.24,587,.25);ring(.011,.23,1731,.08);break;
         case 'rug':step(148,.24,823,.29);break;
         case 'wind':rust(0,3.57,980,.38,.74,.74,3.1);rust(.44,3.12,310,.65,.94,.67,2.44);break;
+        case 'rain':
+            // Water on the paving, with isolated drops falling off the awnings.
+            rust(0,3.56,2450,.41,.61,.48);
+            rust(.1,3.41,610,.43,.64,.45);
+            for(let i=0;i<130;i++){
+                const t=.21+3.1*rand();
+                rust(t,.011+rand()*.052,1460+rand()*4500,(i%9?.16:.4)*rand(),.001,4);
+            }
+            break;
+        case 'splash':
+            rust(0,.12,448,.76,.003,4);rust(.008,.22,2100,.49,.01,3.3);
+            for(let i=0;i<9;i++)rust(.04+rand()*.17,.027,1380+rand()*2360,.27,.002,4);
+            break;
         case 'wash':rust(0,3.52,370,.89,.77,.74,3.25);rust(.33,2.62,2650,.46,.47,1.98,5);break;
         case 'rush':rust(0,3.54,1550,.47,.66,.83,5.7);for(let j=0;j<36;j++)rust(rand()*3,.27,2650,.10);break;
         case 'wheel':
@@ -434,7 +447,7 @@ const Atmosphere=(()=>{
         busOwner=c;place=here;
         output=ac.createGain();output.connect(ac.destination);
         levelGoal=0;output.gain.value=0;
-        nextAir=ac.currentTime+.1;nextPoint=ac.currentTime+.67;nextPeople=ac.currentTime+2;
+        nextAir=ac.currentTime+.1;nextPoint=ac.currentTime+.67;nextPeople=ac.currentTime+2;nextWeather=ac.currentTime+.29;
         foundUntil=0;lastClue=count(c);lastSteps=c.steps||0;gait=0;passage=false;
         // Two short, filtered, non-feedback early reflections on a shared
         // send. Dry outdoor paths do not reach this bus.
@@ -547,6 +560,16 @@ const Atmosphere=(()=>{
         if((c.ride||c.trip)&&!passage)emit(n===14?'chain':'engine',.13,p.x+8,p.y,520);
         passage=!!moving;
         if(moving||speech||activity){prior=null;lastSteps=c.steps;return;}
+        const sky=typeof Passage!=='undefined'&&!isCave&&DepthFX.level()?Passage.sky(c):null;
+        if(sky&&now>=nextWeather){
+            nextWeather=now+.6;
+            const rain=sky.rain>.12;
+            if(rain||sky.sand>.23&&n!=='archaeologist'){
+                const power=rain?sky.rain:sky.sand;
+                emit(rain?'rain':'wind',power*(rain?.148:.092),p.x+sin(now*.52)*87,p.y-33,574,indoor,.96+.045*sin(now*.47));
+                nextWeather=now+2.59;
+            }
+        }
         let closest,dist=Infinity;
         if(!indoor){
             for(const e of (c===Game?c.map.places:c.places)||[]){
@@ -563,7 +586,8 @@ const Atmosphere=(()=>{
             if(contact){
                 gait=0;side=-side;
                 const loud=p.low||Game.keys.sneak ? .013 : p.speed===2||Game.keys.run ? .094:.068;
-                emit(surface(c,n,p,dist>123&&!indoor?null:closest),loud,p.x+side*7,p.y,138,false,.949+random()*.109);
+                const damp=!indoor&&sky?.wet>.5&&side===1;
+                emit(damp?'splash':surface(c,n,p,dist>123&&!indoor?null:closest),loud,p.x+side*7,p.y,138,false,.949+random()*.109);
             }
         }
         prior={x:p.x,y:p.y};lastSteps=c.steps;

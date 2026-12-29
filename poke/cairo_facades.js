@@ -88,6 +88,7 @@ const CairoFacades = (() => {
             }
         }
         function windowBay(x,y,r,h,lit=false,point=false) {
+            if(typeof Glass!=='undefined') Glass.pane(a.g,x-r+2,y-h+4,r*2-3,h-6,'ffca65 26777b fff2bd 7cd6be',lit);
             if(lit) lights.push([x,y-Math.round(h*.5),r+7]);
             arch(x,y,r+3,h,'#6f364c55',point);
             arch(x,y-1,r+2,h,ivory,point);
@@ -253,6 +254,7 @@ const CairoFacades = (() => {
             lights.push([x,y,19]);
         }
         function glass(x,y,w,h) {
+            if(typeof Glass!=='undefined') Glass.pane(a.g,x+3,y+7,w-6,h-9,'26777b 6bb5ac 7cd6be');
             a.r(x,y,w,h,ink).r(x+2,y+2,w-4,h-4,blue).r(x+3,y+7,w-6,h-9,jade)
                 .poly([[x+3,y+8],[x+w-6,y+8],[x+3,y+h-4]],'#6bb5ac')
                 .line(x+4,y+h-5,x+w-7,y+8,mint);
@@ -1082,7 +1084,9 @@ const CairoFacades = (() => {
         }
         const {canvas,glow}=cache.get(place.id);
         const left=Math.round(x)-132,top=Math.round(y)-216;
+        if(typeof Glass!=='undefined'&&place.id!=='gardens'&&place.id!=='dock') Glass.depth(g,canvas,left,top,216);
         CairoDepth.wall(g,canvas,left,top,216,'facade');
+        if(typeof Glass!=='undefined') Glass.windows(g,canvas,left,top,Game.VW/2-x,t,hour,Math.round(place.x));
         if(place.id==='train'){
             // A traveller can check Cairo time on the actual station clock.
             const cx=left+132,cy=top+132,minutes=Math.floor(c?.time??hour*60),a=pa(g);

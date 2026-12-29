@@ -228,8 +228,11 @@ const CairoView=(()=>{
         actor(g,c,c.sheet,round(c.x),round(c.y),c.dir,c.speed,c.anim,1);
         if(c.y<147)person();
         CairoDepth.end();
+        if(typeof Glass!=='undefined')Glass.scene(g,'cairo',c,0,0);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'cairo',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,0,0);
+        if(typeof Passage!=='undefined')Passage.scene(g,'cairo',c,0,0);
         if(!c.dialog){
             icon(a,240,99,c.goal().id===c.room?gold:mint,c.t);
             if(local||c.room==='roof')icon(a,388,144,ivory,c.t);
@@ -295,8 +298,11 @@ const CairoView=(()=>{
         CairoAir.draw(g,c,cx,cy,hour,car);
         CairoDepth.end();
         if(!car){
+            if(typeof Glass!=='undefined')Glass.scene(g,'cairo',c,cx,cy);
+            if(typeof Sunlight!=='undefined')Sunlight.scene(g,'cairo',c,cx,cy);
             if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,cx,cy);
             if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,cx,cy);
+            if(typeof Passage!=='undefined')Passage.scene(g,'cairo',c,cx,cy);
         }
     }
     function direction(c){
@@ -470,6 +476,14 @@ const CairoDepth=(()=>{
         scene={g,c,hour,room,level,q:level===2?1:.47,night,day,
             t:Game.set.motion?0:c.t,lamps:[],sun,dx:sun*.54*day,dy:.14+day*(.07+.21*abs(sun)),
             direct:day*(1-.84*sky.storm)};
+        if(typeof Sunlight!=='undefined'){
+            const b=Sunlight.sky(hour);
+            scene.dx=b.dx*.61;
+            scene.dy=b.dy*.7;
+            scene.sun=b.x;
+            scene.direct=min(scene.direct,b.direct);
+            if(room)Sunlight.begin('cairo',c);
+        }
     }
     function end(){scene=null;}
     const active=g=>scene&&scene.g===g;
@@ -506,6 +520,10 @@ const CairoDepth=(()=>{
     function figure(g,sprite,x,y){
         if(!active(g))return;
         const s=scene;
+        if(typeof Sunlight!=='undefined'){
+            Sunlight.cast(g,sprite,x,y,22,36,s.hour,s.room);
+            return;
+        }
         let dx=s.dx*1.32,dy=s.dy*1.28,weight=s.direct*.49,lum=s.direct*.68;
         if(s.night>.02||s.room){
             let nearest=142,offset=0;
@@ -558,6 +576,7 @@ const CairoDepth=(()=>{
     function pavement(g,cx,cy,places,eachLight){
         if(!active(g))return;
         const s=scene,{night,q,direct}=s,a=pa(g);
+        if(typeof Sunlight!=='undefined')Sunlight.begin('cairo',s.c,cx,cy);
         g.save();
         const distant=g.createLinearGradient(0,cy,0,cy+Game.VH);
         distant.addColorStop(0,night>.5?'#68508849':'#fad9a959');
@@ -566,6 +585,7 @@ const CairoDepth=(()=>{
         g.globalAlpha=q;g.fillStyle=distant;g.fillRect(cx,cy,Game.VW,Game.VH);
         eachLight(cx,cy,(x,y)=>{
             s.lamps.push([x-cx,y-cy]);
+            if(typeof Sunlight!=='undefined')Sunlight.lamp(x,y);
             if(direct>.03){
                 const dx=round(45*s.dx),dy=round(45*s.dy);
                 g.globalAlpha=q*direct*.49;
@@ -617,12 +637,14 @@ const CairoDepth=(()=>{
         if(!active(g))return;
         const s=scene,a=pa(g);
         x=round(x);y=round(y);
+        if(typeof Sunlight!=='undefined')Sunlight.motor(g,x,y,vertical?39:74,vertical?26:32,s.c,vertical);
         g.save();
         g.globalAlpha*=s.q;
         const alpha=g.globalAlpha;
         g.globalAlpha=alpha*(s.direct*.39+s.night*.32);
         a.ell(x+round(s.dx*19),y+round(s.dy*18),vertical?20:39,vertical?24:8,'#161734');
         if(s.night>.03){
+            const clipped=typeof Sunlight!=='undefined'&&Sunlight.clipWorld(g,x,y,112);
             g.translate(x,y);
             if(vertical)g.rotate(dir*Math.PI/2);else g.scale(dir,1);
             const h=vertical?0:-7;
@@ -632,6 +654,7 @@ const CairoDepth=(()=>{
             g.beginPath();g.moveTo(30,h-3);g.lineTo(102,h-18);g.lineTo(102,h+17);g.lineTo(30,h+3);
             g.fillStyle=beam;g.fill();
             for(let i=0;i<4;i++)a.hl(39+i*6,h+4+i*2,5+i*2,'#ffd48a3d').hl(-38-i*5,h+6+i*2,7,'#ff4e393d');
+            if(clipped)g.restore();
         }
         g.restore();
     }

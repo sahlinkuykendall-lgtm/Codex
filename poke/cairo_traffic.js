@@ -299,6 +299,7 @@ const CairoTraffic=(()=>{
         for(const z of w.stops)if(nearby(z))bay(a,z);
         each(c,cx,cy,(x,y,k,d,v,q,opacity)=>{
             const old=g.globalAlpha;g.globalAlpha*=opacity;
+            if(typeof Passage!=='undefined')Passage.wheels(g,c,q,x,y,d,v);
             (v?vertical:vehicle)(g,x,y,k,d);
             if(q.brake){
                 if(v&&d<0)for(const u of [-11,11])a.r(x+u-3,y+17,6,4,'#ff5c32').hl(x+u-2,y+18,4,'#ffb452');

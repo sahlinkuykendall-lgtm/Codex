@@ -210,6 +210,7 @@ const VoyageLife=(()=>{
             for(const y of [679,1750]){
                 if(abs(c.y-y)>Game.VH)continue;
                 const x=round((time*91+y*8)%4460)-130;
+                if(x>cx-60&&x<cx+Game.VW+60&&typeof Passage!=='undefined'){g.save();g.translate(-cx,-cy);Passage.wheels(g,c,y,x,y+17,1,false);g.restore();}
                 if(x>cx-60&&x<cx+Game.VW+60)list.push([y+19,()=>van(b,x-cx,y+17-cy,'#97804b')]);
             }
         }

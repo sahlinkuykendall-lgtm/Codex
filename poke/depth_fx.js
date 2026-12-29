@@ -42,6 +42,7 @@ const DepthFX=(()=>{
     }
     function cast(g,src,x,y,ox,oy,hr,inside=false,wall=false){
         const a=strength();if(!a)return;
+        if(typeof Sunlight!=='undefined')return Sunlight.cast(g,src,x,y,ox,oy,hr,inside,wall);
         const sun=cos((hr-6)*PI/12),moon=hr<5.35||hr>=18.7;
         const tilt=inside?.29:moon?-.49:sun*(wall?.58:.92);
         const reach=inside?.23:moon?.24:wall?.18+.16*abs(sun):.23+.35*abs(sun);
@@ -103,8 +104,11 @@ const DepthFX=(()=>{
     }
     function camp(g,m,cx,cy,L,giza){
         campLight(g,m,cx,cy,L,giza);
+        if(typeof Glass!=='undefined')Glass.scene(g,'start',Game,cx,cy);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'start',Game,cx,cy);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'start',Game,cx,cy);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'start',Game,cx,cy);
+        if(typeof Passage!=='undefined')Passage.scene(g,'start',Game,cx,cy);
     }
     function campLight(g,m,cx,cy,L,giza){
         const s=strength();if(!s)return;
@@ -121,8 +125,10 @@ const DepthFX=(()=>{
                 const x=e.x+(e.person||!e.w?0:e.w/2)+li.x-cx,y=e.y+(e.person||!e.w?0:e.d)+li.y-cy;
                 if(x< -90||x>w+90||y< -100||y>h+90)continue;
                 const k=s*amount*(giza?.36:.54);
+                const blocked=typeof Sunlight!=='undefined'&&Sunlight.clipStart(g,x,y,63,e);
                 pool(g,x,y,27,25,'#ff992f',k);
                 pool(g,x,y+22,56,15,'#ffba65',k*.59);
+                if(blocked)g.restore();
             }
         }
         edges(g,w,h,s*(giza?.19:.29));
@@ -134,6 +140,13 @@ const DepthFX=(()=>{
     }
     function road(g,c,cx,cy,w,h,seen){
         const s=strength();if(!s)return;
+        if(typeof Sunlight!=='undefined'){
+            Sunlight.begin('voyage',c,cx,cy);
+            if(c.ch!==14)for(const p of c.places){
+                const u=p.x-cx,v=p.y+72-cy;
+                if(p.i%4===0&&u> -70&&u<w+70&&v> -35&&v<h+32)Sunlight.motor(g,u,v,58,28,c);
+            }
+        }
         const hr=hour(c),night=late(c),below=c.ch===14&&c.f.descended;
         const amber=hr<7||hr>=17,t=Game.set.motion?0:c.t;
         if(night){
@@ -183,6 +196,7 @@ const DepthFX=(()=>{
     }
     function chamber(g,c,p,annex=false,mode=''){
         const s=strength();if(!s)return;
+        if(typeof Sunlight!=='undefined')Sunlight.begin('voyage',c,0,0,p,annex);
         const t=Game.set.motion?0:c.t,under=c.ch===14&&p.i>=4||mode==='grotto';
         const water=!annex&&(c.ch===11&&p.id==='deep'||c.ch===12&&['school','chapel','hill'].includes(p.id));
         const dark=late(c)||under||water,ice=water||under;

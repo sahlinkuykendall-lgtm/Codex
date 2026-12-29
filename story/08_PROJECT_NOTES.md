@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-29 for P2.00.
+sections at the end of every step. Branch edition updated 2026-12-29 for P2.10.
 
 ---
 
@@ -97,6 +97,9 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_sunlight.js      # shadow directions, obstructions, interior light and archived views
+node tools/poke_checks/poke_glass.js         # windows, depth and reflected scenery
+node tools/poke_checks/poke_passage.js       # storms, impressions, focus and reduced motion
 node tools/poke_checks/poke_desk.js          # separate slots, gamepad, photos, reading, object inspection
 node tools/poke_checks/poke_director.js      # travel, regional arrivals, discoveries and epilogue
 node tools/poke_checks/poke_living.js        # opening characters, regional work and visible consequences
@@ -307,6 +310,8 @@ Add a playthrough file for each new opening. An area can define
 
 - **P2.00 · 2026-12-29.** [Player guide and checks](FIELD_GUIDE_P200.md). `stage_input.js` owns the outer input frame, pauses overlays, combines held keys with the standard pad and restores keyboard state. `journeys.js` changes the save prefix, clears the active city caches and keeps the original prefix for slot one. Settings are shared. The desk stores links and snapshots by slot, origin and traveller name. Save independently of the thumbnail.
 - `director.js` stages existing scenes using their own clocks. `living_world.js` reconstructs gestures and street scenes from the current state. `atmosphere.js` follows the same camera and adds surface sounds and lighting. Keep those effects separate from story flags, route selection, collision and detection. `field_desk.js` and `relics.js` draw evidence the player has already encountered. Keep the original casebook and inspection interactions available.
+
+- **P2.10 · 2026-12-29.** `sunlight.js` builds a local list of occluders for each view, including rooms. `glass.js` collects the window shapes from the actual artwork, and reuses the sprites of visible boats to draw broken reflections. `passage.js` advances the weather, surface marks and focal plane around the original game loop. The Giza wind still controls the story clock events. Never use visual shadow masks for patrol logic. Test the three lighting levels, moving camera, storm and reduced motion after changing these passes.
 
 ## 6. What's next
 

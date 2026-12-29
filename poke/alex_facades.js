@@ -73,6 +73,7 @@ const AlexFacades=(()=>{
             for(let i=0;i<w;i+=6)a.r(x+i,y+2,2,h-2,ink).vl(x+i,y+3,h-5,'#78778b');
         }
         function bay(x,y,r=11,h=22,point=false){
+            if(typeof Glass!=='undefined') Glass.pane(a.g,x-r+2,y-h+4,r*2-3,h-7,'61bad1 8ee8cf 4a96b2 fff2c6 fffdeb ffcb63',night);
             arch(x+1,y+2,r+3,h,shade,point);
             arch(x,y,r+3,h,cream,point);arch(x,y,r+2,h,wine,point);
             arch(x,y,r+1,h,ink,point);arch(x,y-2,r-1,h-3,glass,point);
@@ -82,6 +83,7 @@ const AlexFacades=(()=>{
                 .hl(x-r-4,y,2*r+9,cream).hl(x-r-4,y+1,2*r+9,wine);
         }
         function panes(x,y,n,w,h){
+            if(typeof Glass!=='undefined'&&h>12) Glass.pane(a.g,x,y+4,n*w-2,h-5,'3683a0 61bad1 ffcb63 fff2c6',night);
             a.r(x-2,y-2,n*w+3,h+4,ink);
             for(let j=0;j<n;j++){
                 const u=x+j*w;
@@ -796,6 +798,7 @@ const AlexFacades=(()=>{
         const layer=cache.get(p.id)?.glow;
         if(!layer||c.y<p.y-111&&Math.abs(c.x-p.x)<164)return;
         g.drawImage(layer,round(p.x)-172,round(p.y)-224);
+        if(typeof Glass!=='undefined')Glass.light(g,cache.get(p.id).image,round(p.x)-172,round(p.y)-224);
         const n=AlexLight.strength();
         if(n){
             g.save();g.globalAlpha*=n;
@@ -847,7 +850,9 @@ const AlexFacades=(()=>{
         const {id}=p,{image,night}=prepare(c,p),t=Game.set.motion?0:c.t||0;
         g.save();
         g.translate(round(p.x),round(p.y));
+        if(typeof Glass!=='undefined'&&!['yacht','catacombs','pillar','quay'].includes(p.id))Glass.depth(g,image,-172,-224,224);
         g.drawImage(image,-172,-224);
+        if(typeof Glass!=='undefined')Glass.windows(g,image,-172,-224,c.x-p.x,t,c.time/60%24,round(p.x));
         const depth=AlexLight.strength();
         if(depth){
             const h=c.time/60%24;

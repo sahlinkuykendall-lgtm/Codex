@@ -85,6 +85,7 @@ const CairoTerrace=(()=>{
                 a.r(x-r+1,y+2,2*r-1,n-4,c);
                 for(let i=3;i<n-3;i+=3)a.hl(x-r+1,y+i,2*r-1,'#2a143b55');
             } else if(random()<(style==='dead'?.22:.52))lamplight(x,y+2,r-1,n-4);
+            if(!closed&&typeof Glass!=='undefined') Glass.pane(g,x-r+2,y+4,2*r-3,n-6,trim+' '+bright);
             if(grille){
                 for(let i=-r+2;i<r;i+=4){
                     a.vl(x+i,y+3,n-4,ink);
@@ -480,6 +481,7 @@ const CairoTerrace=(()=>{
             g.drawImage(item.lighting,u,v);
             g.restore();
         }
+        if(typeof Glass!=='undefined') Glass.windows(g,item.image,u,v,Game.VW/2-x,t,hour,seed);
         if(item.loftX&&hour>=6&&hour<18){
             const a=pa(g),tx=u+item.loftX,ty=v+item.roof;
             pigeon(a,tx-14,ty-35,1,t+seed);

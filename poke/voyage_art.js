@@ -804,11 +804,25 @@ const VoyageArt=(()=>{
             }
         }
         if(!dryland){
+            if(typeof Glass!=='undefined')Glass.piers(g,c,l,r,d.bridges);
             Atmosphere.shore(g,c,l,r,true);
             for(let i=0;i<6;i++){
                 const x=R((i*784+k*(i%2?15:-17)+9400)%4704)-220;
                 if(x<l-96||x>r+96)continue;
                 const y=1190+(i%2?26:-18)+R(sin(k*1.8+i));
+                if(typeof Glass!=='undefined'&&DepthFX.level()){
+                    if(i%2===1&&ch!==4){
+                        const canvas=cached(d.cache,'riverSail'+i,100,91,b=>sail(b,50,83,.87+i*.035,p.cloth,1));
+                        Glass.hull(g,canvas,x-50,y,83,k,1238-y);
+                    }else{
+                        const canvas=cached(d.cache,'riverSkiff',90,23,b=>{
+                            b.ell(45,14,35,8,ink).ell(45,11,32,7,ochre).ell(45,10,28,5,plum)
+                                .r(27,5,4,10,cream).r(56,5,4,10,paper).line(31,2,58,26,paper);
+                            crate(b,38,13,13,9);
+                        });
+                        Glass.hull(g,canvas,x-45,y+4,21,k,1234-y);
+                    }
+                }
                 if(i%2===1&&ch!==4)sail(a,x,y,.87+i*.035,p.cloth,1);
                 else{
                     a.ell(x,y,40,6,'#18537376').ell(x,y-3,35,8,ink).ell(x,y-6,32,7,ochre)
@@ -895,6 +909,7 @@ const VoyageArt=(()=>{
             if(x<l-83||x>r+80||y<t-54||y>b+131)continue;
             const img=cached(d.cache,k+(i%3),140,169,A=>propSprite(A,k,p,i%3));
             g.save();if(c.y<y&&c.y>y-127&&abs(c.x-x)<56)g.globalAlpha=.46;
+            if(typeof Sunlight!=='undefined'&&DepthFX.level()&&c.ch!==14)Sunlight.cast(g,img,x,y,69,122,hour(c),false,false,true);
             if(DepthFX.level()===2&&(k==='palm'||k==='tree'||k==='cane'||k==='papyrus')){
                 const wave=timer(c)*1.87+x*.077+y*.012;
                 // Slice only the canopy. The root never leaves its footing.
@@ -939,6 +954,7 @@ const VoyageArt=(()=>{
         a.hl(x+1,y+1,w-3,cream).hl(x+3,y+4,w-6,dry);
     }
     function windowBay(a,x,y,col,lit,s='arch',r=12,h=22){
+        if(typeof Glass!=='undefined')Glass.pane(a.g,x-r+3,y-h+1,2*r-5,h-4,'ffbd47 56a6be fff7d8 b2f5e1 89d2d1 78a8b2 5287a4 ffde97 cfb187 cf984c',lit);
         const pointed=s==='arab',glass=lit?gold:'#56a6be',reflection=lit?ivory:aqua;
         const draw=(k,u,v,b)=>{
             if(s==='square'||s==='shutters')a.r(x-k+u,y-v-h-r,2*k+1,h+r,b);
@@ -1667,7 +1683,10 @@ const VoyageArt=(()=>{
         g.save();
 
         DepthFX.facade(g,c,p,entry.img,x,y);
+        if(typeof Glass!=='undefined'&&['workshop','market','station','archive','hotel','tower','house','shrine','garden'].includes(p.kind)
+            &&c.ch!==14&&!drowned(c.ch,p))Glass.depth(g,entry.img,x-178,y-201,201);
         g.drawImage(DepthFX.material(entry.img),x-178,y-201);
+        if(typeof Glass!=='undefined') Glass.windows(g,entry.img,x-178,y-201,c.x-p.x,t,hour(c),R(p.x));
         if(c.ch===5&&p.id==='wheel')sakia(a,x+78,y-69,42,-t*.36);
         if(c.ch===14&&p.i===3)wheel(a,x,y-144,18,-t*.37,8);
         if(drowned(c.ch,p))bubbles(a,x,y-4,t,24);
@@ -1704,6 +1723,10 @@ const VoyageArt=(()=>{
             for(const p of c.places){
                 const x=R(p.x-cx),y=R(p.y-cy);
                 if(x< -140||x>w+135||y< -46||y>h+165)continue;
+                if(late&&typeof Glass!=='undefined'&&!(c.y<p.y-110&&abs(c.x-p.x)<156)){
+                    const entry=d.buildings.get(p.id);
+                    if(entry)Glass.light(g,entry.img,x-178,y-201);
+                }
                 a.ell(x,y+1,43,13,'#ffbc572f').ell(x,y+1,29,8,'#ffbc5733');
                 for(const s of [-1,1]){const u=x+s*30;halo(a,u,y-33,1.04+.06*sin(t*2+s));a.r(u-1,y-35,3,5,ivory);}
             }

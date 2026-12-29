@@ -68,8 +68,11 @@ const AlexView=(()=>{
         }
         AlexQuarters.draw(g,c,l,t,r,b);player(g,c);AlexStreets.front(g,c,l,t,r,b);
         g.save();g.translate(l,t);
+        if(typeof Glass!=='undefined')Glass.scene(g,'alex',c,l,t);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'alex',c,l,t);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,l,t);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,l,t);
+        if(typeof Passage!=='undefined')Passage.scene(g,'alex',c,l,t);
         g.restore();
         if(!c.dialog&&!c.show){
             for(const p of sites)if(target.id===p.id||Game.set.names&&abs(c.x-p.x)<210&&c.y>p.y-30){
@@ -95,8 +98,11 @@ const AlexView=(()=>{
         if(c.y<146)player(g,c);
         host();
         if(c.y>=146)player(g,c);
+        if(typeof Glass!=='undefined')Glass.scene(g,'alex',c,0,0);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'alex',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,0,0);
+        if(typeof Passage!=='undefined')Passage.scene(g,'alex',c,0,0);
         if(!c.dialog&&!c.show){
             tag(g,p.who,240,85,gold);
             const marked=AlexQuarters.tasks(c,p.id).some(t=>!t.out)||AlexQuarters.invite(c,p);

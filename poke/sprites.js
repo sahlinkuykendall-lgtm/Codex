@@ -64,6 +64,7 @@ function door(A, x, y, w, h, P, frame) {
 }
 function win(A, x, y, w, h, o) {
     o = o || {};
+    if(typeof Glass!=='undefined') Glass.pane(A.g,x,y,w,h,'ffd878 f5b54e 9ed2f4 6aa6de e8f6ff',o.lit);
     const F = o.frame || WOOD;
     A.r(x - 2, y - 2, w + 4, h + 4, F[3]); A.r(x - 1, y - 1, w + 2, h + 2, F[1]); A.hl(x - 1, y - 1, w + 2, F[0]);
     if (o.lit) { A.r(x, y, w, h, '#ffd878'); A.r(x, y + (h >> 1), w, h - (h >> 1), '#f5b54e'); A.r(x, y, 3, h, '#c8503c'); A.r(x + w - 3, y, 3, h, '#c8503c'); }   // lamplight, curtains

@@ -311,6 +311,7 @@ const Menu = {
         { key: 'notices', label: 'Choice notices', opts: ['Off', 'On'] },
         { key: 'objective', label: 'Giza main goal', opts: ['Full', 'Compact', 'Off'] },
         { key: 'motion', label: 'Camera motion', opts: ['Normal', 'Reduced'] },
+        { key: 'weather', label: 'Weather', opts: ['Local', 'Calm', 'Storm'] },
         { key: 'depth', label: 'Lighting', opts: ['Classic', 'Soft', 'Full'] },
     ],
     toggle() {

@@ -164,7 +164,10 @@ const LAUNCH = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} :
                 unique.add([access,exit,pay].join('/'));
             }
             try{
-                for(;i<18;i++)run();
+                for(;i<18;i++){
+                    run();
+                    if(window.gc)window.gc();
+                }
                 check(unique.size===18,'coverage');
                 return {journeys:unique.size,loads,rooms:[...positions]};
             }finally{

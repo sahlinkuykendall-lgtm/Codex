@@ -30,6 +30,7 @@ const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } :
       check(Game.save(),'save unavailable');
       const before=localStorage.getItem(Game.SAVE);
       function reset() {
+        if(window.gc)window.gc();
         Dlg.active=false; Story.cur=null; EndCard.open=false; Game.fade=null;
         localStorage.setItem(Game.SAVE,before);
         Game.load();

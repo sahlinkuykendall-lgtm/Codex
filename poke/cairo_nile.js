@@ -327,6 +327,16 @@ const CairoNile=(()=>{
             }
         }
         gild(g,cx,cy,t,hour);
+        // The far truss, deck and balustrade arrive in the water before
+        // the moorings and traffic, so a boat breaks their reflection.
+        if(typeof Glass!=='undefined'&&DepthFX.level())bridges.forEach((y,i)=>{
+            if(y+73>cy+Game.VH||y+193<cy)return;
+            for(let k=0;k<3;k++){
+                const u=x+k*w;
+                if(u<=cx+Game.VW&&u+w>=cx)
+                    Glass.ripple(g,bridge(i===0),u,y+72,302,114,t,.6,2.25);
+            }
+        });
         for(const bank of [-1,1]){
             const u=bank<0?x:right+10;
             if(u<cx-100||u>cx+Game.VW+100)continue;

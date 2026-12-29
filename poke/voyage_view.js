@@ -23,6 +23,7 @@ const VoyageView=(()=>{
         const a=pa(g),w=Game.VW,h=Game.VH,[px,py]=CairoMotion.camera(c);
         const x=round(clamp(px-w/2,0,4200-w)),y=round(clamp(py-h*.55,0,2240-h));
         VoyageArt.ground(g,c,x,y,w,h);
+        if(typeof Passage!=='undefined')Passage.ground(g,c,x,y);
         const target=c.target();
         const seen=c.places.filter(p=>p.x>x-180&&p.x<x+w+180&&p.y>y-30&&p.y<y+h+270).sort((u,v)=>u.y-v.y);
         for(const p of seen){
@@ -36,8 +37,11 @@ const VoyageView=(()=>{
         VoyageFinds.show(g,c,x,y);
         LanternArt.street(g,c,x,y);
         VoyageLife.people(g,c,x,y);
+        if(typeof Glass!=='undefined')Glass.scene(g,'voyage',c,x,y);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,x,y);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,x,y);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,x,y);
+        if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,x,y);
         for(const p of seen){
             const u=p.x-x,v=p.y-y,open=Voyage.canRide(c,p);
             if(u<0||u>=w||v<42||v>h+80)continue;
@@ -62,8 +66,11 @@ const VoyageView=(()=>{
         const person=()=>VoyageLife.actor(g,c,VoyageLife.make(who),u,v,c.y<v-8?DIR.up:c.x<u-32?DIR.left:c.x>u+32?DIR.right:DIR.down);
         if(c.y<v)VoyageLife.player(g,c,c.x,c.y);person();
         if(c.y>=v)VoyageLife.player(g,c,c.x,c.y);
+        if(typeof Glass!=='undefined')Glass.scene(g,'voyage',c,0,0);
+        if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,0,0);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
+        if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,0,0);
         if(c.dialog||c.show)return;
         const target=c.target();
         for(const [field,name] of [['person',who],['exhibit',Voyage.text(p.exhibit,c)],['supply','Water']]){
