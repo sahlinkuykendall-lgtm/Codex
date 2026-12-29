@@ -1652,7 +1652,8 @@ const VoyageArt=(()=>{
         }
         g.save();
 
-        g.drawImage(entry.img,x-178,y-201);
+        DepthFX.facade(g,c,p,entry.img,x,y);
+        g.drawImage(DepthFX.material(entry.img),x-178,y-201);
         if(c.ch===5&&p.id==='wheel')sakia(a,x+78,y-69,42,-t*.36);
         if(c.ch===14&&p.i===3)wheel(a,x,y-144,18,-t*.37,8);
         if(drowned(c.ch,p))bubbles(a,x,y-4,t,24);
@@ -2176,7 +2177,7 @@ const VoyageArt=(()=>{
         const state=p.id+'.'+night(c);
         if(d.rooms.size>5&&!d.rooms.has(state))d.rooms.clear();
         const sheet=cached(d.rooms,state,480,300,A=>roomImage(A,c,p,s,mode));
-        g.drawImage(sheet,0,0);
+        g.drawImage(DepthFX.material(sheet),0,0);
         if(p.id==='wheel'&&c.ch===5)sakia(a,240,54,39,-t*.36);
         if(drowned(c.ch,p)){
             a.r(12,11,456,259,'#0b71ae4c');
@@ -2198,6 +2199,7 @@ const VoyageArt=(()=>{
         }
         if(!(c.ch===14&&p.i>=4)&&mode==='work'&&!/potter|mill|clay|kiln/i.test(p.name))wheel(a,240,63,26,-t*.26,10);
         if(c.ch!==14&&(mode==='lookout'||mode==='ship'))a.hl(140+F(sin(t*.5)*20),64,32,'#fffceaae');
+        return mode;
     }
     // After the cage drops, the three other quadrants become the shaft, the cedar
     // stacks and the upper sill. Both old and new fabric show through the excavation.

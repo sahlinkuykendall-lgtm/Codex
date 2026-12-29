@@ -6,25 +6,25 @@ Use the campaign to play for story consequences. Open `poke.html#trials` for the
 
 | Chapter | A hands-on activity |
 |---|---|
-| I · Giza | Brush a fossil, sieve pottery, aim the lamp or make tea. Pause with P to reread the instructions. T restarts the unfinished tea, seal or sieve activity while paused. |
-| I · Inspector | Use the paired magnifiers on seals and keep the whole party together on the pyramid tour. |
+| I · Giza | Brush a fossil, sieve pottery, aim the lamp or make tea. Pause with P to reread the instructions. T restarts tea or sieving while paused. |
+| I · Inspector | Compare seals with the paired magnifiers. Press T while paused to restart a seal inspection. Answer visitors’ questions on the pyramid tour. |
 | I · Fixer | Try the brass pin lock, guide the launch through a nighttime pursuit and handle the rescue in stages. |
 | I · Journalist | Try the fine focus on a photograph. The clasp keeps the original assist. |
-| II · Cairo | Duck or jump through the chase, inspect torn ink edges or follow the wedding drummer. The street puzzles preview the consequences of a move. |
+| II · Cairo | Jump with Space or duck with Down during the chase. Fit the torn tracing together or follow the wedding drummer. Preview your first move on Amal’s tawla board. |
 | III · Alexandria | Try sonar with C and a quiet underwater glide with V. Turn the two valves, operate the rescue hoist, split the star rings or compare the carbon copies. |
-| IV · The Delta | Change speed on the bends and time a drifting catch. Stay over the raft during the lift. |
-| V · The Faiyum | Sweep the pale sand with the wide brush, then switch to fine with C and uncover the glaze beneath the clay. |
+| IV · The Delta | Align both rings at the obelisk. Switch rings with Up or Down. At the winch, follow the drifting raft if you choose the left ring. |
+| V · The Faiyum | At the Glaze kitchen’s potter’s wheel, choose “Lift the fine slip.” Brush away gold sand, then press C for the fine brush to clear red clay. |
 | VI · Western Desert | Read gusts and lulls. Brace with V on exposed ground and rest at the shelter flags. |
 | VII · Siwa | Watch the illuminated stones. Repeat each direction with a separate press. E repeats the demonstration. |
-| VIII · Hermopolis | Rotate channel pieces and watch the water advance. Inspect the two impressions for changed marks. |
-| IX · Luxor | Match the outer spokes, switch rings with Up or Down and align the inner diamonds. |
+| VIII · Hermopolis | Repeat the pattern at the seven vents. Compare the title slip with the Hawara image and flag three changed marks. |
+| IX · Luxor | At the two jambs, work from left to right. Turning a seal also turns its right neighbor in the opposite direction. |
 | X · The River | Race between the pennants. Faster water gives a boost. Brake before a sharp turn. |
 | XI · Aswan & Philae | Make a dive, kick faster with V and use the stream of bubbles to extend your time underwater. |
 | XII · Lake Nasser | Frame a photograph, use V for fine aim and hold still to steady the focus needle. |
 | XIII · Both routes | Time a rope crossing on the scratched holds or study darkroom evidence in the alternate itinerary. |
-| XIV · Beneath Giza | Examine the rotating lock. All seven answers still come from the player's journey. |
+| XIV · Beneath Giza | Use your journey notes at the bronze door. Choose an answer with Up or Down, then press E to set each of the seven pins. |
  
-These are examples of the mechanics across the campaign. Which activities appear depends on your itinerary and the tasks you accept.
+Your itinerary and choices determine which activities you encounter. In Chapters IV–XIV, look for workshop lanterns under striped awnings to the left of the main doors. A workshop activity starts when you choose the hands-on option at its bench.
 
 ## Difficulty and recovery
 

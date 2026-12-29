@@ -192,6 +192,7 @@ const CairoView=(()=>{
         const t=c.t+phase,fr=speed?floor(cycle%12):floor(t*4)%12;
         const low=sheet===c.sheet&&c.low;
         const img=GizaArt.preview(sheet,dir,low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle',fr,(t%4)<.155);
+        CairoDepth.figure(g,img,x,y);
         pa(g).ell(x+1,y,10,3,'#251e39a0');
         g.drawImage(img,x-22,y-36);
     }
@@ -205,6 +206,7 @@ const CairoView=(()=>{
             ty=h>=300?(h-300)>>1:-clamp(round(c.y)-floor(h/2)-12,0,300-h),a=pa(g);
         a.r(0,0,w,h,ink);
         g.save();g.translate(tx,ty);
+        CairoDepth.begin(g,c,hour,true);
         const local=CairoLocal.byId.get(c.room);
         if(local)CairoLocal.drawRoom(g,local,c.t,hour);
         else CairoRooms.draw(g,c.room,c.t,hour);
@@ -223,6 +225,7 @@ const CairoView=(()=>{
         if(c.y>=147)person();
         actor(g,c,c.sheet,round(c.x),round(c.y),c.dir,c.speed,c.anim,1);
         if(c.y<147)person();
+        CairoDepth.end();
         if(!c.dialog){
             icon(a,240,99,c.goal().id===c.room?gold:mint,c.t);
             if(local||c.room==='roof')icon(a,388,144,ivory,c.t);
@@ -235,10 +238,12 @@ const CairoView=(()=>{
         const a=pa(g),w=Game.VW,h=Game.VH,px=round((car||c).x),py=round((car||c).y),t=c.t;
         const [fx,fy]=car?[px,py]:CairoMotion.camera(c);
         const cx=clamp(fx-(w>>1),0,CairoAtlas.width-w),cy=clamp(fy-(car?14:min(32,floor(h*.11)))-(h>>1),0,CairoAtlas.height-h);
+        CairoDepth.begin(g,c,hour);
         CairoStreets.draw(g,cx,cy,t,hour,c.districts,c.places);
+        const reach=CairoDepth.reach(g);
         const layers=[],target=car?null:CairoRoute.target(c);
         for(const b of CairoAtlas.blocks){
-            if(b.x>cx+w||b.x+b.w<cx||b.y>cy+h+164||b.y+b.h<cy)continue;
+            if(b.x>cx+w+reach||b.x+b.w<cx-reach||b.y>cy+h+164||b.y+b.h<cy-reach)continue;
             CairoBlocks.layers(g,b,cx,cy,t,hour,px,py,layers);
             CairoCrowds.layers(g,c,b,cx,cy,hour,layers,actor,cast);
         }
@@ -251,7 +256,7 @@ const CairoView=(()=>{
         CairoLocal.layers(g,c,cx,cy,hour,layers,car,target);
         for(const p of c.places){
             const x=p.x-cx,y=p.y-cy;
-            if(x< -138||x>w+138||y< -36||y>h+223)continue;
+            if(x< -138-reach||x>w+138+reach||y< -36-reach||y>h+223)continue;
             layers.push([y,()=>{
                 g.save();
                 if(py<p.y&&py>p.y-226&&abs(px-p.x)<132)g.globalAlpha=.38;
@@ -284,6 +289,7 @@ const CairoView=(()=>{
         layers.sort((a,b)=>a[0]-b[0]).forEach(entry=>entry[1]());
         CairoStreets.light(g,cx,cy,t,hour,c.districts,c.places);
         CairoAir.draw(g,c,cx,cy,hour,car);
+        CairoDepth.end();
     }
     function direction(c){
         const p=CairoRoute.target(c);
@@ -440,4 +446,314 @@ const CairoView=(()=>{
         g.restore();
     }
     return {draw,dialogue,pages};
+})();
+
+// Lighting for Cairo is built from the original cutouts. Project the same
+// frame that will be drawn. No world or dialogue state is written here.
+const CairoDepth=(()=>{
+    const {round,floor,min,max,abs,sin,hypot}=Math;
+    const clamp=x=>max(0,min(1,x));
+    let scene;
+    function begin(g,c,hour,room=false){
+        const level=typeof DepthFX==='undefined'?0:DepthFX.level();
+        if(!level){scene=null;return;}
+        const sky=CairoAir.sample(c),sun=max(-1,min(1,(hour-12.25)/5.7));
+        const day=sky.daylight,night=1-day;
+        scene={g,c,hour,room,level,q:level===2?1:.47,night,day,
+            t:Game.set.motion?0:c.t,lamps:[],sun,dx:sun*.54*day,dy:.14+day*(.07+.21*abs(sun)),
+            direct:day*(1-.84*sky.storm)};
+    }
+    function end(){scene=null;}
+    const active=g=>scene&&scene.g===g;
+    // A weak key keeps the masks on the same lifetime as the source art.
+    // Filter once per frame of character animation, never per screen pixel.
+    const silhouettes=new WeakMap();
+    function mask(sprite,lit=false){
+        let shape=silhouettes.get(sprite);
+        if(!shape){shape={};silhouettes.set(sprite,shape);}
+        const key=lit?'sun':'shade';
+        if(!shape[key]){
+            const [surface,p]=mk(sprite.width,sprite.height);
+            p.drawImage(sprite,0,0);p.globalCompositeOperation='source-in';
+            p.fillStyle=lit?'#fff0b3':'#151538';p.fillRect(0,0,sprite.width,sprite.height);
+            shape[key]=surface;
+        }
+        return shape[key];
+    }
+    function cast(g,sprite,x,y,pivot,dx,dy,alpha){
+        if(alpha<.01)return;
+        g.save();g.globalAlpha*=alpha;g.imageSmoothingEnabled=false;
+        g.translate(round(x),round(y+pivot));g.transform(1,0,-dx,-dy,0,0);
+        const stamp=mask(sprite);
+        // Overlap two lighter projections to soften the far edge, keeping
+        // the foot of the wall tight against the pavement.
+        if(pivot>70&&scene.level===2){
+            g.globalAlpha*=.56;g.drawImage(stamp,0,-pivot);
+            g.scale(1,.945);
+        }
+        g.drawImage(stamp,0,-pivot);g.restore();
+    }
+    // A lamp throws a shadow away from its foot. Near midday a compact
+    // blue shadow sits directly under the character's shoes.
+    function figure(g,sprite,x,y){
+        if(!active(g))return;
+        const s=scene;
+        let dx=s.dx*1.32,dy=s.dy*1.28,weight=s.direct*.49,lum=s.direct*.68;
+        if(s.night>.02||s.room){
+            let nearest=142,offset=0;
+            for(const [u,v] of s.lamps){
+                const d=hypot(x-u,y-v);
+                if(d<nearest){nearest=d;offset=x-u;}
+            }
+            const falloff=clamp(1-nearest/142);
+            const warm=s.room ? .39+.61*s.night : s.night;
+            dx+=(offset/115)*warm;dy+=.14*warm;
+            weight=weight*(1-warm)+(.26+.29*falloff)*warm;
+            lum=lum*(1-warm)+warm*(.26+.71*falloff);
+        }
+        cast(g,sprite,x-22,y-36,36,dx,dy,s.q*weight);
+        g.save();g.globalAlpha*=s.q*lum;
+        g.drawImage(mask(sprite,true),x-22+(dx>0?-1:1),y-37);
+        g.restore();
+    }
+    function wall(g,sprite,x,y,pivot,kind){
+        if(!active(g)){g.drawImage(sprite,x,y);return;}
+        const s=scene,q=s.q;
+        // The side receiving light swaps as the sun crosses Cairo.
+        cast(g,sprite,x,y,pivot,s.dx,s.dy,q*(.37*s.direct+.15*s.night));
+        g.drawImage(sprite,x,y);
+        if(kind==='prop'||kind==='leaf')return;
+        const w=sprite.width,h=sprite.height;
+        let layers=silhouettes.get(sprite);
+        if(!layers){layers={};silhouettes.set(sprite,layers);}
+        const right=s.sun<0,key=right?'east':'west';
+        if(!layers[key]){
+            const [tile,p]=mk(w,h);
+            if(right){p.translate(w,0);p.scale(-1,1);}
+            const side=p.createLinearGradient(w*.13,0,w*.88,0);
+            side.addColorStop(0,'#fff3a963');side.addColorStop(.33,'#ffcf7620');
+            side.addColorStop(.53,'#512b4400');side.addColorStop(.87,'#25255458');side.addColorStop(1,'#29184188');
+            p.fillStyle=side;p.fillRect(0,0,w,h);
+            const a=pa(p);
+            // A stepped shadow at the eaves, interrupted by the balcony.
+            a.poly([[w*.53,pivot],[w*.73,pivot-38],[w*.68,pivot-38],[w,pivot-h*.54],[w,pivot]],'#24224933');
+            a.poly([[0,0],[w,0],[w,pivot*.17],[0,pivot*.69]],'#ffecb22a');
+            if(right){p.scale(-1,1);p.translate(-w,0);}
+            p.globalCompositeOperation='destination-in';p.drawImage(sprite,0,0);
+            layers[key]=tile;
+        }
+        g.save();g.globalAlpha*=q*(.22*s.direct+.69*abs(s.sun)*s.direct+.18*s.night);
+        g.drawImage(layers[key],x,y);g.restore();
+    }
+    // Paint before passing traffic, characters and street signs. Little
+    // broken reflections follow each lit door and its coordinates in town.
+    function pavement(g,cx,cy,places,eachLight){
+        if(!active(g))return;
+        const s=scene,{night,q,direct}=s,a=pa(g);
+        g.save();
+        const distant=g.createLinearGradient(0,cy,0,cy+Game.VH);
+        distant.addColorStop(0,night>.5?'#68508849':'#fad9a959');
+        distant.addColorStop(.48,'#80507e00');distant.addColorStop(.83,'#21244c24');
+        distant.addColorStop(1,'#12183f53');
+        g.globalAlpha=q;g.fillStyle=distant;g.fillRect(cx,cy,Game.VW,Game.VH);
+        eachLight(cx,cy,(x,y)=>{
+            s.lamps.push([x-cx,y-cy]);
+            if(direct>.03){
+                const dx=round(45*s.dx),dy=round(45*s.dy);
+                g.globalAlpha=q*direct*.49;
+                for(let k=-1;k<=1;k++)a.line(x+k,y,x+k+dx,y+dy,'#20193c');
+                a.ell(x+dx,y+dy,6,3,'#20193c');
+            }
+        });
+        for(const p of places){
+            if(p.x<cx-152||p.x>cx+Game.VW+152||p.y<cy-147||p.y>cy+Game.VH+100)continue;
+            s.lamps.push([p.x-cx,p.y-cy]);
+        }
+        g.restore();
+    }
+    const lamps=new Map();
+    function lampTile(door){
+        if(lamps.has(door))return lamps.get(door);
+        const [lamp,g]=mk(168,154),a=pa(g),R=rng(door?'lit glass':'lit curb');
+        g.translate(84,60);
+        const top=door?-22:-45;
+        const cone=g.createLinearGradient(0,top,0,20);
+        cone.addColorStop(0,'#ffe39b72');cone.addColorStop(.59,'#fca95e38');cone.addColorStop(1,'#ffbd6d00');
+        const width=door?39:27;
+        g.beginPath();g.moveTo(-5,top);g.lineTo(5,top);g.lineTo(width,15);g.lineTo(-width,15);
+        g.closePath();g.fillStyle=cone;g.fill();
+        for(let i=0;i<65;i++){
+            const y=floor(R()*78),x=floor((R()-.5)*(i%3?26:75));
+            g.globalAlpha=(1-y/78)*(i%4?.23:.49);
+            a.hl(x-5,y,1+floor(R()*17),i%3?'#e47444':'#ffdca5');
+        }
+        g.globalAlpha=1;
+        for(let i=0;i<5;i++)a.hl(-4+i,i*4,9-i,'#ffbe6766');
+        if(!door)a.hl(-12,top,25,'#ffdda076').hl(-7,top+1,15,'#fff4ce');
+        lamps.set(door,lamp);return lamp;
+    }
+    function light(g,x,y,door=false){
+        if(!active(g)||scene.night<.03)return;
+        g.save();g.globalAlpha*=scene.q*.83;
+        g.drawImage(lampTile(door),x-84,y-60);
+        if(scene.level===2){
+            const a=pa(g),t=scene.t;
+            for(let i=0;i<9;i++){
+                const k=(i*11+t*4)%39;
+                a.px(x+sin(x+i*13+t*.6)*(3+k*.31),y-(door?19:40)+k,'#fff6c572');
+            }
+        }
+        g.restore();
+    }
+    function motor(g,x,y,dir,vertical=false){
+        if(!active(g))return;
+        const s=scene,a=pa(g);
+        x=round(x);y=round(y);
+        g.save();
+        g.globalAlpha*=s.q;
+        const alpha=g.globalAlpha;
+        g.globalAlpha=alpha*(s.direct*.39+s.night*.32);
+        a.ell(x+round(s.dx*19),y+round(s.dy*18),vertical?20:39,vertical?24:8,'#161734');
+        if(s.night>.03){
+            g.translate(x,y);
+            if(vertical)g.rotate(dir*Math.PI/2);else g.scale(dir,1);
+            const h=vertical?0:-7;
+            const beam=g.createLinearGradient(30,0,102,0);
+            beam.addColorStop(0,'#ffe5a7b3');beam.addColorStop(1,'#ffcc6c00');
+            g.globalAlpha=alpha*s.night*.69;g.globalCompositeOperation='lighter';
+            g.beginPath();g.moveTo(30,h-3);g.lineTo(102,h-18);g.lineTo(102,h+17);g.lineTo(30,h+3);
+            g.fillStyle=beam;g.fill();
+            for(let i=0;i<4;i++)a.hl(39+i*6,h+4+i*2,5+i*2,'#ffd48a3d').hl(-38-i*5,h+6+i*2,7,'#ff4e393d');
+        }
+        g.restore();
+    }
+    function pool(g,x,y,w,h,color,alpha){
+        g.save();g.translate(x,y);g.scale(w,h);g.globalAlpha*=alpha;
+        const fill=g.createRadialGradient(0,0,0,0,0,1);
+        fill.addColorStop(0,color);fill.addColorStop(1,color+'00');
+        g.fillStyle=fill;g.fillRect(-1,-1,2,2);g.restore();
+    }
+    function beam(g,x,y,width,slant,length,color,opacity,scale){
+        g.save();g.translate(x,y);
+        const grad=g.createLinearGradient(0,0,0,length);
+        grad.addColorStop(0,color+'6d');grad.addColorStop(.53,color+'39');grad.addColorStop(1,color+'00');
+        g.globalAlpha*=opacity;
+        pa(g).poly([[-width,0],[width,0],[slant+width*scale,length],[slant-width*scale,length]],grad);
+        g.restore();
+    }
+    // Rooms share the same footprint, but have different glazed bays,
+    // practical lamps, floors and roof openings. Bake at most one of each
+    // sheet, then crossfade them with the chapter clock and the sand fronts.
+    let cutaway;
+    const openAir=new Set(['roof','wedding','gardens','garden','museum','dock','club','gate','books','garage','workshop','masons','stalls','train']);
+    function bakeRoom(id,source,side){
+        const [ambient,g]=mk(480,300),a=pa(g),[day,s]=mk(480,300),[night,n]=mk(480,300);
+        const local=id.startsWith('local_'),kind=local?id.slice(6):id;
+        const outside=openAir.has(kind),glass=kind==='glass',film=kind==='film'||kind==='reels';
+        const library=kind==='library'||kind==='church';
+        const warm='#ffe198',sky='#a8dbff';
+        // A cool contact band under the back wall, the desks and the sill.
+        const floorShade=g.createLinearGradient(0,99,0,126);
+        floorShade.addColorStop(0,'#0b102977');floorShade.addColorStop(1,'#14203a00');
+        a.r(20,99,440,27,floorShade);
+        for(const x of [92,388]){
+            pool(g,x+side*5,186,68,17,'#100923',.76);
+            a.poly([[x-40,184],[x+40,184],[x+40+side*19,198],[x-40+side*19,198]],'#15153749');
+            for(const u of [x-35,x+35])a.hl(u-4,186,10,'#2d1d39aa');
+        }
+        for(const x of [14,466])pool(g,x,181,51,232,'#131133',.44);
+        pool(g,240,272,336,39,'#160f2d',.47);
+        // Reflected objects come from the cutaway itself. Keep to the
+        // polished tile either side of the rug, breaking at grout lines.
+        if(!outside){
+            g.save();g.globalAlpha=local ? .18 : .11;g.translate(0,190);g.scale(1,-.69);
+            for(const x of [52,348])for(let j=0;j<8;j++)
+                g.drawImage(source,x,185-j*8,80,7,x+(j%3)-1,-j*8-7,80,7);
+            g.restore();
+        }
+        const lanterns=local?(CairoLocal.byId.get(id)?.index<24?[[37,121],[443,121]]:[[40,66],[440,66]]):
+            outside?[[50,84],[429,84]]:[[141,48],[339,48]];
+        if(['villa','cafe','gebali'].includes(kind))lanterns.push([240,29]);
+        if(kind==='brass')lanterns.splice(0,2,[66,62],[206,62],[346,62],[416,62]);
+        if(kind==='oven'||kind==='clay')lanterns.push([240,81]);
+        if(kind==='reels')lanterns.push([112,70]);
+        const lamps=[];
+        pa(n).r(12,0,456,262,film?'#260f273e':'#131b4757');
+        for(const [x,y] of lanterns){
+            const dx=(240-x)*.21,color=film?'#ff6956':'#ff973c';
+            lamps.push([x+dx,152]);
+            const target=y>85?186:163;
+            beam(n,x,y,5,dx,target+26-y,warm,.67,10);
+            pool(n,x+dx,target,84,41,color,.34);
+            pool(n,x,y,79,77,color,.34);
+            pool(n,x,y,33,33,warm,.5);
+            pa(n).hl(x-12,y,25,'#ffbd5e9a').hl(x-8,y,17,'#ffef9d92');
+            pool(g,x,y,27,32,color,.25);
+        }
+        if(!outside){
+            for(const x of [92,388])pool(n,x,156,62,47,'#ffad54',.28);
+            pool(n,240,171,123,73,sky,.12);
+        }
+        const rays=glass?[81,161,240,319,399]:library?[183,240,297]:local?[84,396]:[183,297];
+        const colors=['#ff978c','#ffda65','#a3edfa','#9cebb6','#cfa7ff'];
+        if(!film&&!outside){
+            const b=pa(s);
+            for(const x of rays){
+                const dx=(glass?-.33:side*.47),wide=glass?29:19;
+                const tint=glass?sky:warm;
+                pool(s,x,65,wide*2.6,69,tint,.35);
+                beam(s,x,48,wide,dx*161,161,tint,.57,1.65);
+                // Break the projected light where a sash crosses the glass.
+                for(let j=-2;j<=2;j++){
+                    const color=glass?colors[j+2]:tint;
+                    beam(s,x+j*7,60,2,dx*159,159,color,.69,2.8);
+                }
+                const Y=glass?123:112;
+                for(let j=0;j<5;j++){
+                    for(let k=-2;k<=2;k++){
+                        const y=Y+j*13,u=round(x+dx*(y-52)+k*8);
+                        if((u<138||u>342)&&y>130)continue;
+                        const color=glass?colors[(j+2*k+5)%5]:warm;
+                        if(glass||library){
+                            const m=round(dx*6);
+                            b.poly([[u,y],[u+m+4,y+6],[u+2*m,y+12],[u+m-4,y+6]],color+(glass?'76':'4b'));
+                        }else if(k!==0&&j!==2){
+                            b.poly([[u,y],[u+7,y],[u+7+round(dx*12),y+12],[u+round(dx*12),y+12]],color+'36');
+                        }
+                    }
+                }
+            }
+        }else if(outside){
+            pool(s,240-side*182,53,210,116,warm,.54);
+            const b=pa(s);
+            for(const x of [33,113,357,437]){
+                const shade=side*49;
+                b.poly([[x-8,103],[x+9,103],[x+9+shade,147],[x-8+shade,147]],'#1e234537');
+                beam(s,x,18,13,side*98,214,warm,.53,3.35);
+            }
+        }
+        return {source,side,ambient,day,night,lamps,rays:film||outside?[]:rays,dx:glass?-.33:side*.47};
+    }
+    function interior(g,src){
+        if(!active(g)||!scene.room)return;
+        const s=scene,side=s.sun<0?-1:1;
+        if(!cutaway||cutaway.source!==src||cutaway.side!==side)
+            cutaway=bakeRoom(s.c.room,src,side);
+        const k=cutaway;
+        s.lamps=k.lamps;
+        g.save();g.globalAlpha=s.q;g.drawImage(k.ambient,0,0);
+        if(s.direct>.01){g.globalAlpha=s.q*s.direct;g.drawImage(k.day,0,0);}
+        if(s.night>.01){g.globalAlpha=s.q*s.night;g.drawImage(k.night,0,0);}
+        if(s.level===2&&s.direct>.03){
+            const a=pa(g);
+            for(const x of k.rays)for(let i=0;i<14;i++){
+                const t=s.t,seed=i*29+x,u=(seed+t*4)%120;
+                g.globalAlpha=.84*s.direct*sin(u*.026);
+                a.px(x+u*k.dx+sin(t*.6+seed)*12,56+u,'#fffad2');
+            }
+        }
+        g.restore();
+    }
+    const reach=g=>active(g)?round(28+abs(scene.dx)*153):0;
+    return {begin,end,figure,wall,pavement,light,motor,interior,reach};
 })();

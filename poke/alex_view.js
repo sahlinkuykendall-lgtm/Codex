@@ -32,7 +32,9 @@ const AlexView=(()=>{
         const frame=floor(speed?cycle%12:Game.set.motion?0:c.t*4%12);
         const pose=low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle';
         const img=GizaArt.preview(sheet,dir,pose,frame,!Game.set.motion&&c.t%4<.12);
+        AlexLight.cast(g,img,x,y,22,36,c.hour(),1,!!c.room);
         pa(g).ell(x+1,y,10,3,'#221f3c99');g.drawImage(img,round(x)-22,round(y)-36);
+        AlexLight.rim(g,img,x-22,y-36,c.room ? .44 : .37);
     }
     function player(g,c){actor(g,c.sheet,round(c.x),round(c.y),c.dir,c.speed,c.anim);}
     function tag(g,s,x,y,col=ivory){

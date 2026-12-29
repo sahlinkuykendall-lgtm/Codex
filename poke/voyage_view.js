@@ -32,6 +32,7 @@ const VoyageView=(()=>{
             g.restore();
         }
         VoyageArt.atmosphere(g,c,x,y,w,h);
+        DepthFX.road(g,c,x,y,w,h,seen);
         VoyageFinds.show(g,c,x,y);
         LanternArt.street(g,c,x,y);
         VoyageLife.people(g,c,x,y);
@@ -54,7 +55,8 @@ const VoyageView=(()=>{
     function interior(g,c,p){
         if(c.inset)return LanternArt.room(g,c,p);
         const a=pa(g),pts=Voyage.points(c),[u,v]=pts.person,who=Voyage.text(p.who,c);
-        VoyageArt.room(g,c,p);
+        const mode=VoyageArt.room(g,c,p);
+        DepthFX.chamber(g,c,p,false,mode);
         const person=()=>VoyageLife.actor(g,c,VoyageLife.make(who),u,v,c.y<v-8?DIR.up:c.x<u-32?DIR.left:c.x>u+32?DIR.right:DIR.down);
         if(c.y<v)VoyageLife.player(g,c,c.x,c.y);person();
         if(c.y>=v)VoyageLife.player(g,c,c.x,c.y);

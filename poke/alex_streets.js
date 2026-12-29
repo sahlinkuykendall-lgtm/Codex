@@ -1,5 +1,64 @@
 // Alexandria • painted stone, the Corniche gardens and the two electric tram lines.
 // Props, occlusion and the collision list share anchors. Nothing here owns a story flag.
+// Source silhouettes are cached by sprite. These masks are local to the
+// art, so moving the camera never moves a shadow across the paving.
+const AlexLight=(()=>{
+    const masks=new WeakMap();
+    const strength=()=>typeof DepthFX==='undefined'?0:[0,.5,1][DepthFX.level()]||0;
+    function mask(image,lit=false){
+        if(!masks.has(image))masks.set(image,[]);
+        const m=masks.get(image),k=lit?1:0;
+        if(!m[k]){
+            const [tile,g]=mk(image.width,image.height);
+            g.drawImage(image,0,0);g.globalCompositeOperation='source-in';
+            g.fillStyle=lit?'#ffffcf':'#171433';g.fillRect(0,0,image.width,image.height);
+            if(lit){
+                g.globalCompositeOperation='destination-out';
+                g.drawImage(image,1,1);
+            }
+            m[k]=tile;
+        }
+        return m[k];
+    }
+    function direction(h){
+        return -Math.sin(h*Math.PI/12);
+    }
+    function cast(g,image,x,y,anchor,base,h,scale=1,inside=false){
+        const n=strength();if(!n)return;
+        const night=h<6||h>=18,dir=inside?Math.max(-.55,Math.min(.55,(x-240)/225)):direction(h);
+        const dx=inside?dir:night ? .18 : -dir*.69;
+        const dy=inside ? .42 : night ? .35 : .26+Math.abs(dir)*.26;
+        const tile=mask(image);
+        g.save();g.translate(Math.round(x),Math.round(y));
+        g.transform(1,0,-dx*scale,-dy*scale,0,0);
+        g.globalAlpha*=n*(inside ? .39 : night ? .32 : .34);
+        g.drawImage(tile,0,0,tile.width,base,-anchor,-base,tile.width,base);
+        g.restore();
+    }
+    function rim(g,image,x,y,alpha){
+        const n=strength();if(!n)return;
+        g.save();g.globalAlpha*=n*alpha;
+        g.drawImage(mask(image,true),Math.round(x),Math.round(y));g.restore();
+    }
+    function pool(g,x,y,r,height,col,a){
+        // The footprint is clipped to a source-local ellipse, independent of
+        // screen size. No readback or page-wide composite pass is required.
+        g.save();g.translate(Math.round(x),Math.round(y));g.scale(1,height/r);
+        const glow=g.createRadialGradient(0,0,0,0,0,r);
+        glow.addColorStop(0,col);glow.addColorStop(.46,col+'8f');glow.addColorStop(1,col+'00');
+        g.globalAlpha*=a;g.fillStyle=glow;g.fillRect(-r,-r,r*2,r*2);
+        g.restore();
+    }
+    function lantern(g,x,y,h,r=1){
+        const a=pa(g);
+        pool(g,x,y,43*r,39*r,'#ff9739',.28);
+        pool(g,x,y,16*r,16*r,'#ffd358',.48);
+        pool(g,x,y+h,67*r,25*r,'#ffb955',.33);
+        a.poly([[x-3,y+2],[x+3,y+2],[x+26*r,y+h],[x-25*r,y+h]],'#ffbf4730')
+            .ell(x,y+h,18*r,4*r,'#ffce7545').hl(x-5,y+h,12,'#ffea957b');
+    }
+    return {cast,rim,pool,strength,lantern};
+})();
 const AlexStreets=(()=>{
     const {floor,round,min,max,abs,sin,cos,sqrt}=Math;
     const ink='#29253a',sea='#18667a',brass='#e5a959',chalk='#ffedc1',shadow='#311e4548';
@@ -553,6 +612,17 @@ const AlexStreets=(()=>{
                     const u=x+25+round(turn*62),base=y-89,v=base+detour(c,q,u,base,22);
                     c.actor(g,c.cast(72+dir),u,v,DIR.right,turn>0&&!Game.set.motion?1:0,turn*17);
                 }
+                const n=AlexLight.strength();
+                if(n){
+                    g.save();g.globalAlpha*=n;
+                    a.ell(x+5,y+2,side?35:91,side?7:11,'#20153760');
+                    if(night){
+                        AlexLight.pool(g,x+dir*(side?66:118),y,62,13,'#ffe98c',.4);
+                        AlexLight.pool(g,x-dir*(side?29:78),y,22,9,'#ff5828',.48);
+                        if(!side)for(let i=-70;i<72;i+=18)a.r(x+i,y+4,14,3,'#6de8ec4c');
+                    }
+                    g.restore();
+                }
                 if(side){
                     CairoStreets.vehicle(g,x,y,q.kind,dir);
                     if(q.v<30)a.r(x-30*dir-1,y-15,4,4,'#ff5230');
@@ -685,14 +755,64 @@ const AlexStreets=(()=>{
     }
     function visible(o,L,T,R,B){return o.x>L-85&&o.x<R+85&&o.y>T-16&&o.y<B+129;}
     function occludes(o,c){return c.y<o.y&&c.y>o.y-118&&abs(c.x-o.x)<77;}
+    // Keep all cast shadows under the moving queues, including props
+    // whose base is just beyond the north or east edge of the screen.
+    const silhouettes=new Map();
+    function silhouette(o){
+        const key=o.k+o.v;
+        if(!silhouettes.has(key)){
+            const [plate,g]=mk(154,143);
+            object(g,{...o,x:74,y:128},0,0);
+            silhouettes.set(key,plate);
+        }
+        return silhouettes.get(key);
+    }
+    function pavingLight(g,c,L,T,R,B,hour,night){
+        const n=AlexLight.strength(),a=pa(g);
+        if(!n)return;
+        const edge=max(245,T),evening=hour>=16.75||hour<7.4;
+        g.save();g.globalAlpha*=n;
+        if(edge<B){
+            a.r(L,edge,R-L,B-edge,night?'#10134e69':evening?'#b151431d':'#ffbf5a10');
+            if(T<325){
+                const shadow=night?'#090f3363':'#40325945';
+                a.r(L,245,R-L,3,shadow).r(L,248,R-L,5,'#28184219');
+                for(let i=floor((L-130)/96);i<=(R+52)/96;i++){
+                    const x=i*96+80,d=night?1:hour>=12?-1:1;
+                    a.poly([[x-7,245],[x+7,245],[x+7+17*d,258],[x-7+17*d,258]],shadow);
+                    if(x<1904||x>=2096)for(let j=0;j<12;j++){
+                        const u=x+17*d+j*8,v=258-round(4*sin(j*.262));
+                        a.hl(u,v,9,shadow);
+                    }
+                }
+            }
+        }
+        g.restore();
+        for(const p of AlexCity.places)if(p.x>L-310&&p.x<R+310&&p.y>T-126&&p.y<B+20){
+            const fade=c.y<p.y-111&&abs(c.x-p.x)<164;
+            if(!fade)AlexFacades.ground(g,c,p);
+        }
+        for(const o of props){
+            if(o.x<L-170||o.x>R+170||o.y<T-85||o.y>B+8)continue;
+            AlexLight.cast(g,silhouette(o),o.x,o.y,74,128,hour);
+            if(night&&o.k==='lamp'){
+                g.save();g.globalAlpha*=n;
+                AlexLight.pool(g,o.x,o.y,88,49,'#f0843d',.44);
+                g.restore();
+            }
+        }
+    }
     function draw(g,c,L,T,R,B){
         const t=Game.set.motion?0:c.t,hour=c.time/60%24,night=hour>=18||hour<6;
         pavement(g,L,T,R,B);
+        pavingLight(g,c,L,T,R,B,hour,night);
         if(night){
             const a=pa(g);
+            g.save();g.globalAlpha*=1-.83*AlexLight.strength();
             for(const o of props)if(visible(o,L,T,R,B)&&o.k==='lamp'){
                 for(let r=53;r>0;r-=10)a.ell(o.x,o.y-5,r,round(r*.54),'#ffe49b20');
             }
+            g.restore();
         }
         wires(g,L,T,R,B,night);
         vehicles(g,c,L,T,R,B,night);
@@ -708,6 +828,12 @@ const AlexStreets=(()=>{
         if(night){
             const a=pa(g);
             for(const {x,y,k} of props)if(k==='lamp'&&x>L-50&&x<R+50&&y>T-50&&y<B+66){
+                const n=AlexLight.strength();
+                if(n){
+                    g.save();g.globalAlpha*=n;AlexLight.lantern(g,x,y-45,45);
+                    a.r(x-1,y-39,3,37,'#2e1e3567').vl(x-1,y-39,36,'#ffbc6d99');
+                    g.restore();
+                }
                 a.ell(x,y-45,14,14,'#ffc95120').ell(x,y-45,8,8,'#ffc95144').r(x-2,y-49,5,8,'#fffea3');
             }
         }

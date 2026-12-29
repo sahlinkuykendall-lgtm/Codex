@@ -1082,7 +1082,7 @@ const CairoFacades = (() => {
         }
         const {canvas,glow}=cache.get(place.id);
         const left=Math.round(x)-132,top=Math.round(y)-216;
-        g.drawImage(canvas,left,top);
+        CairoDepth.wall(g,canvas,left,top,216,'facade');
         if(place.id==='train'){
             // A traveller can check Cairo time on the actual station clock.
             const cx=left+132,cy=top+132,minutes=Math.floor(c?.time??hour*60),a=pa(g);

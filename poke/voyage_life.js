@@ -31,6 +31,7 @@ const VoyageLife=(()=>{
     function actor(g,c,sheet,x,y,dir,speed=0,cycle=0,low=false){
         const phase=floor(speed?cycle%12:Game.set.motion?0:c.t*4%12);
         const img=GizaArt.preview(sheet,dir,low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle',phase,!Game.set.motion&&c.t%4<.12);
+        if(!c.game&&c.ch>=4)DepthFX.cast(g,img,round(x),round(y),22,36,c.ch===14?23:(c.time%1440)/60,!!c.room);
         pa(g).ell(round(x)+1,round(y),10,3,'#20163275');g.drawImage(img,round(x)-22,round(y)-36);
     }
     function player(g,c,x,y){actor(g,c,c.sheet,x,y,c.dir,c.speed,c.anim,c.low);}

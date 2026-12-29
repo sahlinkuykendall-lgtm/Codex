@@ -9,11 +9,14 @@ const CairoStreets = (() => {
             paint(pa(p), p);
             cache.set(key, c = tile);
         }
-        g.drawImage(c, Math.round(x), Math.round(y));
+        if(key.startsWith('palm')||key.startsWith('tree'))
+            CairoDepth.wall(g,c,Math.round(x),Math.round(y),key.startsWith('palm')?104:99,'leaf');
+        else g.drawImage(c, Math.round(x), Math.round(y));
     }
 
     // Vintage saloons and a shared microbus. Each vehicle is anchored at its tyres.
     function vehicle(g, x, y, kind, dir) {
+        CairoDepth.motor(g,x,y,dir);
         const van = kind === 3, taxi = kind === 0;
         const paint = ['#eae2cc', '#b84a32', '#408085', '#e6dcc4', '#4c6072'][kind];
         const low = shade(paint, -.34), lit = shade(paint, .45);
@@ -282,6 +285,7 @@ const CairoStreets = (() => {
     // Southbound windscreens catch the sky. Vans on the return trip have
     // split rear windows, a painted luggage rack and double brake lights.
     function vertical(g,x,y,kind,dir){
+        CairoDepth.motor(g,x,y,dir,true);
         const van=kind===3, taxi=kind===0, back=dir<0;
         const col=['#eae2cc','#b84a32','#408085','#e6dcc4','#4c6072'][kind];
         const shade1=shade(col,-.35), hi=shade(col,.36);
@@ -372,6 +376,7 @@ const CairoStreets = (() => {
         roads(g,cx,cy);
         if(cx+Game.VW>=CairoAtlas.left-80&&cx<=CairoAtlas.right+80)
             CairoNile.draw(g,cx,cy,t,hour);
+        CairoDepth.pavement(g,cx,cy,places,eachLight);
         CairoTraffic.draw(g,Cairo.current,cx,cy,vehicle,vertical);
         plaza(g,cx,cy,districts);
         g.restore();
@@ -408,6 +413,7 @@ const CairoStreets = (() => {
         }
         function litLamp(x,y) {
             if(!visible(x,y)) return;
+            CairoDepth.light(g,x,y);
             glow(g,x,y,65,.52,'#ef8733');
             glow(g,x,y-45,24,1,'#ff942c');
             glow(g,x,y-45,9,1,'#fff498');
@@ -418,6 +424,7 @@ const CairoStreets = (() => {
             CairoNile.light(g,cx,cy,t,hour);
         for(const p of places) {
             if(!visible(p.x,p.y)) continue;
+            CairoDepth.light(g,p.x,p.y,true);
             glow(g,p.x,p.y-4,69,.58,'#ef853d');
             glow(g,p.x,p.y-17,33,1,'#9d4e1e');
             if(p.id!=='gate' && p.id!=='shrine' && p.id!=='tomb') {

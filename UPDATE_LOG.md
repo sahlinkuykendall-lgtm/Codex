@@ -12,6 +12,13 @@ Other docs:
 
 ---
 
+## POKE-STYLE P1.21 — 2026-12-28 — (branch `chatgbt-version`) Light across Egypt
+
+- Under Settings → Lighting, choose Classic for the P1.20 look, Soft for a lighter effect or Full for the new default. Lighting is a display preference. It does not change visibility checks, access, rewards or routes.
+- Giza and the other opening maps have an extra layer of shaded edges, reflected light and ground shadows. In Cairo, windows cast patterns on the floor and light catches the street beneath lamps and passing cars. In Alexandria, watch the sun on the water, then try a dive.
+- From the Delta to the shaft, the hour changes cast shadows and light around doors. Look for workshop lamps, dust in bright interiors and moving light on a submerged floor. Turn camera motion to Reduced to hold the new drifting effects still.
+- Run `node tools/poke_checks/poke_depth.js` for a rendering check. This pass covered 27 matched settings comparisons, 192 road addresses and 24 workshops. The 45 Classic Giza reference views matched P1.20. See the [chapter guide](story/CAMPAIGN_CHECK_P110.md) and [field games](story/FIELD_GAMES_P120.md) for route and activity checks.
+
 ## POKE-STYLE P1.20 — 2026-12-28 — (branch `chatgbt-version`) Field games
 
 - Giza and the alternate openings get clearer instruments, a new night pursuit, paired seal magnifiers, rescue controls and pausable help.

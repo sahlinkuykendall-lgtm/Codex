@@ -732,6 +732,7 @@ const CairoRoomsWest=(()=>{
         const night=hour<6||hour>=18;
         if(key!==id+night){baked=bake(id,night);key=id+night;}
         g.fillStyle=ink;g.fillRect(-320,-200,1120,700);g.drawImage(baked,0,0);
+        CairoDepth.interior(g,baked);
         live(pa(g),id,Game.set.motion?0:t,hour);
     }
     return {draw};

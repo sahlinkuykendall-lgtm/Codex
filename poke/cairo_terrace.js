@@ -472,7 +472,7 @@ const CairoTerrace=(()=>{
         }
         cache.set(key,item);
         const u=round(x)-(w>>1),v=round(y)-h;
-        g.drawImage(item.image,u,v);
+        CairoDepth.wall(g,item.image,u,v,h,'terrace');
         const night=min(1,(abs(hour-12.25)-5.45)/1.6);
         if(night>0){
             g.save();

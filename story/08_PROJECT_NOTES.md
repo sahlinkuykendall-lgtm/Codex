@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-28 for P1.20.
+sections at the end of every step. Branch edition updated 2026-12-28 for P1.21.
 
 ---
 
@@ -297,6 +297,9 @@ Add a playthrough file for each new opening. An area can define
 - After changing room placement or early leads, run the three new checks as well as the existing journey suites. Recheck the pre-descent save and album. The 45 Giza reference views matched P1.00.
 
 - **P1.20 · 2026-12-28.** [Field guide](FIELD_GAMES_P120.md). Chapter I workshop controls install after the fossil script. The voyage games keep the four states for briefing, active play, retry and confirmed success. The trial table reads the same controls. Its score storage is separate and it uses substitute lock questions.
+
+- **P1.21 · 2026-12-28.** Settings → Lighting stores `depth` as 0 for Classic, 1 for Soft and 2 for Full. Older preferences default to Full. `depth_fx.js` shades static art once, caches silhouettes by source and draws light at the native pixel scale. Cairo and Alexandria have separate lighting routines using that same setting. The shader runs on Canvas 2D without WebGL. Do not send mutable sprites to the surface cache or let a visual light affect a patrol.
+- Run `node tools/poke_checks/poke_depth.js` to check switching, persistence, both northern routes and the workshop layers. This test places the player directly in rooms including locked ones to check rendering. Use the route and workshop tests to check legitimate access. To compare the 45 reference views with P1.20, set `Game.set.depth=0` before capture in the new build.
 
 ## 6. What's next
 

@@ -272,7 +272,30 @@ const AlexCoast=(()=>{
             g.drawImage(image,0,h-5-i*2,w,4,x+dx,y+i,w,2);
         }
         g.restore();
+        const n=AlexLight.strength();
+        if(n){
+            g.save();g.globalAlpha*=n;
+            for(let j=0;j<min(h-4,36);j+=2){
+                const dx=round((2+j*.28)*cos(t*1.58+j*2.3));
+                g.globalAlpha=n*.38*(1-j/36);
+                g.drawImage(image,0,h-3-j,w,2,x+dx,y+j,w,1);
+            }
+            g.globalAlpha=n;
+            if(p!==day){
+                // Warm passenger lights under the blue hull, broken by wake.
+                for(let j=0;j<round(w/29);j++){
+                    const u=x+15+j*25;
+                    AlexLight.pool(g,u,y+3,17,13,p.glow,.27);
+                    for(let k=0;k<14;k++){
+                        const f=t*1.73+j*2+k*2.27;
+                        if(cos(f)>-.26)a.hl(u+(2+k*.56)*sin(f),y+2*k,3+5*hash2(j,k),lamp+'8e');
+                    }
+                }
+            }
+            g.restore();
+        }
         g.drawImage(image,x,y-h);
+        if(n)AlexLight.rim(g,image,x,y-h,p===night ? .26 : .57);
         for(let u=x;u<x+w;u+=19)a.hl(u,y+sin(u+t),5,p.wave+'a2');
     }
     function crane(a,p,x,y,t,swing){
@@ -352,9 +375,76 @@ const AlexCoast=(()=>{
         [1816,175,4],[2193,180,5],[2394,162,1],[2478,188,5],[2789,202,3],[2920,178,4],[3346,200,0],
         [3502,172,1],[3692,189,2],[3827,166,1],[4166,185,0],[4393,177,5],[4692,201,3],[4870,170,0],[4956,187,2],
         [5233,162,2],[5471,195,0],[5608,205,4],[5786,175,5],[5944,209,3],[6195,186,2],[6309,196,0]];
+    // The distant skyline is reflected a few rows at a time. The near
+    // surface has a wider ripple length and deeper, cooler troughs.
+    function waterDepth(g,p,l,r,t,sun){
+        const n=AlexLight.strength();
+        if(!n)return;
+        const a=pa(g),moon=p===night,evening=p===dusk;
+        const skyTint=moon?'#839ee7':evening?'#ffb25d':'#fff7d0';
+        const surf=moon?'#a4d4ff':evening?'#ffe785':'#d9ffeb';
+        g.save();g.globalAlpha*=n;
+        const haze=g.createLinearGradient(0,79,0,160);
+        haze.addColorStop(0,skyTint+'00');
+        haze.addColorStop(.74,skyTint+(moon?'40':'76'));
+        haze.addColorStop(1,skyTint+'00');
+        g.fillStyle=haze;g.fillRect(l,79,r-l,81);
+        const seaShade=g.createLinearGradient(0,142,0,232);
+        seaShade.addColorStop(0,'#15395800');
+        seaShade.addColorStop(.75,moon?'#030a2e86':evening?'#24184b70':'#07487564');
+        seaShade.addColorStop(1,'#10103697');
+        g.fillStyle=seaShade;g.fillRect(l,142,r-l,90);
+        for(let i=floor((l-12)/chunk);i<ceil((r+12)/chunk);i++){
+            const image=skyline(p,i);
+            for(let j=0;j<15;j++){
+                const y=143+j*2,dx=round((1+j*.41)*sin(j*7.25+t*.98));
+                g.globalAlpha=n*.41*(1-j/15);
+                g.drawImage(image,0,139-3*j,chunk,3,i*chunk+dx,y,chunk,j%3?2:1);
+            }
+        }
+        g.globalAlpha=n;
+        const y=moon?92:evening?113:82;
+        AlexLight.pool(g,sun,y,114,89,p.glow,moon ? .27 : .47);
+        AlexLight.pool(g,sun,142,181,14,p.glow,moon ? .24 : .38);
+        AlexLight.pool(g,sun,173,72,69,p.glow,moon ? .15 : .31);
+        // Broken coloured light below windows on the opposite shore.
+        for(let i=floor((l-30)/22);i<ceil((r+30)/22);i++){
+            const x=i*22+round(17*hash2(i,16));
+            if(heights(x)<.17)continue;
+            const color=moon&&i%2?lamp:surf;
+            const size=round(12+31*hash2(i,19));
+            for(let j=0;j<size;j+=2){
+                const u=x+round((3+j*.18)*sin(j*1.96+t*1.4+i))+hash2(j,i)*3;
+                const len=round((1-j/size)*7+2);
+                if(hash2(i,j+4)>.32)a.hl(u,144+j,len,color+(moon?'6e':'4c'));
+            }
+        }
+        // Specular crests widen towards the rail. Their position, including
+        // at reduced motion, is anchored to the sea rather than the camera.
+        for(let i=floor((l-49)/32);i<ceil((r+38)/32);i++){
+            for(let j=0;j<6;j++){
+                const u=i*32+hash2(i,j+47)*28,v=156+j*13+hash2(i,j+76)*8;
+                const f=sin(t*.83+i*.48+j*4.7);
+                const x=round(u+f*(4+j)),y=round(v);
+                const width=round(8+j*3+6*hash2(i,j+6));
+                a.hl(x,y,width,'#140f374b').hl(x+4,y-1,width-5,p.wave+'81');
+                if(f>.18)a.hl(x+1,y-2,3+j,surf+'a2').hl(x+width+1,y,3,surf+'9f');
+            }
+        }
+        for(let i=0;i<42;i++){
+            const f=t*.97+i*6.8,k=hash2(i,84),y=round(149+k*80);
+            const x=round(sun+(hash2(i,61)-.5)*(62+k*91)+sin(f)*k*12);
+            if(sin(f)>.4){
+                a.hl(x-5,y,11,surf+'ba').hl(x-2,y-1,4,surf).vl(x,y-2,5,surf+'ba');
+                if(i%3===0)AlexLight.pool(g,x,y,12,7,surf,.32);
+            }
+        }
+        g.restore();
+    }
     function waterline(g,p,l,r,t,sun){
         sky(g,p,l,r,sun,t);
         for(let i=floor(l/chunk);i<r/chunk;i++)g.drawImage(skyline(p,i),i*chunk,0);
+        waterDepth(g,p,l,r,t,sun);
         shimmering(pa(g),p,sun,l,r,t);
     }
     function theodora(g,p,c,x,y,t){
@@ -478,6 +568,15 @@ const AlexCoast=(()=>{
         if(l<1310&&r>1040)theodora(g,p,c,1200,184,t);
         for(const [x,y,k] of launches)if(x>l-49&&x<r+49)vessel(g,p,boat(p,k),x+2*cos(t*.5+x),y,t);
         seabirds(a,p,l,r,t);
+        if(AlexLight.strength()){
+            g.save();g.globalAlpha*=AlexLight.strength();
+            a.r(l,222,r-l,9,'#0c26414f').r(l,227,r-l,4,'#07192a64');
+            for(let i=floor((l-100)/96);i<=(r+11)/96;i++){
+                const x=i*96+80;
+                for(let j=0;j<11;j++)a.hl(x-8+sin(t+j*1.8)*j*.74,228-j,17-j,'#16233c8f');
+            }
+            g.restore();
+        }
         rail(a,p,l,r);
     }
     function windowFrame(g,p,w,h,sill,t){
@@ -546,7 +645,7 @@ const AlexCoast=(()=>{
     function windowScene(g,c,w,h){
         const p=light(c),t=Game.set.motion?0:c.t;
         const sill=round(h*.615),chooser=Array.isArray(c.dialog?.next)&&c.dialog.next.length>=4;
-        const horizon=round(h*(chooser?.29:.342)),dy=horizon-137;
+        const horizon=round(h*(chooser ? .29 : .342)),dy=horizon-137;
         // A gentle 34 px drift leaves the two story landmarks on screen
         // however long the player takes to read the opening.
         const left=round(742-w*.5+34*(1-Math.exp(-t*.14)));

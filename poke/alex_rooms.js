@@ -329,8 +329,14 @@ const AlexRooms=(()=>{
         bay(pa(h),light);
         const [,,wall,trim]=plan[id];
         const pillars=(xs,c)=>xs.forEach(x=>pillar(a,x,c));
-        const frames=(xs,w,y=22,b=79)=>xs.forEach(x=>frame(a,x-w/2,y,w,b-y,trim,view));
-        const lamps=(xs,y=49)=>xs.forEach(x=>lamp(a,x,y));
+        const sources={lanterns:[],windows:[]};
+        const frames=(xs,w,y=22,b=79)=>xs.forEach(x=>{
+            frame(a,x-w/2,y,w,b-y,trim,view);
+            sources.windows.push([x,w-12,b]);
+        });
+        const lamps=(xs,y=49)=>xs.forEach(x=>{
+            lamp(a,x,y);sources.lanterns.push([x,y]);
+        });
         a.r(0,0,480,104,wall).r(0,78,480,26,trim);
         for(let x=20;x<460;x+=23)a.vl(x,79,25,ivory+'42').vl(x+1,79,25,ink+'61');
         a.hl(0,78,480,ivory).r(0,98,480,6,ink).hl(0,98,480,brass);
@@ -520,6 +526,12 @@ const AlexRooms=(()=>{
             edge(a,0,0,480,7,trim);
             a.hl(0,6,480,brass);
         }
+        // The open terraces and the round lights of the yacht do not
+        // use the rectangular frame helper above.
+        if(id==='yacht')for(const x of [71,155,240,325,409])sources.windows.push([x,53,79]);
+        if(id==='mosque')for(const x of [86,240,394])sources.windows.push([x,64,88]);
+        if(['fort','boat','market'].includes(id))sources.windows.push([240,id==='fort'?216:144,85]);
+        return sources;
     }
     function table(a,x,id,fabric){
         const l=x-41,stonework=['pillar','catacombs','fort'].includes(id),
@@ -961,6 +973,94 @@ const AlexRooms=(()=>{
             break;
         }
     }
+    // The walls and props are layered. Lay the projected windows and
+    // table shadows on the floor before painting any of the furniture.
+    function roomLight(a,id,light,below,{lanterns,windows},n){
+        const g=a.g,night=light===2||below,warm=light===1;
+        const bounce=night?'#89cafb':warm?'#ffb250':'#ffe891';
+        const dim=below?'#0a0a32a3':night?'#10144789':warm?'#33284f59':'#16234d4c';
+        const source=night?'#b1e7ff':warm?'#ffcc72':'#fffaba';
+        g.save();g.globalAlpha*=n;
+        a.r(0,103,480,168,dim);
+        // Windows and clock faces are sources, not patches of floor.
+        g.globalAlpha*=.46;
+        a.r(0,0,480,103,dim);
+        g.globalAlpha=n;
+        const sea=['launch','market','boat','yacht','books','fort'].includes(id);
+        const slope=light===1 ? .57 : .32;
+        g.save();g.beginPath();g.rect(17,0,446,266);g.clip();
+        for(const [x,w,base] of windows){
+            AlexLight.pool(g,x,base-23,w*.7,68,bounce,night ? .18 : .24);
+            // Each pane lights an individual trapezoid. Gaps are cast by
+            // the frame mullions and the horizontal stay.
+            const span=w*(id==='yacht' ? .91 : .77),l=x-span/2;
+            const dx=round(135*slope),deep=night?179:warm?247:220;
+            const pane=span/2;
+            for(let i=0;i<2;i++){
+                const d=l+pane*i;
+                const u=round(d)+2,v=round(d+pane)-2;
+                const shift=round((deep-base)*slope);
+                a.poly([[u,base-17],[v,base-17],[v+shift+9,deep],[u+shift-1,deep]],source+(night?'18':'23'));
+                const beam=(y,z,col)=>{
+                    const dy=round((y-base)*slope),dz=round((z-base)*slope);
+                    a.poly([[u+dy,y],[v+dy,y],[v+dz,z],[u+dz,z]],col);
+                };
+                beam(126,146,source+(night?'1c':'44'));
+                beam(151,deep-14,source+(night?'23':'4a'));
+                a.line(u+round((151-base)*slope),151,u+round((deep-base-14)*slope),deep-14,source+'61');
+            }
+            AlexLight.pool(g,x+dx*.66,169,w*.76,68,bounce,night ? .13 : .29);
+            if(sea)for(let i=0;i<26;i++){
+                const y=113+(i*31)%87;
+                const u=x+round((y-base)*slope+sin(i*64)*span*.48);
+                a.hl(u,y,2+i*11%9,source+(night?'24':'45'));
+            }
+            if(id==='mosque'){
+                for(let j=0;j<4;j++)for(let i=-2;i<=2;i++)
+                    gem(a,x+36+i*11+j*8,141+j*21,4,7,(i%2?gold:ice)+'8d');
+            }
+        }
+        const seam=g.createLinearGradient(0,103,0,131);
+        seam.addColorStop(0,'#080b2773');seam.addColorStop(1,'#12133800');
+        g.fillStyle=seam;g.fillRect(0,103,480,28);
+        for(const [x,y] of lanterns){
+            AlexLight.pool(g,x,y,night?75:55,60,'#ff812e',night ? .35 : .22);
+            AlexLight.pool(g,x,y,18,20,'#ffdb62',.48);
+            AlexLight.pool(g,x,124,77,26,'#ffab52',night ? .38 : .19);
+            a.r(x-4,y-5,9,11,gold+'a7').r(x-1,y-6,3,13,ivory);
+            a.poly([[x-6,y+7],[x+6,y+7],[x+37,128],[x-38,128]],'#ffbf5220');
+            for(let i=0;i<12;i++)a.hl(x-13+i*17%19,111+3*i,4+i*7%9,'#ffd18739');
+        }
+        if(below){
+            for(const x of [146,334]){
+                AlexLight.pool(g,x,81,77,74,'#ff722c',.43);
+                AlexLight.pool(g,x,91,36,31,'#ffd14c',.39);
+                AlexLight.pool(g,x,150,89,30,'#f07831',.31);
+            }
+            AlexLight.pool(g,240,213,126,85,'#365e9f',.24);
+        }else if(id==='hotel'||id==='depot'||id==='bus'){
+            // Skylights above the hotel lobby and the station concourse.
+            for(const x of [93,386]){
+                AlexLight.pool(g,x,128,106,92,bounce,.24);
+                if(!night)for(let i=0;i<3;i++){
+                    const u=x+i*16-25;
+                    a.poly([[u,0],[u+12,0],[u+97,239],[u+81,239]],source+'20');
+                }
+            }
+        }
+        for(const x of [85,396]){
+            const s=night?(x===85?-19:19):warm?32:17;
+            a.poly([[x-40,179],[x+40,179],[x+40+s,203],[x-40+s,203]],'#0b10386a');
+            AlexLight.pool(g,x,184,66,15,'#130f2e',.68);
+            a.r(x-40,185,80,5,'#0e0c2a68');
+        }
+        // Cool reflected light at the threshold helps the stairs read as
+        // a separate plane even when the exit prompt is hidden.
+        a.poly([[190,269],[290,269],[307,215],[171,215]],(night?'#7ebafa':'#ffdf81')+'23');
+        AlexLight.pool(g,240,257,91,59,night?'#7ab4ff':'#ffbc52',.33);
+        g.restore();
+        g.restore();
+    }
     function bake(id,light){
         const [canvas,g]=mk(480,288),a=pa(g),R=rng(id);
         const [base,trim,,edgeColor]=plan[id];
@@ -970,14 +1070,18 @@ const AlexRooms=(()=>{
         const day=light!==2&&!underground;
         const sun=light===1?'#ffb047':'#fff9b9';
         a.r(0,0,480,288,ink);
-        floorArt(a,id,R);wear(a,id,R);stage(a,id,light);
-        if(day){
+        floorArt(a,id,R);wear(a,id,R);
+        const sources=stage(a,id,light),n=AlexLight.strength();
+        if(n)roomLight(a,id,light,underground,sources,n);
+        if(day&&n!==1){
+            g.save();g.globalAlpha*=1-n;
             for(const x of [46,178,352]){
                 const u=x+66,s=light===1?72:46;
                 a.poly([[x,104],[u,104],[u+s,248],[x+s,248]],sun+'24')
                  .poly([[x,104],[x+13,104],[x+s+13,248],[x+s,248]],sun+'1a')
                  .poly([[u-4,104],[u+1,104],[u+s+1,248],[u+s-4,248]],sun+'1a');
             }
+            g.restore();
         }
         for(let x of [0,459]){
             edge(a,x+1,0,19,273,edgeColor);
@@ -1027,7 +1131,8 @@ const AlexRooms=(()=>{
         const id=c.room,h=c.time/60%24;
         if(!plan[id])return;
         const light=h<5.5||h>=19?2:h<7||h>=17?1:0;
-        if(key!==id+light){plate=bake(id,light);key=id+light;}
+        const k=id+light+'_'+AlexLight.strength();
+        if(key!==k){plate=bake(id,light);key=k;}
         g.drawImage(plate,0,0);
         const a=pa(g),t=Game.set.motion?0:c.t;
         traces(a,c,t);
@@ -1037,6 +1142,23 @@ const AlexRooms=(()=>{
                 a.line(x,y,x+round(l*sin(d)),y-round(l*cos(d)),ink);
             }
             a.ell(x,y,1,1,wine);
+        }
+        const n=AlexLight.strength();
+        if(n){
+            g.save();g.globalAlpha*=n;
+            const below=id==='catacombs'||id==='pillar';
+            if(below){
+                for(const x of [146,334]){
+                    AlexLight.pool(g,x,76,33+sin(t*4+x)*3,44,'#ff9233',.38+.04*sin(t*6));
+                    for(let j=0;j<5;j++)a.px(x+5*sin(t+j),(76-(j*7+t*12)%32),gold);
+                }
+            }
+            for(let j=0;j<48;j++){
+                const u=55+j*71%359+7*sin(t*.54+j),y=234-(j*43+t*4)%162;
+                const f=cos(j*1.72+t*.87);
+                if(f>.25)a.hl(u,y,f>.9?2:1,below?'#ffb7759f':'#fff9d987');
+            }
+            g.restore();
         }
         if(Game.set.motion)return;
         if(id==='launch'&&c.f?.stage==='delta'&&c.f.ch3_manifest==='radio'&&!c.f.ch3_relief&&sin(t*5)>0){

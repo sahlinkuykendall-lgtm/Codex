@@ -796,8 +796,18 @@ const AlexFacades=(()=>{
         const layer=cache.get(p.id)?.glow;
         if(!layer||c.y<p.y-111&&Math.abs(c.x-p.x)<164)return;
         g.drawImage(layer,round(p.x)-172,round(p.y)-224);
+        const n=AlexLight.strength();
+        if(n){
+            g.save();g.globalAlpha*=n;
+            for(const [x,y] of cache.get(p.id).lights){
+                AlexLight.lantern(g,p.x+x,p.y+y,-y,.7);
+                pa(g).r(p.x+x-1,p.y+y-3,3,6,'#fff5cd');
+            }
+            if(p.id!=='catacombs')AlexLight.pool(g,p.x,p.y-17,49,56,'#ff9949',.27);
+            g.restore();
+        }
     }
-    function draw(g,c,p){
+    function prepare(c,p){
         const {id}=p,h=c.time/60%24,night=h>=18||h<6;
         const auction=id==='market'&&h>=5&&h<9;
         const previous=cache.get(id);
@@ -805,12 +815,47 @@ const AlexFacades=(()=>{
             const [image,b]=mk(344,236),lights=[];
             b.translate(172,224);
             paint(pa(b),id,night,lights,auction);
-            cache.set(id,{night,auction,image,glow:night?emission(id,b,lights):null});
+            cache.set(id,{night,auction,image,lights,glow:night?emission(id,b,lights):null});
         }
-        const {image}=cache.get(id),t=Game.set.motion?0:c.t||0;
+        return cache.get(id);
+    }
+    function ground(g,c,p){
+        const env=prepare(c,p),h=c.time/60%24;
+        const n=AlexLight.strength(),a=pa(g),{x,y,id}=p;
+        AlexLight.cast(g,env.image,x,y,172,224,h,.83);
+        g.save();g.globalAlpha*=n;
+        AlexLight.pool(g,x,y,195,21,'#241535',.39);
+        if(env.night){
+            // Broken highlights sample the lit windows of this building,
+            // never the player, overlays or the HUD.
+            const t=Game.set.motion?0:c.t;
+            for(let j=0;j<28;j++){
+                const u=round(sin(j*7+x+t*.69)*2),k=round(1.68*j);
+                g.globalAlpha=n*(1-j/28)*.45;
+                g.drawImage(env.glow,0,220-k*3,344,3,x-172+u,y+k,344,j%3?1:2);
+            }
+            g.globalAlpha=n;
+            if(id!=='catacombs'&&id!=='pillar'){
+                AlexLight.pool(g,x,y+13,54,42,'#ffab45',.5);
+                a.poly([[x-9,y-1],[x+9,y-1],[x+27,y+51],[x-27,y+51]],'#ffe59438');
+                for(let j=0;j<10;j++)a.hl(x-14+(j*17)%19,y+4+j*4,8+(j*7)%13,'#ffef9d58');
+            }
+        }
+        g.restore();
+    }
+    function draw(g,c,p){
+        const {id}=p,{image,night}=prepare(c,p),t=Game.set.motion?0:c.t||0;
         g.save();
         g.translate(round(p.x),round(p.y));
         g.drawImage(image,-172,-224);
+        const depth=AlexLight.strength();
+        if(depth){
+            const h=c.time/60%24;
+            AlexLight.rim(g,image,-172,-224,night ? .13 : h<8||h>=16 ? .67 : .4);
+            g.save();g.globalAlpha*=depth;
+            AlexLight.pool(g,0,-23,116,34,'#15142f',night ? .22 : .16);
+            g.restore();
+        }
         const a=pa(g);
         // Work left in view between visits. Each prop follows a concrete
         // exchange, even after a return from Cairo or loading another save.
@@ -868,5 +913,5 @@ const AlexFacades=(()=>{
         }
         g.restore();
     }
-    return {draw,light};
+    return {draw,light,ground};
 })();

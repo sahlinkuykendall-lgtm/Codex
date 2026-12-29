@@ -282,7 +282,7 @@ const Title = {
             Txt.draw(g, str, bx + 26, by + 8 + i * 15, { col: i === this.sel ? UI.ink : UI.dim });
             if (i === this.sel) A.poly([[bx + 13, by + 10 + i * 15], [bx + 13, by + 18 + i * 15], [bx + 18, by + 14 + i * 15]], '#d04838');
         });
-        Txt.draw(g, 'POKE-STYLE BUILD  P1.20', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
+        Txt.draw(g, 'POKE-STYLE BUILD  P1.21', VW - 6, VH - 14, { col: '#8898d0', align: 'right' });
         Txt.draw(g, '▲▼ choose    SPACE select', 6, VH - 14, { col: '#8898d0' });
     },
 };
@@ -309,6 +309,7 @@ const Menu = {
         { key: 'notices', label: 'Choice notices', opts: ['Off', 'On'] },
         { key: 'objective', label: 'Giza main goal', opts: ['Full', 'Compact', 'Off'] },
         { key: 'motion', label: 'Camera motion', opts: ['Normal', 'Reduced'] },
+        { key: 'depth', label: 'Lighting', opts: ['Classic', 'Soft', 'Full'] },
     ],
     toggle() {
         this.open = !this.open;

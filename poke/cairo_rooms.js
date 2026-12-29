@@ -634,6 +634,7 @@ const CairoRooms=(()=>{
         const night=hour<6||hour>=18;
         if(key!==id+night){cache=bake(id,night);key=id+night}
         g.fillStyle=ink;g.fillRect(-320,-200,1120,700);g.drawImage(cache,0,0);
+        CairoDepth.interior(g,cache);
         const a=pa(g);
         if(plans[id][3]==='clock'){
             const h=hour*PI/6,m=hour*2*PI;

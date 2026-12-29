@@ -389,7 +389,7 @@ const CairoBlocks=(()=>{
             if(props.size>=96)props.delete(props.keys().next().value);
             props.set(id,pic=s);
         }
-        g.drawImage(pic,l-10,y-h-1);
+        CairoDepth.wall(g,pic,l-10,y-h-1,h+1,'prop');
         if(o.kind==='stall'){
             // The week starts on Wednesday. These are decorative market
             // stalls only, so a quiet street never cancels an appointment.
@@ -418,9 +418,10 @@ const CairoBlocks=(()=>{
     function layers(g,b,cx,cy,t,hour,px,py,layers){
         const {objects,trim}=plan(b);
         if(Game.set.motion)t=0;
+        const reach=CairoDepth.reach(g);
         for(const o of objects){
             const x=o.x-cx,y=o.y-cy;
-            if(x< -o.w/2-38||x>Game.VW+o.w/2+16||y< -20||y>Game.VH+o.h+4)continue;
+            if(x< -o.w/2-38-reach||x>Game.VW+o.w/2+16+reach||y< -20-reach||y>Game.VH+o.h+4)continue;
             if(o.kind==='grass'||o.kind==='mosaic'||o.kind==='inlay'){
                 draw(g,o,x,y,t,hour,b.district,trim);continue;
             }

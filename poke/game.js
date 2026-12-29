@@ -11,7 +11,7 @@
 const Game = {
     VW: 480, VH: 270, scale: 3,
     state: 'boot',
-    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, questLines: 0, time: 5, sv: 2 },
+    set: { textSpeed: 1, run: 0, zoom: 0, volIdx: 2, volume: 1, music: 2, names: 1, notices: 1, objective: 0, motion: 0, depth: 2, questLines: 0, time: 5, sv: 2 },
     player: { x: 0, y: 0, dir: 0, frame: 0, anim: 0, name: '', gender: 'm', choices: null, bg: 'archaeologist', egyptian: false, sheet: null },
     maps: {}, map: null,
     journal: [], bag: {}, seen: {}, taken: {}, story: null,
@@ -551,12 +551,13 @@ const Game = {
                     continue;
                 }
                 const P = e.person, fr = (e.me ? p.sheet : P.sheet).frames[P.dir][P.frame || 0];
+                DepthFX.cast(g,fr,Math.round(e.x-cx),Math.round(e.y-cy),16,30,this.hour,!m.outdoor);
                 A.ell(Math.round(e.x - cx + 1), Math.round(e.y - cy), 7, 2, 'rgba(64,40,24,0.28)');
                 g.drawImage(fr, Math.round(e.x - 16 - cx), Math.round(e.y - 30 - cy));
             } else {
                 const sp = e.spr, c = sp.frames ? sp.frames[Math.floor(this.time * sp.fps) % sp.frames.length] : sp.c;
                 if (!(giza && m.outdoor && GizaBreeze.sprite(g, e, cx, cy, this.time)))
-                    g.drawImage(c, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
+                    g.drawImage(sp.frames||sp.flat?c:DepthFX.material(c), Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
                 if (sp.sparkle) glints.push(e);              // (drawn after the light of the hour, so they show at night too)
             }
         }
@@ -566,6 +567,7 @@ const Game = {
             if (m.outdoor) GizaBreeze.air(g, m, cx, cy, VW, VH, this.time);
             else GizaInteriors.front(g,m,cx,cy);
             GizaArt.illuminate(g, m, vis, cx, cy, L);
+            DepthFX.camp(g,m,cx,cy,L,true);
             GizaNight.draw(g, m, cx, cy);
             GizaIncidents.draw(g, m, cx, cy);
             GizaWitness.draw(g,m,cx,cy);
@@ -604,6 +606,7 @@ const Game = {
             }
             g.globalCompositeOperation = 'multiply'; g.drawImage(this.tintC, 0, 0); g.globalCompositeOperation = 'source-over';
         }
+        if (!giza) DepthFX.camp(g,m,cx,cy,L,false);
         // glints on small finds: a quick cross, or (sparkle.big) a star that swells and fades, with a halo
         for (const e of glints) {
             const sp = e.spr, S = sp.sparkle, sx = Math.round(e.x + sp.ox + sp.c.width * (S.x || 0.55) - cx), sy = Math.round(e.y + sp.oy + sp.c.height * (S.y || 0.35) - cy);

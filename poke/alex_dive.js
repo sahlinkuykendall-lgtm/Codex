@@ -396,6 +396,38 @@ const AlexDive=(()=>{
         a.r(x-2,y-2,5,5,'#ffedad');
         GizaArrival.halo(a.g,x,y,32,'#ff804e',.51);
     }
+    // Bands of refracted light cross the upper water. The lower ruins
+    // keep their edges even when the player's lamp is extinguished.
+    function shafts(a,d,t,l,u,w,h){
+        const n=AlexLight.strength();if(!n)return;
+        const g=a.g;
+        g.save();g.globalAlpha*=n;
+        const filter=g.createLinearGradient(0,75,0,H);
+        filter.addColorStop(0,'#a3ffee11');
+        filter.addColorStop(.45,'#082f5a37');
+        filter.addColorStop(1,'#060f357e');
+        g.fillStyle=filter;g.fillRect(l,u,w,h);
+        if(!d.night&&u<687){
+            for(let i=floor((l-140)/211);i<=ceil((l+w+294)/211);i++){
+                const x=i*211+round(42*sin(i*7)),z=578+round(102*cos(i*4));
+                const dx=round(-.33*z+sin(i*4+t*.39)*12);
+                const shine=g.createLinearGradient(0,52,0,z);
+                shine.addColorStop(0,'#c4ffee42');shine.addColorStop(.57,'#b1f4e31e');shine.addColorStop(1,'#ffffff00');
+                g.fillStyle=shine;
+                for(const [off,span] of [[0,7],[13,28],[64,4],[73,10]]){
+                    g.beginPath();g.moveTo(x+off,0);g.lineTo(x+off+span,0);
+                    g.lineTo(x+off+span*2+dx,z);g.lineTo(x+off+dx,z);g.fill();
+                }
+            }
+        }
+        if(!d.dark){
+            const distanceToRock=length(d.x,d.y,d.face,0);
+            const q=min(110,distanceToRock);
+            AlexLight.pool(g,d.x+d.face*q*.72,d.y+6,86,36,'#66e7dc',.23);
+            if(q<110)AlexLight.pool(g,d.x+d.face*q,d.y,24,29,'#96fff3',.36);
+        }
+        g.restore();
+    }
     function sea(a,c,d,w,h){
         const g=a.g,t=Game.set.motion?0:d.t;
         const l=round(clamp(d.x-w/2,0,W-w)),u=round(clamp(d.y-h/2,0,H-h));
@@ -417,6 +449,7 @@ const AlexDive=(()=>{
             }
         }
         if(d.night)a.r(l,u,w,h,'#08163761');
+        shafts(a,d,t,l,u,w,h);
         // A few jellies drift alongside the ruins. Their glow distinguishes
         // them from the warm coins and the patrol's cone.
         for(const [x,y,k] of [[309,183,2],[362,146,0],[720,728,1],[851,680,3],[1620,226,5],[2171,462,4]]){
@@ -509,8 +542,8 @@ const AlexDive=(()=>{
             GizaArrival.halo(g,x+s*50,y,166,'#a9e7da',amount*.44,.76);
         }
         // A short blue torch contrasts with the Theodora's warm lamps.
-        const far=x+s*112;
-        if(!d.dark)a.poly([[x+s*20,y+5],[far,y-16],[far,y+38]],'#a2ffdf29');
+        const far=x+s*(AlexLight.strength()?min(112,length(x,y,s,0)):112);
+        if(!d.dark&&abs(far-x)>20)a.poly([[x+s*20,y+5],[far,y-16],[far,y+38]],'#a2ffdf29');
         if(!d.dark)GizaArrival.halo(g,x,y,62,'#a5f4d8',.18);
         swim(a,x,y,s,Game.set.motion?0:d.stroke+sin(t*3)*.45,true);
         if(!d.dark)bubbles(a,x+s*18,y,t,7);

@@ -27,6 +27,7 @@ const LanternArt=(()=>{
             }
             a.hl(u-29,v-50,58,ink).hl(u-28,v-48,56,lit).vl(u,v-35,12,ink);
             lamp(a,u,v-22,done?mint:gold);
+            DepthFX.awning(g,u,v,done,c);
             if(abs(c.y-(v+y))<55&&abs(c.x-(u+x))<83&&!c.dialog&&Game.set.names){
                 const w=Math.min(168,Txt.width(room.name)+20);
                 a.r(u-w/2,v-73,w,17,'#102238f3').hl(u-w/2,v-57,w,done?mint:gold);
@@ -153,11 +154,12 @@ const LanternArt=(()=>{
     function scene(g,c,p,album=false){
         const j=Crossings.find(c,p),r=Crossings.pairOf(c).rooms[j],night=(c.time%1440<360||c.time%1440>=1100),a=pa(g);
         const s=Game.set.motion?0:c.t,done=k=>!album&&Crossings.solved(c,3*j+k);
-        g.drawImage(base(c,p,r,night),0,0);
+        g.drawImage(DepthFX.material(base(c,p,r,night)),0,0);
         for(const x of [47,171,309,432]){
             const y=x===171||x===309?36:46;
             a.ell(x,y,18,19,'#ffbe4015').ell(x,y,12,13,'#ffd45530');lamp(a,x,y);
         }
+        DepthFX.chamber(g,c,p,true);
         const {person:[x,y],exhibit:[u,v],supply:[w,h]}=Crossings.points(c,p);
         const player=()=>{if(!album)VoyageLife.player(g,c,c.x,c.y);};
         const layers=[[y,()=>VoyageLife.actor(g,c,VoyageLife.make(r.host),x,y,album?DIR.down:c.y<y-16?DIR.up:c.x<x-30?DIR.left:c.x>x+30?DIR.right:DIR.down)],

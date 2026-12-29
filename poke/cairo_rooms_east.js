@@ -733,6 +733,7 @@ const CairoRoomsEast=(()=>{
         if(key!==current){plate=bake(id,dark);current=key;}
         const a=pa(g);
         a.r(-320,-200,1120,700,ink);g.drawImage(plate,0,0);
+        CairoDepth.interior(g,plate);
         if(Game.set.motion)t=0;
         if(['sails','nets','birds','ferry'].includes(id)){
             for(let i=0;i<9;i++)a.hl(195+i*15+4*sin(t+i),69+i*7%20,round(4+sin(t*3+i)*3),cream+'8e');
