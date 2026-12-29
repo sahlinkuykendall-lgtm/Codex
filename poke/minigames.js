@@ -42,7 +42,7 @@ const Mini = {
         }
         if (S.howto) {                                                // the how-to-play card: SPACE to start
             if (I.back || I.menu) { const cb = S.done; this.cur = null; Sfx.back(); cb({ left: true, ok: false, unstarted: true }); return; }
-            if (pressed) { S.howto = false; S.lock = true; S.t = 0; Sfx.ok(); if (Story.s) (Story.s.howtoSeen || (Story.s.howtoSeen = {}))[S.kind] = 1; }   // (lock: the SPACE that started it doesn't also play; the card shows once a save)
+            if (pressed || I.ok) { S.howto = false; S.lock = true; S.t = 0; Sfx.ok(); if (Story.s) (Story.s.howtoSeen || (Story.s.howtoSeen = {}))[S.kind] = 1; }   // (lock: the SPACE that started it doesn't also play; the card shows once a save)
             return;
         }
         if (I.back || I.menu) { this.finish({ left: true, ok: false }, 'You step away.'); return; }

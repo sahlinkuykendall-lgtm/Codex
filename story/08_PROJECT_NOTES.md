@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-28 for P1.10.
+sections at the end of every step. Branch edition updated 2026-12-28 for P1.20.
 
 ---
 
@@ -97,6 +97,8 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_field_games.js   # twenty expedition activities via controls, no assistance
+node tools/poke_checks/poke_alex_field.js    # dives, manual hoist, independent rings and carbon sheet
 node tools/poke_checks/poke_first_stories.js # opening objects, Cairo links, seven signed departures
 node tools/poke_checks/poke_alex_more.js     # eight districts, invitations, saves and alternate answers
 node tools/poke_checks/poke_lanterns.js      # workshops, patrols, room saves, album and favors
@@ -293,6 +295,8 @@ Add a playthrough file for each new opening. An area can define
 - **P1.10 · 2026-12-28.** See [the chapter guide](CAMPAIGN_CHECK_P110.md). Opening prop scripts live in `first_stories.js` and Alexandria's workers and private encounters in `alex_quarters.js`. `voyage_desert_stories.js` and `voyage_nile_stories.js` extend the regional definitions after both original scripts load. The optional lantern interiors are in `voyage_crossings.js` and `lantern_art.js`. Keep the two Chapter XIII settings distinct. In the lookup table only, 113 stands for the Luxor copy. The chapter number in the save remains 13.
 - Rebuild the workroom geometry with the saved flags, room and inset state. An album photograph supplies its own venue. A pinned journal entry keeps its story ID as well as the address. A missing ID from an earlier save still works as an address.
 - After changing room placement or early leads, run the three new checks as well as the existing journey suites. Recheck the pre-descent save and album. The 45 Giza reference views matched P1.00.
+
+- **P1.20 · 2026-12-28.** [Field guide](FIELD_GAMES_P120.md). Chapter I workshop controls install after the fossil script. The voyage games keep the four states for briefing, active play, retry and confirmed success. The trial table reads the same controls. Its score storage is separate and it uses substitute lock questions.
 
 ## 6. What's next
 

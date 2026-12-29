@@ -209,9 +209,11 @@ MINIS.chase = {
     },
     update(S, dt, I, keys) {
         if (S.fin) return;
-        const VW = Game.VW, VH = Game.VH; S.T += dt; S.msgT -= dt; S.flash = Math.max(0, S.flash - dt);
-        if (keys.left) S.tx -= 0.55 * dt; if (keys.right) S.tx += 0.55 * dt; S.tx = Math.max(0.08, Math.min(0.92, S.tx));
-        S.x += (S.tx - S.x) * Math.min(1, dt * 2.6);                                       // (Zaki follows your calls, a beat behind)
+        const VH = 300; // normalized gap, independent of display zoom
+        S.T += dt; S.msgT -= dt; S.flash = Math.max(0, S.flash - dt);
+        const turn = +(!!(I.right || keys.right)) - +(!!(I.left || keys.left));
+        S.tx += turn * Math.max(.55 * dt, I.right || I.left ? .022 : 0); S.tx = Math.max(0.08, Math.min(0.92, S.tx));
+        S.x += (S.tx - S.x) * Math.min(1, dt * 5.8);                                       // (Zaki follows your calls, a beat behind)
         if (I.ok) { S.lamp = !S.lamp; Sfx.tone(S.lamp ? 660 : 330, 0.05, 'square', 0.04); }
         if (I.up && S.netsLeft > 0) { S.netsLeft--; S.nets.push({ x: S.x, y: 0.62 }); Sfx.tone(240, 0.08, 'triangle', 0.05); }
         const v = (S.slow > 0 ? 0.11 : 0.19) * dt; S.slow -= dt; S.dist += v;                // the sea goes by (in screen heights)
@@ -356,7 +358,8 @@ MINIS.firstaid = {
         if (S.fin) return;
         S.blood -= 0.035 * dt; S.wrong = Math.max(0, S.wrong - dt);
         if (S.ph === 'find') {
-            S.cx += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 0.35 * dt; S.cy += ((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) * 0.35 * dt;
+            const step = (lo, hi) => (+!!(keys[hi] || I[hi]) - +!!(keys[lo] || I[lo])) * Math.max(.45 * dt, I[hi] || I[lo] ? .02 : 0);
+            S.cx += step('left', 'right'); S.cy += step('up', 'down');
             S.cx = Math.max(0.1, Math.min(0.9, S.cx)); S.cy = Math.max(0.1, Math.min(0.9, S.cy));
             if (I.ok) { if (Math.hypot(S.cx - S.wx, S.cy - S.wy) < 0.06) { S.ph = 'press'; S.msg = 'Press. Hold SPACE: hard enough to stop it, not so hard he passes out.'; Sfx.tone(660, 0.05, 'triangle', 0.05); } else { S.blood -= 0.04; S.wrong = 0.4; S.msg = 'Not there. Where the shirt is wettest.'; } }
         } else if (S.ph === 'press') {

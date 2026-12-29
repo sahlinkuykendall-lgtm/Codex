@@ -193,20 +193,23 @@ const GizaArchive = (() => {
     const correct=[2,1,0];
     const solved=s=>s.rings.every((v,i)=>v===correct[i]);
     MINIS.archivesight={
-        title:'THE SURVEY LAMP',keys:'↑↓ Ring    ←→ Turn    SPACE Light    ESC Leave',
+        title:'THE SURVEY LAMP',keys:'↑↓ Ring   ←→ Turn   SPACE Light   P Help   ESC',
         start(){
             const rings=[4,3,5];
             if(has('compass'))rings[0]=2;
             if(has('lamp'))rings[2]=0;
-            return {rings,sel:has('compass')?1:0,fail:false};
+            return {rings,sel:has('compass')?1:0,fail:false,tested:[],spin:[0,0,0],pulse:0};
         },
         update(s,dt,I,keys,press){
+            s.pulse=max(0,s.pulse-dt);
+            for(let i=0;i<3;i++)s.spin[i]*=max(0,1-dt*14);
             if(I.up||I.down){s.sel=(s.sel+(I.up?2:1))%3;Sfx.tick();}
             if(I.left||I.right){
                 s.rings[s.sel]=(s.rings[s.sel]+(I.left?5:1))%6;
-                s.fail=false;Sfx.tick();
+                s.fail=false;s.spin[s.sel]=I.left?-1:1;s.tested[s.sel]=null;Sfx.tick();
             }
             if(press||I.ok){
+                s.pulse=.56;s.tested=s.rings.map((v,i)=>v===correct[i]);
                 if(!solved(s)){s.fail=true;Sfx.bump();return;}
                 Sfx.get();
                 Mini.finish({ok:true},'A star on the wall. A reed on the step. A wave on the floor. Under the wave, a tin wrapped in waxed cloth.','THE LIGHT HOLDS');
@@ -222,7 +225,7 @@ const GizaArchive = (() => {
                 a.ell(x,y,outer,outer,ink).ell(x,y,outer-2,outer-2,active?gold:brass)
                     .ell(x,y,outer-4,outer-4,active?'#784a37':navy);
                 for(let k=0;k<6;k++){
-                    const ang=PI*k/3,u=x+round(sin(ang)*d),v=y-round(cos(ang)*d);
+                    const ang=PI*(k+(Game.set.motion?0:s.spin[i]))/3,u=x+round(sin(ang)*d),v=y-round(cos(ang)*d);
                     a.ell(u,v,8,8,k===0?sea:ink);mark(a,u,v,(k+s.rings[i])%6,k===0?paper:active?gold:mint);
                 }
             }
@@ -232,14 +235,19 @@ const GizaArchive = (() => {
             a.r(tx-4,ty-25,w-tx-4,3*rh+50,ink).hl(tx-4,ty-25,w-tx-4,brass);
             label(a,'AT THE POINTER',tx+floor((w-tx-8)/2),ty-19,gold);
             const guide=sflag('archive_chart');
+            if(s.pulse>0){
+                a.poly([[x,y],[x-7,y-r-4],[x+7,y-r-4]],'#ffe59c88');
+                a.ell(x,y,9+round(s.pulse*18),9+round(s.pulse*18),'#ffd07666');
+            }
             for(let i=0;i<3;i++){
                 const v=ty+i*rh;
                 a.r(tx,v,w-tx-16,rh-2,s.sel===i?sea:navy);
                 mark(a,tx+11,v+floor((rh-1)/2),s.rings[i],paper);
+                if(s.tested[i]!=null)a.ell(w-10,v+floor((rh-1)/2),3,3,s.tested[i]?mint:red);
                 Txt.draw(g,marks[s.rings[i]],tx+22,v+floor((rh-14)/2),{col:paper});
                 Txt.draw(g,guide?marks[correct[i]]:['Sky','Bank','River'][i],w-22,v+floor((rh-14)/2),{col:mint,align:'right'});
             }
-            label(a,s.fail?'Light breaks. Retry.':guide?'Field atlas':'Match the clues',tx+floor((w-tx-8)/2),ty+3*rh+3,s.fail?red:mint);
+            label(a,s.fail?s.tested.filter(Boolean).length+' / 3 aligned':guide?'Field atlas':'Match the clues',tx+floor((w-tx-8)/2),ty+3*rh+3,s.fail?red:mint);
         }
     };
     function pool(frame){

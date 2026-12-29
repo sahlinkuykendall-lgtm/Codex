@@ -197,38 +197,76 @@ const AlexView=(()=>{
         const w=Game.VW,h=Game.VH,a=pa(g),s=c.activity,u=w>>1,v=h>>1;
         const stars=s.kind==='stars';
         if(!stars){
-            const scale=min(1,(h-56)/159,w/202);
+            const scale=min(1,(h-56)/159,w/272);
             const top=floor((h-45-scale*159)/2)+20;
             g.save();g.translate(u,top-88*scale);g.scale(scale,scale);g.translate(-2000,0);
             AlexCoast.draw(g,c,2000-u/scale,2000+u/scale);
-            for(const [i,[x,y]] of [[1930,126],[2000,230],[2070,126]].entries()){
+            const time=Game.set.motion?0:c.t;
+            const points=[[1893-round(9*sin(time*.9+1)),122],[2000,230],
+                [2104+round(13*sin(time*.7)),130+round(8*cos(time*.9))]];
+            for(const [i,[x,y]] of points.entries()){
                 const col=i===s.pos?gold:ivory;
-                for(const j of [-1,1]){
-                    a.hl(x-12,y+10*j,6,col).hl(x+6,y+10*j,6,col);
-                    a.vl(x+12*j,y-10,6,col).vl(x+12*j,y+4,6,col);
+                // Trace the crane's full arc against the fixed point in the stone.
+                if(s.trace){
+                    const [cx,cy,span]=[[1893,122,9],[2000,230,0],[2104,130,13]][i];
+                    for(let dx=-span;dx<=span;dx++)a.px(cx+dx,cy,ink).px(cx+dx,cy-1,mint);
+                    for(const side of [-1,1])a.vl(cx+side*span,cy-4,9,ink).vl(cx+side*span+1,cy-3,7,mint);
+                }
+                for(const j of [-1,1])for(const [d,colour] of [[1,ink],[0,col]]){
+                    a.hl(x-12,y+10*j+d,6,colour).hl(x+6,y+10*j+d,6,colour);
+                    a.vl(x+12*j+d,y-10,6,colour).vl(x+12*j+d,y+4,6,colour);
                 }
                 if(i===s.pos){diamond(a,x,y-18,7,ink);diamond(a,x,y-18,5,gold);}
             }
             g.restore();
-            if(h>=213)label(g,['West crane','Red mooring post','East crane'][s.pos],u,min(h-42,top+161),gold,'center');
+            const name=['West crane','Red mooring post','East crane'][s.pos];
+            if(h>=213)tag(g,s.trace?name+'    /    '+['18 marks of travel','No drift','26 marks of travel'][s.pos]:name,u,h-42,gold);
         }else{
-            const radius=round(min(w*.33,(h-62)*.46));
-            a.r(0,0,w,h,'#18334a');
-            for(let j=0;j<w;j+=21)a.vl(j,0,h,'#2b4d5f');
-            for(let j=0;j<h;j+=21)a.hl(0,j,w,'#2b4d5f');
-            const pt=(d,q)=>[round(u+cos(d)*q*radius),round(v+sin(d)*q*radius)];
-            for(const [r,col] of [[1,ink],[.96,gold],[.92,'#754542'],[.8,'#ad7848'],[.76,'#854f3a']])a.ell(u,v,round(r*radius),round(r*radius),col);
-            for(let i=0;i<32;i++)a.line(...pt(i*PI/16,.83),...pt(i*PI/16,.91),gold);
-            for(const [d,q] of [[-.44,.68],[1.9,.58],[3.52,.41]]){
-                diamond(a,...pt(d,q),5,mint);
-                const [x,y]=pt(d+(s.pos-3)*PI/4,q);
-                a.ell(x,y,6,6,ink).ell(x,y,5,5,s.pos===3?mint:navy);
-                diamond(a,x,y,3,gold);
+            const radius=round(min(w*.34,(h-56)*.46));
+            a.r(0,0,w,h,ink);
+            for(let j=0;j<w;j+=23)a.vl(j,0,h,'#1c3548');
+            for(let j=0;j<h;j+=23)a.hl(0,j,w,'#1c3548');
+            for(let j=0;j<130;j++){
+                const x=(j*359)%w,y=(j*j*7+j*11)%h;
+                if(j%11)a.px(x,y,'#577392');
+                else a.hl(x-2,y,5,sky).vl(x,y-2,5,sky).px(x,y,ivory);
             }
-            diamond(a,u,v,3,gold);
+            const pt=(d,q)=>[round(u+cos(d)*q*radius),round(v+sin(d)*q*radius)];
+            const disk=(r,col)=>a.ell(u,v,round(radius*r),round(radius*r),col);
+            for(const [r,col] of [[1.04,'#07121d'],[1,gold],[.985,'#945439'],[.95,'#402535'],[.85,'#bb7345'],[.82,ink]])disk(r,col);
+            for(let i=0;i<64;i++)a.line(...pt(i*PI/32,i%4?.91:.85),...pt(i*PI/32,.95),i%4?'#d69460':ivory);
+            for(let i=0;i<8;i++)diamond(a,...pt(i*PI/4,.9),3,gold);
+            for(const [i,[d,q]] of [[-.44,.7],[1.9,.49],[3.52,.28]].entries()){
+                const active=!s.rings||i===s.rim,turn=s.rings?s.rings[i]:s.pos;
+                const angle=(turn-3-(active&&!Game.set.motion?(s.offset||0):0))*PI/4;
+                disk(q+.094,active?gold:'#835540');
+                disk(q+.08,active?'#85473b':'#523337');
+                disk(q+.058,active?'#b86e44':'#7c4940');
+                disk(q-.072,'#4d2e36');
+                disk(q-.093,ink);
+                for(let j=0;j<24;j++)diamond(a,...pt(j*PI/12+angle,q),j%3?1:2,j%3?'#6b3834':gold);
+                const [cx,cy]=pt(d,q),[x,y]=pt(d+angle,q);
+                diamond(a,cx,cy,6,ink);diamond(a,cx,cy,5,mint);
+                const ready=turn===3;
+                GizaArrival.halo(g,x,y,18,ready?mint:gold,active?.4:.14);
+                a.ell(x,y,6,6,ink).ell(x,y,5,5,ready?mint:active?ivory:sky).ell(x,y,4,4,ready?'#206e6c':ink);
+                if(ready)diamond(a,x,y,3,mint);
+            }
+            diamond(a,u,v,6,gold);diamond(a,u,v,3,ink);
+            if(w>330)for(const sign of [-1,1]){
+                const x=u+sign*(radius+25);
+                for(let i=0;i<3;i++){
+                    const y=v-18+i*18,done=(s.rings?s.rings[i]:s.pos)===3;
+                    diamond(a,x,y,7,done?mint:s.rings&&s.rim===i?gold:'#44637d');
+                    if(!done)diamond(a,x,y,4,ink);
+                }
+            }
         }
-        tag(g,stars?'Turn the three holes over the green stars':'Dina   /   Find a point that never moves',u,3);
-        tag(g,s.hint?(stars?'Watch the green stars. Turn to match.':'Even a crane can swing. Look down.'):stars?'← →   Turn     E   Read      Esc   Back':'← →   Select     E   Check     Esc   Back',u,h-21,mint);
+        const free=s.rings&&['Outer','Middle','Inner'][s.rim];
+        tag(g,stars?(free?free+' ring    /    Match all three stars':'Turn the holes over the green stars'):s.hint?'Both cranes swing. Look at the quay.':'Dina   /   Find a point that never moves',u,3);
+        const drive=w<354?free?'↑↓ Ring   ←→ Turn   Q Link   E Read':'←→ Turn   Q Split   E Read   Esc Back':free?'↑ ↓   Ring     ← →   Turn     Q   Link     E   Read     Esc   Back':'← →   Turn      Q   Split rings      E   Read      Esc   Back';
+        tag(g,stars?s.hint?(free?'Line up each ring with its green star.':'Match all three holes. Try turning right.'):drive:
+            w<354?'← →   Select    C   Trace    E   Check':'← →   Select     C   Trace movement     E   Check     Esc   Back',u,h-21,mint);
     }
     function tram(g,c){
         const w=Game.VW,h=Game.VH,s=c.trip,a=pa(g);

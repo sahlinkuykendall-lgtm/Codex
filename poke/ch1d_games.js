@@ -40,7 +40,7 @@ const PortFrames = (() => {
                 a.r(0,0,w,h,dark).r(0,0,w,28,night).hl(0,28,w,'#374663');
                 const space=w-Txt.width(title)-42;
                 const short=space<76&&dy>56;
-                text(a,s.assist?'Q   Assist on':'Q   Assist',short?w>>1:w-9,short?32:7,s.assist?mint:gold,short?w:max(1,space),short?'center':'right');
+                text(a,(name==='portPhoto'?'P Help    ':'')+(s.assist?'Q   Assist on':'Q   Assist'),short?w>>1:w-9,short?32:7,s.assist?mint:gold,short?w:max(1,space),short?'center':'right');
                 if(name==='portForms'&&scale<.88&&!s.result){
                     smallForm(s,a,w,h);
                     status='Match the carbon slip.';
@@ -294,21 +294,23 @@ const PortFrames = (() => {
         return [round(s.dx)+sway,round(s.dy)];
     }
     function focused(x,y){return abs(x)<=9&&abs(y)<=7;}
-    register('portPhoto','VIEWFINDER','Arrows Pan    C / SPACE Shoot',o=>{
+    register('portPhoto','VIEWFINDER','Arrows Pan    Hold V Fine    C / SPACE Shoot',o=>{
         const kind=({family:'tourists',tower:'lighthouse'})[o.subject]||o.subject;
         const subject=subjects[kind]?kind:'port',index=clamp((o.index||1)-1,0,4);
         const k=Object.keys(subjects).indexOf(subject)+index;
         return {subject,index,dx:(k%2?-1:1)*(36+k%4*6),dy:k%3===2?-18:16};
     },(s,dt,I,K)=>{
         if(s.assist)s.dx=s.dy=0;
-        const amt=dt*88;
+        s.fine=!!K.sneak&&!s.assist;
+        const amt=dt*(s.fine?33:88),nudge=s.fine?1:4;
+        s.flash=max(0,(s.flash||0)-dt);
         if(!s.assist){
             const h=+!!(K.right||I.right)-+!!(K.left||I.left),v=+!!(K.down||I.down)-+!!(K.up||I.up);
-            s.dx=clamp(s.dx-h*max(amt,I.left||I.right?4:0),-92,92);s.dy=clamp(s.dy-v*max(amt,I.up||I.down?4:0),-45,45);
+            s.dx=clamp(s.dx-h*max(amt,I.left||I.right?nudge:0),-92,92);s.dy=clamp(s.dy-v*max(amt,I.up||I.down?nudge:0),-45,45);
         }
         const [x,y]=offset(s);
         if(!I.ok&&!I.cam)return;
-        if(!focused(x,y)){Sfx.back();s.missed=true;return;}
+        if(!focused(x,y)){Sfx.back();s.missed=true;s.flash=.28;return;}
         Sfx.tone(240,.05,'square',.035,62);s.shot=[x,y];
         win(s,'IN FOCUS',negatives[s.subject],{subject:s.subject});
     },(s,a,t)=>{
@@ -320,7 +322,16 @@ const PortFrames = (() => {
         subject(s,a,t,X,y);
         a.g.restore();
         if(!s.shot){
-            reticle(a,X+dx,y+dy,rx,ry,gold);
+            // The focus meter tracks both axes. Its window is exactly the
+            // accepted exposure, even while the ship is moving.
+            const edge=s.flash>0?red:good?mint:gold;
+            box(a,14,24,63,48,dark,rim);
+            a.hl(18,48,55,rim).vl(45,27,42,rim);
+            box(a,40,44,11,9,blue,mint);
+            const px=45+clamp(round(dx*.5),-26,26),py=48+clamp(round(dy*.5),-19,19);
+            a.r(px-1,py-1,3,3,edge);
+            if(s.flash>0)reticle(a,X,y,190,67,red);
+            reticle(a,X+dx,y+dy,rx,ry,edge);
             reticle(a,X+1,y+1,rx+6,ry+5,dark);
             reticle(a,X,y,rx+6,ry+5,c);
             a.hl(X-5,y,11,dark).vl(X,y-5,11,dark).hl(X-5,y-1,11,c).vl(X-1,y-5,11,c);
@@ -328,7 +339,7 @@ const PortFrames = (() => {
         const name=label+(s.subject==='ship'?'   '+(s.index+1)+' / 5':'');
         a.r(0,0,W,16,'#0a1024d4').r(0,164,W,16,'#0a1024d4');
         text(a,name,7,1,warm,183,'left');
-        text(a,good?'IN FOCUS':'MF   35 mm',W-7,1,c,155,'right');
+        text(a,good?'IN FOCUS':s.fine?'FINE   35 mm':'MF   35 mm',W-7,1,c,155,'right');
         text(a,s.subject==='van'?'1/125    f 2.8    ISO 1600':'1/500    f 5.6    ISO 200',7,165,ice,180,'left');
         text(a,good?'READY':(dx>9?'→ Right   ':dx< -9?'← Left   ':'')+(dy>7?'↓ Down':dy< -7?'↑ Up':''),W-8,165,good?mint:gold,171,'right');
         return good?'Hold the shot. Press C or SPACE.':s.missed?'Try again. Fit the gold corners inside the white frame.':'Pan until the gold corners fit inside the white frame.';

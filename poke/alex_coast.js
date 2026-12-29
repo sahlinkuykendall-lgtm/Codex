@@ -276,7 +276,7 @@ const AlexCoast=(()=>{
         for(let u=x;u<x+w;u+=19)a.hl(u,y+sin(u+t),5,p.wave+'a2');
     }
     function crane(a,p,x,y,t,swing){
-        const d=swing?1:-1,distance=swing?34+round(13*sin(t*.7)):42,u=x+d*distance;
+        const d=swing?1:-1,distance=swing?34+round(13*sin(t*.7)):37+round(9*sin(t*.9+1)),u=x+d*distance;
         const rust=p===night?p.steel:p===day?'#b55b3b':'#933c3e';
         const gold=p===night?'#946150':brass;
         for(const s of [-1,1]){

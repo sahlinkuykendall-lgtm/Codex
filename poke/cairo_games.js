@@ -1,5 +1,5 @@
-// Cairo • The gates and the margin. These activities touch no inventory,
-// clocks or story flags. A miss changes the landing, never the next choice.
+// Cairo • The gates and the margin. Inventory and time stay with the host.
+// Write outcomes only at the handoff. A miss still leaves both landing choices.
 const CairoGames = (() => {
     const {min,max,abs,round,floor,sin,PI}=Math;
     const label=(...args)=>GizaArrival.label(...args), halo=(...args)=>GizaArrival.halo(...args);
@@ -126,11 +126,11 @@ const CairoGames = (() => {
                 A.vl(x,y,9,'#201c30').hl(x+1,y+1,33,row?'#73505a':'#ac7465').hl(x+9,y+3,9,'#fab06920');
         }
     }
-    function runner(A,sheet,x,y,t,small=false,carry=false){
+    function runner(A,sheet,x,y,t,small=false,carry=false,low=false){
         const size=small?1.23:1.6,g=A.g;
-        const tile=GizaArt.preview(sheet||rider,DIR.right,t?'run':'idle',floor(t*17)%12);
+        const tile=GizaArt.preview(sheet||rider,DIR.right,low?'sneak':t?'run':'idle',floor(t*17)%12);
         A.ell(x,191,small?13:17,3,'#0a10228f');
-        g.drawImage(tile,round(x-size*22),round(y-size*36),round(size*44),round(size*40));
+        g.drawImage(tile,round(x-size*22),round(y-size*(low?30:36)),round(size*44),round(size*(low?34:40)));
         if(carry){
             A.line(x+5,y-28,x-13,y-17,ink).r(x-19,y-19,16,13,ink).r(x-18,y-18,14,10,'#99503b')
                 .r(x-18,y-18,14,5,'#d48f49').r(x-13,y-15,3,4,gold);
@@ -177,7 +177,9 @@ const CairoGames = (() => {
         s.early=f.ch2_seat==='door'?92:78;
         if(s.c.old?.c1d_crossing==='run')s.early+=10;
         if(s.c.old?.c1d_crossing==='crew'&&s.route==='lane')s.lead-=22;
-        s.d=0;s.next=0;s.jump=-300;
+        s.d=0;s.next=0;s.results=[];s.move=null;
+        // The boy demonstrates the move before the player reaches the hazard.
+        s.overhead={roof:[1,3],lane:[1,2],yard:[0,2],dye:[1]}[s.route];
         s.clean=true;
         s.still=s.reduced;
         enter(s,'ready');
@@ -215,28 +217,32 @@ const CairoGames = (() => {
             }
             return;
         }
-        const gate=s.gates[s.next], old=s.d;
+        const gate=s.gates[s.next],low=s.overhead.includes(s.next);
         if(s.still){
-            // Untimed alternatives use the same obstacles and route decision.
             s.d=gate-51;
-            if(!I.ok)return;
-            s.jump=s.d;s.d=gate+61;
+            if(!I.ok&&!(low&&I.down))return;
+            s.d=gate+62;s.results.push(true);
         }else{
+            const before=s.d;
             s.d+=min(dt,.1)*(s.route==='roof'?137:120);
-            const gap=gate-s.d;
-            // Briefly buffer an early press. The cue uses this same window.
-            if(I.ok&&s.d-s.jump>=111){
-                s.jump=gap<=s.early+16&&gap>=-6?clamp(s.d,gate-86,gate-13):s.d;
-                Sfx.tone(330,.15,'triangle',.04,780);
+            // Sample the entire frame. Accept a corrected input until the
+            // player clears the marker, even if the first press was wrong.
+            if(s.d>=gate-s.early-16&&before<=gate+8&&!s.move&&(I.ok||I.down||I.up)){
+                if(low?I.down:I.ok||I.up){
+                    s.move={low,from:min(s.d,gate-28),to:gate+46};
+                    Sfx.tone(330,.15,'triangle',.04,780);
+                }else s.wrong=true;
             }
-            if(old<gate+7&&s.d>=gate+7){
-                if(s.d-s.jump<17||s.d-s.jump>96){
-                    s.clean=false;s.lead+=12;s.stumble=s.d;
+            if(before<=gate+8&&s.d>gate+8){
+                s.results.push(!!s.move);
+                if(!s.move){
+                    s.clean=false;s.lead+=12;s.stumble=gate;
                     Sfx.bump();
                 }else Sfx.tick();
             }
             if(s.d<gate+62)return;
         }
+        s.move=null;s.wrong=false;
         s.next++;
         if(s.next===s.gates.length)enter(s,'horn');
         else if(s.next===2)enter(s,'turn');
@@ -244,15 +250,50 @@ const CairoGames = (() => {
     function jumpHeight(n){
         return n>0&&n<112?round(48*sin(PI*n/112)):0;
     }
-    function crate(A,x,roof){
-        if(roof){
+    function obstacle(A,x,route,low){
+        if(low){
+            // Hanging rugs. The hem sits above a crouched head.
+            A.vl(x-19,99,17,ink).vl(x+19,99,17,ink).r(x-23,111,47,4,ink).hl(x-22,112,45,gold);
+            const c=route==='dye'?'#224481':'#7d1f46';
+            A.r(x-18,114,37,35,ink).r(x-17,114,35,33,c);
+            for(let u=x-16;u<x+18;u+=4)A.vl(u,148,3,gold).vl(u,115,31,'#fff9c018');
+            for(const u of [-13,13])A.vl(x+u,114,32,copper);
+            for(const y of [116,143])A.hl(x-16,y,33,gold).hl(x-15,y+2,31,copper);
+            diamond(A,x,130,11,gold);diamond(A,x,130,9,'#186074');diamond(A,x,130,6,light);diamond(A,x,130,4,c);
+            for(let i=-1;i<=1;i++)A.line(x-6,129+i,x,135+i,light).line(x,135+i,x+6,129+i,light);
+        }else if(route==='roof'){
             A.r(x-16,190,32,56,ink).vl(x-17,190,56,copper).vl(x+16,190,56,gold);
-            for(let i=0;i<3;i++)A.r(x-12+i*8,218,4,8,'#9c5340');
+            for(let i=0;i<3;i++)A.r(x-12+i*8,203,4,13,'#9c5340').hl(x-12+i*8,203,4,gold);
+            for(const u of [x-26,x+16])A.r(u,185,11,6,ink).r(u+1,186,9,4,copper).hl(u+1,186,9,gold);
+        }else if(route==='dye'){
+            for(let i=0;i<3;i++){
+                const y=181-i*7,u=x-17+i*2;
+                A.r(u-1,y-1,36,10,ink).r(u,y,34,7,['#3b91a2','#bd3b56','#be7441'][i])
+                    .hl(u,y,34,light).r(u+6,y,3,7,gold).r(u+25,y,3,7,gold).hl(u+2,y+5,30,'#461d49a0');
+                A.ell(u,y+3,4,4,ink).ell(u,y+3,3,3,light).ell(u,y+3,2,2,copper).px(u,y+3,ink);
+            }
+        }else if(route==='yard'){
+            for(let i=0;i<2;i++){
+                const u=x-19+i*7,y=176-i*13;
+                A.r(u,y,32,15,ink).r(u+1,y+1,30,12,'#b47954').hl(u+1,y+1,30,gold)
+                    .r(u+13,y+1,4,12,'#62403a').r(u+21,y+4,8,6,light).hl(u+22,y+6,6,copper);
+            }
+            wheels(A,x-14,186,5);wheels(A,x+13,186,5);
         }else{
-            A.r(x-14,170,28,21,ink);
-            for(let i=0;i<3;i++)A.r(x-13,172+i*6,26,5,'#ac6644').hl(x-13,172+i*6,26,gold);
-            A.line(x-12,189,x+12,172,'#e9aa62').vl(x-10,173,17,'#633842');
+            A.r(x-17,171,34,20,ink);
+            for(let i=0;i<8;i++){
+                const u=x-13+(i%5)*6+(i>4?5:0),y=i>4?166:171;
+                A.ell(u,y,4,4,ink).ell(u,y,3,3,i%2?'#ed7842':'#ecb341').px(u-1,y-1,light).hl(u+1,y-4,3,green);
+            }
+            for(let i=0;i<3;i++)A.r(x-16,173+i*6,32,5,'#ac6644').hl(x-16,173+i*6,32,gold);
+            for(const u of [x-13,x+10])A.r(u,173,3,17,'#633842').px(u+1,175,gold);
         }
+    }
+    function arrow(A,x,y,dir,c){
+        const g=A.g;
+        g.save();g.translate(x,y);g.rotate(dir==='up'?0:dir==='down'?PI:dir==='left'?-PI/2:PI/2);
+        A.poly([[0,-9],[9,0],[3,0],[3,8],[-3,8],[-3,0],[-9,0]],c);
+        g.restore();
     }
     function choice(A,pick,a,b){
         [a,b].forEach((text,i)=>{
@@ -294,39 +335,48 @@ const CairoGames = (() => {
             label(g,'A sleeve snags on iron. The bag lands between you.',28,66,light,'left',275);
             choice(A,s.pick,'Get him down','Secure the bag first');
         }else{
-            const next=s.gates[s.next]-d;
-            const boyX=x+s.lead;
-            for(const gate of s.gates)if(abs(gate-d)<390)crate(A,x+gate-d,s.route==='roof');
-            const near=s.gates.find(gate=>abs(gate-d-s.lead)<57);
-            runner(A,boy,boyX,190-(near?jumpHeight(56+d+s.lead-near):0),run?t:0,true,true);
-            const trip=d-s.stumble<48;
-            runner(A,s.c.sheet||Game.player.sheet,x,190-jumpHeight(d-s.jump)+(trip?4:0),run?t:0);
+            const next=s.gates[s.next]-d,low=s.overhead.includes(s.next),boyX=x+s.lead;
+            s.gates.forEach((gate,i)=>{
+                if(abs(gate-d)<390)obstacle(A,x+gate-d,s.route,s.overhead.includes(i));
+            });
+            const near=s.gates.findIndex(gate=>abs(gate-d-s.lead)<57),duck=s.overhead.includes(near);
+            runner(A,boy,boyX,190-(near>=0&&!duck?jumpHeight(56+d+s.lead-s.gates[near]):0),run?t:0,true,true,duck);
+            const trip=d-s.stumble<52,m=s.move,progress=m?(d-m.from)/(m.to-m.from):0;
+            runner(A,s.c.sheet||Game.player.sheet,x,190-(m&&!m.low?jumpHeight(progress*112):0)+(trip?4:0),run?t:0,false,false,m&&m.low&&progress<1);
             if(p==='turn'){
                 scooter(A,374);
                 if(s.route==='dye')A.ell(327,182,10,8,ink).hl(320,178,13,gold);
                 card(A,13,37,326,66);
                 label(g,s.route==='dye'?'You knock the helmet loose. The rider turns.':s.route==='yard'?'You see the first rider’s face as he turns.':'The rider circles back. The boy cuts down a lane.',24,44,gold,'left',303);
                 label(g,'The boy bolts for the gate.',24,62,light);
-                label(g,f.ch2_phones?'Those two phones. They’re covering the stair.':'Two men wait by the stair. The fruit stalls are open.',24,80,green,'left',303);
+                label(g,f.ch2_phones?'Those two phones. They’re covering the stair.':'Two men block the stair. The stalls are clear.',24,80,green,'left',303);
                 choice(A,s.pick,f.ch2_phones?'Slip behind the men':'Take the near stair','Weave through the stalls');
             }else if(ready){
                 card(A,13,36,320,64);
                 label(g,s.intro,24,43,gold,'left',297);
-                label(g,s.still?'No timer. Press SPACE once for each crossing.':'You run automatically. Jump inside the green strip.',24,61,light,'left',297);
-                label(g,'If you stumble, take the lower lane.',24,78,silver);
+                label(g,s.still?'No timer. Press SPACE once for each crossing.':'Run automatically. Act in the green strip.',24,61,light,'left',297);
+                label(g,'SPACE   Jump     DOWN   Duck under rugs',24,78,silver);
                 card(A,12,199,456,38);
-                label(g,s.still?' <   Step by step   >':' <   Running jump   >',240,203,green,'center');
+                label(g,s.still?' <   Step by step   >':' <   Run with the boy   >',240,203,green,'center');
                 label(g,'LEFT / RIGHT   Change pace',240,218,silver,'center');
                 footer(A,'SPACE   Set off','ESC   Lower lane');
             }else{
-                const hot=next<=s.early+16&&next>=-6;
-                A.r(x+next-s.early,191,s.early-14,4,green);
+                const hot=next<=s.early+16&&next>=-8;
+                const start=x+next-s.early-16,action=low?'DOWN   Duck':'SPACE   Jump';
+                A.r(start,191,s.early+25,5,green).hl(start,191,s.early+25,light);
                 for(let u=0;u<3;u++)A.line(x+next-44+u*6,195,x+next-40+u*6,192,ink);
-                const cue=s.still?'SPACE   Cross':trip?'Lower lane':d-s.jump<110&&d>=s.jump?'Vault':hot?'SPACE   Jump':'Watch the strip';
-                card(A,29,204,164,28,ink,trip?rose:hot?green:copper);
-                label(g,cue,111,211,trip?rose:hot?green:light,'center');
-                for(let i=0;i<s.gates.length;i++)diamond(A,348+i*23,218,5,i<s.next?green:i===s.next?gold:'#81748b');
-                footer(A,s.still?'SPACE   Clear the obstacle':'SPACE   Jump when your feet reach green','ESC   Lower lane');
+                diamond(A,x,194,5,ink);diamond(A,x,194,3,green);
+                if(!m&&!trip&&next>=-8){
+                    const u=x+next;
+                    card(A,u-26,69,53,23,ink,hot?green:gold);
+                    label(g,s.still?'SPACE':low?'DOWN':'SPACE',u,73,hot?green:gold,'center',48);
+                    arrow(A,u,103,low?'down':'up',hot?green:gold);
+                }
+                const cue=s.still?(low?'SPACE   Duck':'SPACE   Jump'):trip?'Lower lane':m?'Clear!':(hot?'Now    ':'Next    ')+action;
+                card(A,17,204,188,28,ink,trip?rose:hot||m?green:copper);
+                label(g,cue,111,211,trip?rose:hot||m?green:light,'center',180);
+                for(let i=0;i<s.gates.length;i++)diamond(A,348+i*23,218,5,i<s.results.length?s.results[i]?green:rose:i===s.next?gold:'#81748b');
+                footer(A,s.still?'SPACE   Clear the obstacle':s.wrong?'Try again    '+action:'When green reaches you    SPACE   Jump     DOWN   Duck','ESC   Lower lane');
             }
         }
         header(A,'BAB ZUWEILA',end?'The landing':horn?'Nefertiti’s Engine':s.title+'   /   '+min(s.next+1,s.gates.length)+' of '+s.gates.length);
@@ -362,11 +412,72 @@ const CairoGames = (() => {
         for(let i=0;i<3100;i++)A.hl(19+R()*232,34+R()*199,1+R()*10,R()>.5?'#b4582317':'#fff7db4d');
         for(let i=0;i<200;i++)A.vl(19+R()*239,36+R()*178,R()*20,'#a251331b');
         for(let i=0;i<35;i++)A.r(19+R()*236,i%2?34:232,1+R()*7,1+R()*3,'#9b663e80');
+        // Blind tooling along the binding, worn corners and two gilt clips.
+        for(let y=46;y<225;y+=12){
+            diamond(A,26,y,4,'#c18a53');diamond(A,26,y,2,'#734741');
+            A.px(26,y,'#f0c578').vl(21,y,12,'#c28454').vl(31,y,12,'#e5b878');
+        }
+        for(const y of [44,225])A.hl(38,y,215,'#b87849').hl(38,y+2,215,'#dd9e5d');
+        for(const x of [44,235])for(const y of [41,228])diamond(A,x,y,3,red);
         A.vl(34,44,181,red).vl(36,44,181,'#b2644d').vl(195,44,181,'#9e643b');
         for(const x of [30,224])A.r(x,31,26,12,'#835032').r(x,31,26,9,'#c9924e')
             .hl(x,33,26,light).r(x+9,31,8,9,'#7a4133').r(x+10,32,6,6,gold);
     }
+    // N, Q and C use the Greek forms pi, theta and lunate sigma above.
     const tabs=['OIKOC','TONOC','TOYTO'];
+    const entries=['OIKOC','TOY','OIKIA','TO','TON','TOY','OIKOC'];
+    // The torn edges share a cut line. Paint the ink on each sheet before
+    // the tear is made so that the letter strokes actually join at zero.
+    let scraps;
+    function tear(){
+        const R=rng('two tracings'),edge=[];
+        for(let x=0;x<212;x+=3)edge.push(77+round(2*sin(x*.17)+R()*3));
+        return [0,1].map(part=>{
+            const [sheet,g]=mk(211,160),a=pa(g);
+            const c=part?'#f3cf8b':'#ffdf9e';
+            for(let x=0;x<211;x++){
+                const k=edge[floor(x/3)];
+                a.vl(x,part?k:0,part?160-k:k,c).px(x,part?k:k-1,part?'#ffefba':'#bc8758');
+                if(x%7===0)a.vl(x,part?k+1:k-6,5,'#b06e422e');
+            }
+            for(let i=0;i<1200;i++){
+                const x=floor(R()*210),y=floor(R()*158);
+                if(y<72&&!part||part&&y>83)a.hl(x,y,1+R()*16,R()>.5?'#ab5b351b':'#ffffeb63');
+            }
+            const y=part?148:11;
+            a.hl(9,y,193,'#ac7046').hl(9,y+(part?-2:2),193,'#d59656');
+            for(const x of [19,186]){
+                a.vl(x,part?edge[floor(x/3)]:58,part?20:edge[floor(x/3)]-58,red);
+                a.vl(x+1,part?edge[floor((x+1)/3)]:58,part?20:edge[floor((x+1)/3)]-58,red);
+                diamond(a,x,part?98:58,4,red);diamond(a,x,part?98:58,2,c);
+                a.hl(x-5,part?93:63,11,red);
+                for(let i=0;i<3;i++)a.ell(x-4+i*4,y+(part?-6:6),1,1,'#8e5239');
+            }
+            const [mask,ctx]=mk(211,160);
+            word(pa(ctx),'MAPQA',33,57,5,sepia);
+            g.globalCompositeOperation='source-atop';g.drawImage(mask,0,0);
+            g.globalCompositeOperation='source-over';
+            label(g,part?'IV':'I',105,part?114:28,sepia,'center');
+            return sheet;
+        });
+    }
+    function lens(A,s){
+        const line=s.phase==='line',col=s.col;
+        // The viewer shows the actual row or column under the brass frame.
+        card(A,290,114,164,63,'#442732','#bf8559');
+        A.r(294,118,156,55,'#f1d39a').hl(298,144,148,'#bc844e');
+        if(line){
+            word(A,entries[s.row],300,124,2,sepia);
+            if(s.row===0||s.row===3)word(A,'MAPQA',382,124,2,red,s.row?4:0,s.row?7:4);
+            else A.hl(382,129,42,sepia).hl(388,134,47,sepia);
+            label(A.g,'Entry   '+(s.row+1)+' / 7',372,151,sepia,'center');
+        }else for(const i of [0,1]){
+            label(A.g,i?'IV':'I',309,123+i*27,red,'center');
+            word(A,col?'MAPQA':entries[i?3:0],340,124+i*27,2,sepia,col&&i?4:0,col&&!i?4:7);
+        }
+        for(const x of [291,450])for(const y of [116,172])A.r(x,y,3,3,gold).px(x+1,y+1,copper);
+        if(!line)label(A.g,col?'Margin':'Place names',372,180,green,'center');
+    }
     function traceInput(s,I){
         const p=s.phase,v=step(I);
         if(p==='read'){
@@ -374,6 +485,7 @@ const CairoGames = (() => {
             return;
         }
         if(I.back){s.assist=true;enter(s,'read');return;}
+        if(I.tool){s.hint=!s.hint;return;}
         if(v){
             Sfx.move();s.hint=false;
             if(p==='place'||p==='title')s.pick=(s.pick+3+v)%3;
@@ -390,9 +502,8 @@ const CairoGames = (() => {
         if(p==='fit'&&s.shift===0)next='read';
         if(!next){
             s.hint=true;s.misses++;Sfx.bump();
-            if(s.misses<2)return;
-            next={title:'line',line:'place',place:'edge',edge:'fit',fit:'read'}[p];
-            s.assist=true;
+            // Never finish a puzzle on a second wrong try. ESC is explicit.
+            return;
         }
         s.hint=false;s.misses=0;
         if(next==='place')s.row=0;
@@ -405,50 +516,50 @@ const CairoGames = (() => {
         const isList=p==='title'||p==='place',row=p==='title'?-1:s.row;
         const copy={
             title:['01   The tracing','Which heading appears seven times on the page?','Compare the third letter. It has two legs.'],
-            line:['02   The index','Slide the window to isolate the very first entry.','Move the frame to the top.'],
-            place:['03   Place words','The heading means “place”. Which card gives a location?','Look for a house.'],
-            edge:['04   The other hand','Slide right to cover the large letters. Compare the two red corrections.','Move onto the narrow strip.'],
+            line:['02   The index','Find the house (OIKOC) with the tops of five letters in the margin.','Look beside the first house, at the top.'],
+            place:['03   Place words','OIKOC means house. Which translation fits the marked place?','Look for a house.'],
+            edge:['04   The other hand','Which column carries two halves of the same word?','Try the narrow strip along the edge.'],
             fit:['05   The correction','Slide the lower scrap. Join the red strokes on both sides.','Match the torn letters, one notch at a time.'],
             read:['05   A reading',s.assist?'Bishoy steadies the scraps for you. One correction fits both entries.':'Five letters. The same small correction beside two different entries.']
         }[p];
         const reader={wassef:'Wassef’s word cards',foundation:'Foundation translation',bishoy:'Bishoy   /   Greek I'};
         header(A,'THE TWO COLUMNS',reader[s.c.f.ch2_reader]||'St. Mercurius   /   Copy');
         if(fit||read){
-            A.r(19,44,242,190,'#39251c79');
-            const offset=read?0:s.shift*10;
-            A.r(35,55,211,79,'#704333').r(34,54,211,77,'#ffdf9e');
-            A.r(35+offset,134,211,83,'#764735').r(34+offset,132,211,82,'#f3cf8b');
-            for(let i=0;i<20;i++){
-                A.hl(36+i*7,63+(i*83)%34,38,'#a4663c32');
-                A.hl(36+offset+i*7,170+(i*47)%35,44,'#9855323d');
+            if(!scraps)scraps=tear();
+            const offset=read?0:s.shift*9;
+            A.r(19,44,242,190,'#39251c98').r(36,57,211,78,'#52283680').r(36+offset,144,211,72,'#52283680');
+            g.drawImage(scraps[0],34,54);g.drawImage(scraps[1],34+offset,54);
+            if(!offset){
+                for(const x of [53,220])diamond(A,x,132,3,'#1c776e');
+                // A seal on the copy, never on the original leaf.
+                A.ell(212,186,17,15,'#773439').ell(212,184,16,15,'#b33d31').ell(212,184,13,12,'#ec7752').ell(212,184,12,11,'#9e322d');
+                diamond(A,212,184,7,gold);diamond(A,212,184,5,'#903235');
+                A.r(211,180,3,9,gold).hl(208,183,9,gold);
             }
-            label(g,'I',139,71,sepia,'center');label(g,'IV',139+offset,181,sepia,'center');
-            for(const x of [53,220]){
-                A.vl(x,117,14,red).vl(x+1,117,14,red).hl(x-4,119,10,red);
-                A.vl(x+offset,132,15,red).vl(x+offset+1,132,15,red).hl(x+offset-4,144,10,red);
-            }
-            word(A,'MAPQA',67,111,5,sepia,0,4);
-            word(A,'MAPQA',67+offset,112,5,sepia,4,7);
-            if(!offset)A.hl(34,131,211,'#ffe4a6');
         }else{
             const R=rng('index');
             for(let i=0;i<7;i++){
                 const y=51+i*25;
                 A.hl(39,y+19,209,'#9c57353d');
                 word(A,'TONOC',42,y+1,1,red);
-                word(A,['OIKOC','TOY','OIKIA','TO','TON','TOY','OIKOC'][i],82,y+1,1,sepia);
+                word(A,entries[i],82,y+1,1,sepia);
                 for(let x=115;x<183;x+=4)A.vl(x,y+3,1+R()*5,sepia).hl(x,y+2,1+R()*4,sepia);
                 for(let x=44;x<157;x+=4)A.hl(x,y+13,1+R()*4,sepia).vl(x+1,y+10,1+R()*5,'#814531');
                 const mark=i===0||i===3;
                 if(mark)word(A,'MAPQA',209,y+3,1,sepia,i?4:0,i?7:4);
                 else A.hl(211,y+6,14,sepia).hl(216,y+8,19,sepia);
                 if(mark)A.line(204,y+10,207,y+1,red).hl(202,y+4,7,red);
-                if(row!==-1&&(s.col||i!==row))A.r(37,y-4,157,24,'#5b402caf');
+                if(row!==-1&&(s.col||i!==row&&(p!=='edge'||i!==3)))A.r(37,y-4,157,24,'#5b402caf');
             }
             if(row!==-1){
-                const x=s.col?197:37,y=s.col?45:47+row*25,w=s.col?54:157,h=s.col?177:25;
+                const x=s.col?197:37,y=p==='edge'?45:47+row*25,w=s.col?54:157,h=p==='edge'?177:25;
                 for(const u of [x,x+w])A.r(u-2,y,4,h,'#684332').vl(u,y,h,gold);
                 for(const v of [y,y+h])A.r(x-2,v-2,w+4,4,'#684332').hl(x-2,v,w+4,gold);
+                for(const u of [x,x+w])for(const v of [y,y+h]){
+                    diamond(A,u,v,4,'#654030');diamond(A,u,v,3,gold);A.px(u,v,red);
+                }
+                if(!s.col)A.poly([[x-11,y+7],[x-4,y+12],[x-11,y+17]],'#116258');
+
             }
         }
         card(A,275,34,194,203,ink,'#c19259');
@@ -460,9 +571,11 @@ const CairoGames = (() => {
             if(p==='title')word(A,tabs[i],343,y+5,2,i===s.pick?green:light);
             else label(g,['On the seventh day','By the hand of','The house beneath…'][i],372,y+5,i===s.pick?green:light,'center',155);
         }else if(p==='line'||p==='edge'){
-            label(g,p==='line'?'Entry   '+(s.row+1)+' / 7':s.col?'Small hand':'Place names',372,132,green,'center');
+            lens(A,s);
         }else if(fit){
+            A.hl(309,149,127,copper);
             for(let k=-3;k<=3;k++)diamond(A,372+k*18,149,k===s.shift?5:2,k===s.shift?green:silver);
+            label(g,s.shift?'Slide the lower scrap':'The ink joins',372,169,s.shift?silver:green,'center');
         }else{
             label(g,'The first entry reads',372,133,gold,'center');
             label(g,'“The house beneath',372,157,light,'center');
@@ -470,7 +583,7 @@ const CairoGames = (() => {
         }
         if(s.hint)Txt.wrap(copy[2],169).forEach((ln,i)=>label(g,ln,287,197+i*15,rose));
         else if(!read)label(g,isList?'Select a card':p==='line'?'Up / down':'Left / right',372,208,silver,'center');
-        footer(A,read?'SPACE   Show Bishoy':fit?'Arrows   Align     SPACE   Check':p==='edge'?'Arrows   Slide     SPACE   Fold back':'Arrows   Move     SPACE   Check',read?'':'ESC   Assist');
+        footer(A,read?'SPACE   Show Bishoy':'Arrows   Move     SPACE   Check     Q   Hint',read?'':'ESC   Assist');
     }
     // One short wedding line. Count the drum on the way in; leave the
     // party invitation to the conversation, irrespective of the score.
@@ -481,8 +594,15 @@ const CairoGames = (() => {
             skin:i+1,slim:true,hairStyle:i%2?'bun':'curls',hairCol:['#533535','#271821'],
             head:i%2?'none':'hijab',headCol:CLOTH[d],top:CLOTH[d],legs:CLOTH[d],shoe:ink
         }));
-        s.still=s.reduced;s.results=[];s.score=0;s.beat=0;
+        s.still=s.reduced;s.period=.86;
+        resetDance(s);
+    }
+    function resetDance(s){
+        s.results=[];s.score=0;s.beat=0;s.chain=0;s.best=0;s.judge=null;s.judged=0;
         enter(s,'ready');
+    }
+    function feedback(s,msg,col){
+        s.judge={msg,col,at:s.age};
     }
     function danceInput(s,I){
         if(I.back||s.phase==='bow'&&I.ok){
@@ -490,69 +610,144 @@ const CairoGames = (() => {
             s.done(s.phase==='bow'&&s.score>=5);return;
         }
         if(s.phase==='ready'){
-            if(step(I)){s.still=!s.still;Sfx.move();}
+            if(I.left||I.right){s.still=!s.still;Sfx.move();}
+            if(!s.still&&(I.up||I.down)){
+                const tempi=[1.15,.86,.62];
+                s.period=tempi[(tempi.indexOf(s.period)+(I.up?1:2))%3];Sfx.move();
+            }
             if(I.ok){enter(s,'dance');Sfx.tone(160,.14,'triangle',.055,55);}
             return;
         }
-        if(s.phase==='bow')return;
+        if(s.phase==='bow'){
+            if(I.tool)resetDance(s);
+            return;
+        }
         const dir=['left','right','up','down'].find(k=>I[k]);
-        const tick=s.age/.86, at=s.still?s.beat:floor(tick-.5);
+        const tick=s.age/s.period,at=s.still?s.beat:floor(tick-.5);
         if(!s.still&&floor(tick)>s.beat){
             s.beat=floor(tick);Sfx.tone(s.beat%4?145:194,.18,'triangle',.09,47);
         }
-        if(dir&&at>=0&&at<8&&s.results[at]===undefined){
-            const hit=dir===steps[at]&&(s.still||abs(tick-at-1)<.35);
-            s.results[at]=hit;
-            if(hit){s.score++;Sfx.tone([392,440,466,587][at%4],.17,'triangle',.06);}
-            else Sfx.bump();
-            if(s.still)s.beat++;
+        // Each note is live for one full beat. Missing it briefly breaks
+        // the chain. A wrong or early tap needn't lock out a correction.
+        if(!s.still)while(s.judged<min(at,8)){
+            if(!s.results[s.judged]){
+                s.results[s.judged]=false;s.chain=0;feedback(s,'Miss',rose);
+            }
+            s.judged++;
+        }
+        if(dir&&at<0)feedback(s,'Wait…',silver);
+        if(dir&&at>=0&&at<8&&!s.results[at]){
+            if(dir===steps[at]){
+                s.results[at]=true;s.score++;s.best=max(s.best,++s.chain);
+                feedback(s,s.still?'In step':abs(tick-at-1)<.15?'Perfect!':'In step',green);
+                Sfx.tone([392,440,466,587][at%4],.17,'triangle',.06);
+                if(s.still)s.beat++;
+            }else{
+                feedback(s,'Try again',rose);Sfx.bump();
+            }
         }
         if(at>=8||s.still&&s.beat>=8){enter(s,'bow');if(s.score>=5)Sfx.get();}
     }
+    // A Shubra roof dressed for the evening. Cache the layered embroidery
+    // and lamp glass so only people, petals and the beat move each frame.
+    let wedding;
+    function terrace(){
+        const [img,g]=mk(480,270),A=pa(g);
+        street(A,{},'roof',140,0);
+        A.r(0,130,480,62,'#552d45').hl(0,130,480,'#ffbc79').hl(0,132,480,'#bd6861');
+        for(let x=0;x<480;x+=16){
+            A.ell(x,144,6,9,'#2e2037').r(x-6,144,13,9,'#2e2037').hl(x-4,150,8,copper);
+            A.vl(x+7,136,15,'#a75859').hl(x+6,141,4,gold);
+        }
+        A.r(0,152,480,40,'#103c54').hl(0,153,480,gold).hl(0,190,480,gold);
+        for(let x=0;x<=480;x+=40){
+            diamond(A,x,171,16,'#ca7347');diamond(A,x,171,14,'#902a46');diamond(A,x,171,10,'#d39558');
+            diamond(A,x,171,7,'#155862');diamond(A,x,171,4,'#f3c37c');diamond(A,x,171,2,'#fffbd5');
+            for(const y of [161,181]){
+                diamond(A,x+20,y,7,'#1d7773');diamond(A,x+20,y,4,'#e4b461');diamond(A,x+20,y,2,'#b14950');
+            }
+        }
+        for(let x=0;x<480;x+=6)A.hl(x,155,4,'#ffc16e').hl(x,188,4,'#ffc16e');
+        for(let x=0;x<480;x+=120){
+            for(let u=0;u<120;u++){
+                const y=27+round(26*sin(PI*u/120));
+                A.px(x+u,y,'#ffb864').vl(x+u,y+1,2,'#b74452');
+                if(u%10===0){
+                    diamond(A,x+u,y+3,4,u%20?'#ef8660':'#f6ca70');
+                    diamond(A,x+u,y+3,2,u%20?'#fff7bc':'#e1444e');
+                }
+            }
+            const u=x+60;
+            halo(g,u,71,42,gold,.53);
+            A.vl(u,55,39,copper).ell(u,71,8,11,ink).r(u-6,64,13,15,'#d74f47')
+                .r(u-3,64,7,15,gold).r(u-1,64,3,15,light).hl(u-8,62,17,gold).hl(u-8,80,17,gold);
+            diamond(A,u,85,3,rose);
+        }
+        for(const x of [19,460]){
+            for(let i=0;i<5;i++){
+                const u=x-16+i*7;
+                A.r(u,25,8,128,i%2?'#862244':'#c2434f').vl(u,25,128,'#ed7360');
+            }
+            for(let y=29;y<150;y+=12)diamond(A,x,y,5,'#ec8b61');
+            A.r(x-17,91,36,9,'#7f3341').r(x-17,93,36,5,gold).hl(x-17,94,36,light);
+            diamond(A,x,95,8,copper);diamond(A,x,95,6,light);diamond(A,x,95,4,'#12817e');
+            A.r(x-19,144,39,8,ink).r(x-17,145,35,4,copper).hl(x-17,145,35,gold);
+        }
+        return img;
+    }
     function danceDraw(A,s){
         const g=A.g,ready=s.phase==='ready',bow=s.phase==='bow';
-        const tick=ready?0:bow?9:s.still?s.beat+1:s.age/.86;
-        const t=s.reduced||s.still?0:s.t;
-        street(A,s,'roof',140,t);
-        A.r(0,132,480,85,'#613442').hl(0,132,480,'#ffbc79');
-        for(let x=0;x<480;x+=15){
-            diamond(A,x,141,6,'#a95948');diamond(A,x,141,2,gold);
-            A.r(x,150,12,33,'#834147');
-        }
-        A.r(0,167,480,25,'#13505c').hl(0,169,480,gold).hl(0,187,480,gold);
-        for(let x=0;x<480;x+=20){
-            diamond(A,x,178,7,'#1b7770');diamond(A,x,178,3,gold);
-        }
+        const tick=ready?0:bow?9:s.still?s.beat+1:s.age/s.period;
+        const t=s.reduced||s.still?0:s.t,at=floor(tick-.5);
+        if(!wedding)wedding=terrace();
+        g.drawImage(wedding,0,0);
+        const pulse=t&&!ready&&!bow?max(0,1-abs(tick-round(tick))*3):0;
+        if(pulse)for(let x=60;x<480;x+=120)halo(g,x,72,43,gold,.48*pulse);
         for(let i=0;i<6;i++){
             const player=i===2,sheet=player?s.c.sheet||Game.player.sheet||rider:sisters[i>2?i-1:i];
-            const beat=clamp(round(tick)-1,0,7),dir=steps[beat];
-            const cycle=sin(tick*PI),bounce=ready||bow||!t?0:abs(cycle);
-            const x=78+i*64+round((dir==='left'?-1:dir==='right'?1:0)*10*bounce);
-            const y=157+(player?13:0)-round(bounce*(dir==='up'?9:3));
+            const beat=clamp(at,0,7),dir=steps[beat];
+            const bounce=ready||bow||!t||at<0?0:abs(Math.cos(tick*PI));
+            const x=77+i*65+round((dir==='left'?-1:dir==='right'?1:0)*12*bounce);
+            const y=157+(player?13:0)-round(bounce*(dir==='up'?11:4));
             A.ell(x,157+(player?13:0),20,4,'#14132c85');
-            const tile=GizaArt.preview(sheet,DIR.down,bounce?'walk':'idle',floor(tick*12)%12);
+            const pose=bow&&s.score>=5?'kneel':bounce?'walk':'idle';
+            const tile=GizaArt.preview(sheet,DIR.down,pose,bow?2:floor(tick*12)%12);
             g.drawImage(tile,x-38,y-63,77,70);
-            if(player)diamond(A,x,y-61,4,green);
+            if(player){
+                diamond(A,x,y-61,5,ink);diamond(A,x,y-61,4,green);
+                if(!ready&&!bow&&s.judge&&s.age-s.judge.at<.53){
+                    card(A,x-36,y-89,72,21,ink,s.judge.col);
+                    label(g,s.judge.msg,x,y-86,s.judge.col,'center',65);
+                }
+            }
         }
         for(let i=0;i<54;i++)A.r((i*47+round(sin(i+t*3)*5))%480,27+((i*23+round(t*24))%151),2,3,[gold,rose,green][i%3]);
         header(A,'THE FAHMY WEDDING','Shubra   /   '+s.score+' of 8 beats');
-        A.r(0,192,480,54,blue);
+        A.r(0,192,480,54,ink);
         if(ready||bow){
-            label(g,ready?'Match five of eight arrows. Left, right or up for a jump.':s.score>=5?'All five sisters turn and bow.':'A cheer goes up. The drummer takes a bow.',240,200,light,'center',448);
-            label(g,ready?(s.still?'<   One step at a time   >':'<   On the drumbeat   >'):s.score+' / 8 steps',240,221,gold,'center');
-            footer(A,ready?'LEFT / RIGHT   Pace      SPACE   Start':'SPACE   Return to the party',ready?'ESC   Watch':'');
+            const speed=s.period===.86?'Standard':s.period<.86?'Brisk':'Slow';
+            label(g,ready?'Match five of eight arrows. Press when the tile turns gold.':s.score>=5?'All five sisters turn and bow.':'A cheer goes up. The drummer takes a bow.',240,199,light,'center',448);
+            label(g,ready?(s.still?'<   One step at a time   >':'<   Drumbeat   >      UP / DOWN   '+speed):s.score+' / 8 steps     Longest run   '+s.best,240,220,gold,'center');
+            footer(A,ready?'LEFT / RIGHT   Pace      SPACE   Start':'SPACE   Return to the party     Q   Try again',ready?'ESC   Watch':'');
         }else{
-            const at=clamp(round(tick)-1,0,7);
+            // A fixed gold target lets the player read several steps ahead.
+            const target=114,pitch=54;
+            A.r(0,195,480,43,blue).hl(0,216,480,'#77506a').hl(0,237,480,'#72516c');
+            A.r(target-27,195,55,42,'#734243').hl(target-27,195,55,gold).hl(target-27,236,55,gold);
+            A.r(201,174,137,16,ink);
             for(let i=0;i<8;i++){
-                const x=54+i*53,dir=steps[i],hot=s.still?i===at:abs(tick-i-1)<.35;
-                const c=s.results[i]===true?green:s.results[i]===false||i<at?rose:hot?gold:silver;
-                card(A,x-19,201,38,31,hot?'#704047':ink,c);
-                g.save();g.translate(x,216);g.rotate(dir==='up'?0:dir==='left'?-PI/2:PI/2);
-                A.poly([[0,-10],[10,0],[3,0],[3,9],[-3,9],[-3,0],[-10,0]],c);
-                g.restore();
+                const x=round(target+(i+1-tick)*pitch),hot=i===at;
+                const c=s.results[i]===true?green:s.results[i]===false?rose:hot?gold:silver;
+                diamond(A,210+i*16,182,5,ink);diamond(A,210+i*16,182,3,c);
+                if(x<-20||x>500)continue;
+                card(A,x-18,201,36,30,hot?'#6d433e':ink,c);
+                if(s.results[i]){
+                    for(let k=0;k<3;k++)A.line(x-8,215+k,x-3,220+k,green).line(x-3,220+k,x+8,209+k,green);
+                }else arrow(A,x,216,steps[i],c);
             }
-            A.hl(14,239,451,'#596887');diamond(A,round(1+53*tick),239,4,gold);
-            footer(A,s.still?'Copy the highlighted arrow':'Press the arrow when the tile turns gold','ESC   Watch');
+            diamond(A,target,238,5,gold);
+            footer(A,s.still?'Copy the gold arrow':'Press the matching arrow in the gold zone','ESC   Watch');
+            if(s.chain>1){A.r(350,174,116,16,ink);label(g,s.chain+' in a row',408,175,light,'center',110);}
         }
     }
     let active,frame;

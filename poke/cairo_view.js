@@ -23,6 +23,106 @@ const CairoView=(()=>{
         const day=['Wed','Thu','Fri','Sat','Sun','Mon','Tue'][floor(c.time/1440)%7],pad=n=>String(floor(n)).padStart(2,'0');
         return day+'  '+pad(c.time/60%24)+':'+pad(c.time%60);
     }
+    // Street puzzles preview the highlighted move before it is committed.
+    // These drawings are transient. The dialogue owns all choices and rewards.
+    function study(g,d,top){
+        if(!d.study||top<66||Game.VW<280)return;
+        const a=pa(g),x=(Game.VW-270)>>1,y=(top-60)>>1,sel=d.sel;
+        g.save();
+        a.r(0,0,Game.VW,top,'#080b2282');
+        g.translate(x,y);
+        tile(a,0,0,270,60,ochre,'#251828');
+        a.hl(3,2,264,gold).hl(3,57,264,ochre);
+        for(const u of [6,263])for(const v of [6,53])gem(a,u,v,2,gold);
+        const timber='#9b5b40',cream='#f7d192',red='#cd4950',jade='#257b79';
+        if(d.study==='tawla'){
+            a.r(12,7,194,46,timber).r(14,9,190,42,cream);
+            for(let i=0;i<6;i++){
+                const u=28+i*26;
+                a.poly([[u-12,49],[u,23],[u+12,49]],i%2?jade:'#973b3c');
+                label(g,String(6-i),u,9,ink,'center');
+            }
+            label(g,'Off',186,22,ink,'center');
+            if(sel<2){
+                const u=sel?80:132;
+                for(let x=29;x<u;x+=6)a.hl(x,6,3,mint);
+                a.poly([[u-5,4],[u+5,4],[u,9]],mint);
+                gem(a,u,32,6,gold);gem(a,u,32,4,jade);
+            }
+            for(const [u,v,color] of [[28,40,red],[132,40,ink],[132,25,ink]]){
+                a.ell(u,v+2,9,8,'#602d37').ell(u,v,9,8,color).ell(u,v,7,6,'#e79962').ell(u,v,6,5,color).hl(u-3,v-5,6,ivory);
+            }
+            for(let i=0;i<2;i++){
+                const u=222+i*25,v=sel===i?23:34;
+                a.r(u-11,v-11,22,22,i===sel?mint:timber).r(u-9,v-9,18,18,ivory);
+                for(const n of [-4,4]){
+                    a.ell(u+n,v+n,2,2,red);
+                    if(!i)a.ell(u+n,v-n,2,2,red);
+                }
+            }
+        }else if(d.study==='plates'){
+            const off=sel===1?7:sel===0?0:3;
+            for(let i=0;i<2;i++){
+                const u=13+i*123,v=8+(i?1:-1)*off;
+                a.r(u,5,121,50,cream).r(u+3,8,115,44,'#efb77a');
+                for(let k=0;k<9;k++){
+                    const h=4+(k*7+i*4)%10;
+                    a.r(u+3+k*12,max(8,v+18-h),10,h,timber);
+                }
+                a.r(u+3,v+18,115,34-v,'#327687');
+                for(let k=0;k<5;k++)a.hl(u+6+(k*31)%83,v+20+k*2,14,'#a2cbbe');
+                const bridge=u+(i?3:57);
+                a.r(bridge,v+12,61,10,'#603c42').hl(bridge,v+12,61,ivory);
+                for(let k=0;k<3;k++)a.ell(bridge+10+20*k,v+22,7,7,'#327687');
+                const boy=u+(i?88:14);
+                a.r(u+3,v+34,115,3,'#975344');
+                a.ell(boy,v+23,4,4,ink).r(boy-2,v+26,5,7,ink).hl(boy,v+28,8,ink);
+                a.ell(boy+12,v+29,5,5,ink).ell(boy+12,v+29,4,4,'#327687');
+                a.r(u,52,121,3,cream);
+            }
+            a.r(118,37,34,15,ink);label(g,'1926',135,37,ivory,'center');
+        }else if(d.study==='press'){
+            for(let i=0;i<2;i++){
+                const x=13+i*126,c=i?ink:ivory;
+                a.r(x,7,118,46,i?cream:timber);
+                for(let j=0;j<10;j++)a.hl(x+3+(j*19)%79,10+j*4,23,'#81362e44');
+                label(g,i?'Proof':'Block',x+59,10,c,'center');
+                if(sel<2){
+                    const u=x+59,k=sel===i?1:-1;
+                    a.r(u-20,34,40,6,c).poly([[u+25*k,37],[u+10*k,26],[u+10*k,48]],c);
+                }
+            }
+        }else if(d.study==='fig'){
+            // Fig has one white wing. Preview the call as spaced taps.
+            a.r(12,43,82,7,timber).hl(12,43,82,gold);
+            a.ell(50,30,19,11,sky).ell(67,20,9,10,sky).r(57,23,15,11,sky)
+                .poly([[39,31],[21,28],[38,38]],sky).ell(46,29,15,8,ivory)
+                .hl(31,32,14,'#d0c3b1').ell(69,17,2,2,ink).r(74,20,7,3,gold);
+            for(const x of [47,55])a.vl(x,39,4,peach);
+            if(sel<2){
+                a.hl(112,30,133,ochre);
+                for(let i=0;i<4;i++){
+                    const u=124+i*35,hit=i<2||i===2+sel;
+                    a.ell(u,30,10,10,hit?gold:blue).ell(u,30,8,8,hit?timber:ink);
+                    if(hit)gem(a,u,30,5,ivory);
+                }
+            }else label(g,'The water stand',174,23,ivory,'center');
+        }else if(d.study==='binding'){
+            const names=['Lift','Needle','Pull'];
+            for(let i=0;i<3;i++){
+                const u=14+i*82;
+                a.r(u,7,78,46,sel===i&&sel<2?mint:cream);
+                label(g,names[i],u+39,9,ink,'center');
+                a.hl(u+4,39,70,timber).hl(u+5,41,69,ochre);
+                for(let k=0;k<3;k++)a.ell(u+16+k*22,39,2,2,ink);
+                a.hl(u+16,37,23,red);
+                if(!i)a.r(u+34,25,10,7,timber).hl(u+29,30,9,timber);
+                else if(i===1)a.line(u+38,39,u+44,26,ink).vl(u+38,38,9,red);
+                else a.line(u+38,39,u+60,27,red).hl(u+60,27,12,ink);
+            }
+        }
+        g.restore();
+    }
     // The same pagination calculation handles drawing and input, including
     // after a resize. A tap on the last text page reveals or selects one row.
     function dialogue(g,c,I){
@@ -46,6 +146,7 @@ const CairoView=(()=>{
         const a=pa(g),bh=shown*13+rh*rows+46,y=h-bh-7;
         if(!c.alex&&!c.film&&!c.mode&&!c.trip)CairoCinema.draw(g,c,actor,cast,room,c.time/60%24,y-3);
         CairoInk.plate(g,c,y-3);
+        study(g,d,y-3);
         if(c.bg==='journalist'&&!c.alex)CairoPress.plate(g,c,y-3);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');

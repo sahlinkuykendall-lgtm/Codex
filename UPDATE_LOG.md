@@ -12,6 +12,13 @@ Other docs:
 
 ---
 
+## POKE-STYLE P1.20 — 2026-12-28 — (branch `chatgbt-version`) Field games
+
+- Giza and the alternate openings get clearer instruments, a new night pursuit, paired seal magnifiers, rescue controls and pausable help.
+- Cairo gets chase obstacles, an ink viewer, timing choices at the wedding and previews for street puzzles. Alexandria adds sonar, underwater reserves, a quiet glide, new rescue controls and a carbon sheet for the Journalist.
+- Across the expedition, twenty activity types now include live feedback and practice. Try linked seals, a moving pick, a swinging rope, steering and braking, drifting rescue loads or brushing sand off a glazed relief.
+- See the [field guide](story/FIELD_GAMES_P120.md) for the controls and check results. Open `poke.html#trials` to practice without changing the campaign.
+
 ## POKE-STYLE P1.10 — 2026-12-28 — (branch `chatgbt-version`) The towns along the way
 
 - Look for small envelopes in Saqqara, Marsa Tarfa and Port Said. Work in any of the four openings can lead to introductions in Cairo. The Giza camp layout and its story are unchanged.

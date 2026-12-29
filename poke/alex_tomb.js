@@ -9,7 +9,8 @@ const AlexTomb=(()=>{
     const guards=[271,553],screens=[165,363,657];
     const symbols=['Sun','Reed','Wave'];
     const width=s=>[800,560,480,480][s.area];
-    const beam=(s,i)=>.88*sin(s.t*1.67+i*1.9);
+    const distracted=(s,i)=>s.lure===i&&s.t<s.until;
+    const beam=(s,i)=>distracted(s,i)?s.aim:.88*sin(s.t*1.67+i*1.9);
     const shelter=(s)=>s.low&&screens.some(x=>abs(s.x-x)<33&&s.y<201);
     const guarded=s=>!s.permit&&!s.clear&&s.area===0;
     const action=(name,x,y,help)=>({name,x,y,help});
@@ -32,11 +33,11 @@ const AlexTomb=(()=>{
     }
     function start(c){
         const s=c.activity={kind:'tomb',permit:!!c.f.ch3_permit,early:c.old.flags.ch2_reader==='foundation',
-            sling:c.f.ch3_drain==='hoist',t:0,step:0,tries:0,cistern:false,fragment:false,clear:false,photo:false,ring:0,order:[],task:0,seconds:22};
+            pebbles:2,sling:c.f.ch3_drain==='hoist',t:0,step:0,tries:0,cistern:false,fragment:false,clear:false,photo:false,ring:0,order:[],task:0,seconds:22};
         place(s,0,748,196);
         say(s,s.permit?'The Ministry seal':'After closing',s.permit?
             'The watchman initials your permit. “The gallery runs west. The damp stops at the last block. I always wondered why.”':
-            'Reach the marked stone to the west. Hold V to crouch behind the low stone barriers. Cross between sweeps of the guard lamps.');
+            'Reach the marked stone to the west. Hold V behind a stone barrier. From cover, throw a pebble with F to draw a lamp aside. You have two.');
     }
     function leave(c,s){
         const prev=s.page;
@@ -60,15 +61,26 @@ const AlexTomb=(()=>{
         s.page.shot='passage';
         Sfx.tone(86,.63,'triangle',.09,43);
     }
+    // Two ratchets share a sluice. The broad teeth lift two steps, the
+    // fine teeth bleed one. Moving the lever is immediately reversible.
     function cistern(s){
-        const wrong=()=>say(s,'A cold splash','The carved boat bumps the stone lip. Its prow needs to rise to the green mark.');
-        ask(s,'The flooded cistern','A small bronze boat floats two finger widths below a green exit slot. Each notch of the sluice raises the water by one finger.',[
-            ['Open one notch',wrong],['Open two notches',()=>{
-                s.cistern=true;Sfx.save();
-                say(s,'In the boat','A blue faience seal rolls through the slot into your palm. An impression on the stern shows a small hand leading a large one.');
-                s.page.shot='sluice';
-            }],['Open three notches',wrong],['Leave it alone',()=>{}]]);
-        s.page.shot='boat';
+        s.gate={large:0,small:0,water:0,t:0};
+    }
+    function sluice(s,dt,I){
+        const p=s.gate;
+        p.t+=dt;
+        if(I.left||I.right||I.up||I.down){
+            p.large=clamp(p.large+Number(!!I.right)-Number(!!I.left),0,4);
+            p.small=clamp(p.small+Number(!!I.up)-Number(!!I.down),0,3);
+            Sfx.move();p.tried=false;
+        }
+        const target=2*p.large-p.small;
+        p.water=Game.set.motion?target:p.water+(target-p.water)*min(1,dt*10);
+        if(!I.ok)return;
+        if(target!==5){p.tried=true;Sfx.back();return;}
+        s.gate=null;s.cistern=true;Sfx.save();
+        say(s,'In the boat','A blue faience seal rolls through the slot into your palm. An impression on the stern shows a small hand leading a large one.');
+        s.page.shot='sluice';
     }
     function cipher(s){
         s.lock=false;s.order=[];
@@ -79,12 +91,53 @@ const AlexTomb=(()=>{
             say(s,'Lena Brandt','Water runs under the slab across her leg. She pushes her radio up onto the ledge. “Tell them the top step’s rotten.”',()=>rescue(s));
         });
     }
+    function resetHoist(s,manual,slow){
+        place(s,2,172,207);
+        s.slow=slow;s.manual=manual;s.seconds=s.sling?32:22;s.task=0;
+        s.gear=null;s.rescue=null;
+    }
     function rescue(s){
         const limit=s.sling?32:22;
-        ask(s,'The broken hoist','Wind the left drum, release the right pin, then lift the slab beside Lena. Reach each point and press E.'+(Game.set.motion?'':' The timed rescue gives you '+limit+' seconds.'),[
-            [Game.set.motion?'Take the hoist   /   No timer':'Take the hoist',()=>{s.slow=!!Game.set.motion;s.seconds=limit;s.task=0;}],
+        ask(s,'The broken hoist','Left drum, right pin, then the slab. Press E at each. Lena can guide your hands, or you can work the gears.'+(Game.set.motion?'':' Water rises in '+limit+' seconds.'),[
+            [Game.set.motion?'Follow Lena’s lead   /   No timer':'Follow Lena’s lead',()=>resetHoist(s,false,!!Game.set.motion)],
             ['Leave her and enter the dry room',()=>chamber(s,'left')],
-            ...(!Game.set.motion?[['Take the hoist   /   No timer',()=>{s.slow=true;s.task=0;}]]:[])]);
+            ...(!Game.set.motion?[['Follow Lena’s lead   /   No timer',()=>resetHoist(s,false,true)]]:[]),
+            ['Work the gears yourself   /   No timer',()=>resetHoist(s,true,true)]]);
+    }
+    function operate(s){
+        s.gear=null;
+        if(s.task===2)return chamber(s,'lifted');
+        s.task++;Sfx.tone(s.task===1?134:245,.26,'triangle',.1,84);
+    }
+    const turn=['up','right','down','left'],arrows=['↑','→','↓','←'];
+    function gearKeys(s,dt,I){
+        const p=s.gear;
+        p.miss=max(0,p.miss-dt);
+        if(I.tool)return operate(s);
+        if(s.task===0){
+            const next=turn.findIndex(k=>I[k]);
+            if(next===-1&&!I.ok)return;
+            if(next===p.n){
+                p.n++;Sfx.move();
+                if(p.n===4)return operate(s);
+                p.miss=0;return;
+            }
+        }else if(s.task===1){
+            const delta=Number(!!I.up)-Number(!!I.down);
+            if(delta){p.n=clamp(p.n+delta,0,5);p.miss=0;Sfx.move();}
+            if(!I.ok)return;
+            if(p.n===3)return operate(s);
+        }else{
+            // The lever changes sides as the pawl passes the centre.
+            const push=p.n%2?I.right:I.left;
+            if(push){
+                p.n++;p.miss=0;Sfx.move();
+                if(p.n===4)return operate(s);
+                return;
+            }
+            if(!I.left&&!I.right&&!I.ok)return;
+        }
+        p.miss=1;Sfx.back();
     }
     function chamber(s,result){
         s.rescue=result;
@@ -93,6 +146,10 @@ const AlexTomb=(()=>{
             left:'You step over the sill. Behind you, Lena loops her belt around the rail and starts working the buckle through the gap.',
             late:'The drum slips. “Out of the way.” Lena saws through her bootlace and braces against the rail. One foot starts to slide free.'
         };
+        if(result==='late')return ask(s,'Lena Brandt',words.late,[
+            ['Take her lead and move on',()=>place(s,3,111,209)],
+            ['Retry the rescue',()=>resetHoist(s,false,false)],
+            ['Retry without a timer',()=>resetHoist(s,false,true)]]);
         say(s,'Lena Brandt',words[result],()=>{
             place(s,3,111,209);Sfx.tone(196,.45,'triangle',.09,392);
         });
@@ -105,8 +162,9 @@ const AlexTomb=(()=>{
             s.fragment=true;
             return say(s,'Hall of Caracalla','A scrap of a letter lies in a hollow beside the bones. “The boy slept on my coat. If the list is ever copied, give his mother my place on it.”  — Petamun');
         case 'lock':s.lock=true;return;
-        case 'winch':case 'pin':s.task++;Sfx.tone(s.task===1?134:245,.26,'triangle',.1,84);return;
-        case 'pull':return chamber(s,'lifted');
+        case 'winch':case 'pin':case 'pull':
+            if(s.manual){s.gear={n:0,miss:0};Sfx.tick();return;}
+            return operate(s);
         case 'photo':
             s.photo=true;Sfx.tick();
             say(s,'Four shelves of ten','The labels fill the viewfinder. Forty rolls, each with its own seal. You take an extra photograph where a fold hides part of a line.');
@@ -139,6 +197,7 @@ const AlexTomb=(()=>{
         const s=c.activity;
         if(I.back||I.menu){
             if(s.page?.leaving){s.page.choices[0][1]();return;}
+            if(s.gate||s.gear){s.gate=s.gear=null;return;}
             if(!s.page&&s.lock){s.lock=false;return;}
             return leave(c,s);
         }
@@ -150,6 +209,8 @@ const AlexTomb=(()=>{
             if(I.ok){s.page=null;Sfx.tick();if(p.choices)p.choices[p.sel][1]();else p.done?.();}
             return;
         }
+        if(s.gate)return sluice(s,dt,I);
+        if(s.gear)return gearKeys(s,dt,I);
         if(s.lock)return sealKeys(s,I);
         s.t+=dt;
         const k=Game.keys,dx=Number(!!k.right)-Number(!!k.left),dy=Number(!!k.down)-Number(!!k.up);
@@ -170,7 +231,14 @@ const AlexTomb=(()=>{
         s.walk=travel>0;s.step+=travel/3.6;
         if(s.walk)s.dir=dx?(dx<0?DIR.left:DIR.right):dy<0?DIR.up:DIR.down;
         if(guarded(s)){
+            if(I.pebble&&shelter(s)&&s.pebbles>0){
+                s.pebbles--;s.lure=s.x>500?1:0;s.until=s.t+3.5;
+                // Throw behind the guard. His cone and its hit test turn together.
+                s.aim=s.x<guards[s.lure]?1.1:-1.1;
+                Sfx.tick();
+            }
             s.seen=!shelter(s)&&guards.some((x,i)=>{
+                if(distracted(s,i))return false;
                 const dy=s.y-110;
                 return abs(s.x-x-dy*beam(s,i))<dy*.38+6;
             });
@@ -391,9 +459,15 @@ const AlexTomb=(()=>{
             if(!watchman)watchman=personSheet({skin:3,head:'cap',headCol:CLOTH.navy,top:CLOTH.indigo,topKind:'utility',legs:CLOTH.navy,face:'tache'});
             for(let i=0;i<2&&!s.clear;i++){
                 const x=guards[i],v=beam(s,i);
-                actor(a,s,watchman,x-7,134,DIR.down);
+                actor(a,s,watchman,x-7,134,distracted(s,i)?DIR.up:DIR.down);
                 if(!s.permit){
-                    for(const b of [.38,.26,.105]){
+                    if(distracted(s,i)){
+                        const q=x+v*56;
+                        for(const b of [.38,.22,.09])a.poly([[x-4,110],[x+4,110],[q+56*b,54],[q-56*b,54]],'#ffea9a45');
+                        a.ell(q,55,6,2,ink).ell(q,54,4,2,mist);
+                        diamond(a,x-7,85,6,ink);label(g,'!',x-7,78,gold,'center');
+                        a.r(x-21,73,28,3,ink).r(x-21,73,round(28*(s.until-s.t)/3.5),3,mint);
+                    }else for(const b of [.38,.26,.105]){
                         a.poly([[x-4,110],[x+4,110],[x+132*(v+b)+5,242],[x+132*(v-b)-5,242]],b===.38?'#ffefac4f':'#fff7b927');
                     }
                     halo(g,x,110,22,'#fff8be',.7);a.ell(x,110,3,3,ivory);
@@ -402,13 +476,37 @@ const AlexTomb=(()=>{
             lamp(a,86,96,t);lamp(a,709,91,t);
         }else if(s.area===1){
             lamp(a,136,101,t);lamp(a,394,101,t);
+            if(s.lock)for(let i=0;i<3;i++){
+                const x=257+36*i,done=s.order.includes(i);
+                if(!done&&s.ring!==i)continue;
+                const col=done?mint:gold;
+                a.r(x-13,67,26,46,col).r(x-12,68,24,44,done?'#224254':night);
+                glyph(a,i,x,87,col);
+                halo(g,x,87,26,col,.25);
+                if(done)diamond(a,x,105,3,mint);
+            }
             halo(g,266,110,94,'#2cbccc',.23);
         }else if(s.area===2){
             if(!lena)lena=personSheet(LOOKS.lena);
-            actor(a,s,lena,241,156,DIR.down,'low');
+            const slack=s.task===0?18:0;
+            for(const x of [72,408]){
+                const mid=(x+240)/2;
+                for(let j=0;j<3;j++)a.line(x,118+j,mid,81+slack+j,j===1?gold:ink)
+                    .line(mid,81+slack+j,240,44+j,j===1?gold:ink);
+            }
+            const freed=s.rescue==='lifted',time=Game.set.motion?2:s.page?.elapsed||0;
+            const lift=freed?round(54*min(1,time*1.6)):0;
+            wheel(a,240,45,13,s.task*.8+lift*.08);
+            for(const x of [216,263])a.line(240,54,x,156-lift,gold).line(241,54,x+1,156-lift,ink);
+            if(freed){
+                const f=clamp((time-.35)*2,0,1);
+                actor(a,s,lena,241+f*63,156,DIR.right,f===1?'idle':f?'walk':'low',floor(f*11));
+            }else actor(a,s,lena,241,156,DIR.down,'low');
+            g.save();g.translate(0,-lift);
             a.poly([[202,168],[211,144],[239,152],[263,144],[278,169]],'#251e34')
               .poly([[211,146],[257,151],[275,163],[205,165]],'#645b73')
               .line(210,145,256,150,'#b79a7e').line(238,149,232,163,ink);
+            g.restore();
             for(let i=0;i<2;i++)a.ell(i?408:72,125,3,3,s.task>i?mint:rose);
             lamp(a,147,88,t);
         }else{
@@ -433,7 +531,7 @@ const AlexTomb=(()=>{
             if(y>=row)a.ell(x,y,14,3,'#a7efe599').ell(x,y-1,12,2,'#14698d');
         }
         for(let i=0;i<36;i++)a.px((i*1993+9*sin(t+i)+10)%w,29+(i*133+5*t)%188,i%4?'#ffeeb97c':'#fff9de');
-        if(s.lock||s.page)return;
+        if(s.gate||s.gear||s.lock||s.page)return;
         const active=near(s);
         for(const p of points(s)){
             const y=(p.name==='letter'?172:p.name==='pull'?102:116)+round(2*sin(t*3));
@@ -473,9 +571,8 @@ const AlexTomb=(()=>{
             const off=round(158*(1-(1-min(1,t/.7))**3));
             for(let z=-96;z<96;z+=27)slab(a,-221-off,z,250,27,'#554458','#9e7163');
             a.r(24-off,-100,4,200,ink).vl(21-off,-100,200,ochre);
-        }else if(p.shot==='boat'||p.shot==='sluice'){
-            const open=p.shot==='sluice';
-            const rise=open?round(20*min(1,t*1.8)):0,travel=open?round(48*clamp((t-.55)*1.6,0,1)):0;
+        }else if(p.shot==='sluice'){
+            const rise=20,travel=round(48*clamp(t*1.6,0,1));
             a.r(-220,-70,440,140,'#203c51');
             for(let i=0;i<3;i++)for(const x of [-184,-144,-104,101,141])slab(a,x,-46+i*16,41,17,'#305669','#437485','#183947');
             a.r(-220,4-rise,440,95,'#25637a').hl(-220,3-rise,440,mint);
@@ -486,7 +583,7 @@ const AlexTomb=(()=>{
             g.translate(travel,0);
             a.poly([[-74,-12+z],[-56,-3+z],[9,-3+z],[39,-15+z],[25,4+z],[-59,4+z]],ochre);
             a.line(7,-4+z,39,-16+z,gold).hl(-56,-4+z,65,gold).ell(-26,-9+z,7,6,mint).ell(-26,-9+z,4,4,blue);
-            halo(g,-26,-9,54,'#69eece',.43);
+            halo(g,-26,-9+z,54,'#69eece',.43);
             if(!Game.set.motion)a.hl(-66,5+z,93,gold);
         }else{
             a.r(-220,-80,440,160,'#523142');
@@ -515,19 +612,88 @@ const AlexTomb=(()=>{
         }
         g.restore();
     }
+    // Brass windlass, with the handle at the current tooth.
+    function wheel(a,x,y,r,angle){
+        for(const [d,col] of [[0,ink],[2,gold],[4,'#8f4f36'],[7,night]])a.ell(x,y,r-d,r-d,col);
+        for(let i=0;i<8;i++){
+            const q=angle+i*Math.PI/4;
+            a.line(x,y,x+cos(q)*(r-3),y+sin(q)*(r-3),i%2?ochre:gold);
+        }
+        a.ell(x,y,5,5,ink).ell(x,y,4,4,ochre).hl(x-2,y-1,5,gold);
+        const u=x+sin(angle)*(r-4),v=y-cos(angle)*(r-4);
+        a.ell(u,v,5,5,ink).ell(u,v,3,3,mint);
+    }
+    function gateView(a,p){
+        const g=a.g,level=p.large*2-p.small,t=Game.set.motion?0:p.t;
+        const y=151-round(10*p.water),target=101;
+        box(a,20,31,440,205,ochre);
+        label(g,'Float the boat into the green slot',240,39,gold,'center');
+        a.r(32,59,416,132,'#23445a');
+        for(let j=0;j<6;j++)for(let i=0;i<10;i++)
+            slab(a,32+i*41,59+j*22,42,22,(i+j)%3?'#294760':'#2a4e67','#375e72','#132438');
+        a.r(32,y+5,416,190-y,'#185e79').hl(32,y+5,416,mint);
+        for(let i=0;i<48;i++)a.hl(36+(i*157)%390+sin(t+i)*3,y+7+(i*43)%max(2,185-y),8+i%14,'#519eb0');
+        a.r(303,63,39,125,ink).r(303,target-6,35,13,mint).r(306,target-4,32,9,night);
+        for(let i=-3;i<=8;i++)a.hl(291,151-i*10,12,i===5?mint:mist);
+        const col=level===5?mint:gold;
+        for(let i=0;i<8;i++)a.hl(249+i*6,151-10*level,4,col);
+        a.poly([[154,y-13],[183,y-2],[220,y-2],[248,y-14],[238,y+5],[171,y+5]],'#b7613a')
+            .line(154,y-13,181,y-2,gold).hl(181,y-2,42,gold).line(221,y-2,248,y-14,gold)
+            .ell(204,y-8,7,7,mint).ell(204,y-8,4,4,blue).hl(175,y+2,62,ivory);
+        halo(g,204,y-8,35,mint,.35);
+        for(const [x,n,hint] of [[88,p.large,'← →   Inlet ×2'],[394,p.small,'↑ ↓   Drain ×1']]){
+            a.r(x-49,72,98,100,'#09162af2').hl(x-49,72,98,ochre);
+            wheel(a,x,109,30,n*Math.PI/4);
+            label(g,hint,x,148,ivory,'center',92);
+            a.r(x-6,102,13,14,ink);label(g,''+n,x,102,ivory,'center');
+        }
+        label(g,'Water   '+level+' / 5      '+(level===5?'E   Launch':level>5?'Lower the boat':'Raise the boat'),240,201,p.tried?rose:col,'center');
+        label(g,'← →   Fill by two      ↑ ↓   Drain by one      Esc   Back',240,250,mint,'center',456);
+    }
+    function gearView(a,s){
+        const g=a.g,p=s.gear,n=p.n,col=p.miss?rose:mint;
+        box(a,64,37,352,190,ochre);
+        label(g,['Drum   /   Turn clockwise','Pin   /   Line up the bolt','Lever   /   Raise the slab'][s.task],240,49,gold,'center');
+        a.r(80,73,320,115,'#1d2a41');
+        for(const x of [87,393])for(const y of [80,181])a.ell(x,y,3,3,ink).hl(x-2,y,5,ochre);
+        if(!s.task){
+            wheel(a,240,130,37,n*Math.PI/2);
+            for(const [i,[x,y]] of [[240,75],[296,123],[240,169],[184,123]].entries())
+                label(g,arrows[i],x,y,i===n?col:i<n?gold:mist,'center');
+        }else if(s.task===1){
+            const y=170-n*16;
+            for(let i=0;i<=5;i++)a.hl(146,170-i*16,177,i===3?mint:'#34425b');
+            slab(a,277,81,39,98,'#6b4842');
+            a.r(277,114,40,17,mint).r(279,116,35,13,ink);
+            a.r(154,y-8,120,17,ink).r(160,y-6,115,13,ochre).hl(160,y-4,113,gold)
+             .r(184,y-11,11,23,ink).r(185,y-10,9,21,gold);
+            label(g,n<3?'↑':n>3?'↓':'E',344,116,col,'center');
+        }else{
+            const x=n%2?187:293;
+            a.line(x,99,240,150,ink).line(x+1,99,241,150,gold).ell(x,99,9,9,ink).ell(x,99,7,7,ochre);
+            wheel(a,240,150,26,n*Math.PI/2);
+            label(g,n%2?'→':'←',240,88,col,'center');
+            for(let i=0;i<4;i++)a.r(326,159-i*20,25,14,i<n?mint:ink);
+        }
+        label(g,['Press   '+arrows[n]+'    /    '+n+' of 4 turns','↑ ↓   Align with the slot     E   Slide the pin',
+            (n%2?'→   Push right':'←   Pull left')+'    /    '+n+' of 4 strokes'][s.task],240,199,col,'center',330);
+        label(g,'Q   Ask Lena for this step      Esc   Step back',240,250,mint,'center');
+    }
     function overlay(a,s){
         const g=a.g,p=s.page;
         a.r(0,0,480,22,ink).hl(0,22,480,'#986249').r(0,245,480,25,ink).hl(0,245,480,'#454666');
         diamond(a,12,11,5,gold);diamond(a,12,11,2,ink);
         label(g,names[s.area],24,4,gold,'left',225);
         let title=s.area===0?s.permit?'Permit checked':s.clear?'Changing shifts':'Follow the gallery west':
-            s.area===1?'Find the jackal seal':s.area===2?s.page?'Rising water':s.slow?'Hoist   /   Assisted':'Water rises    '+Math.ceil(s.seconds)+' s':
+            s.area===1?'Find the jackal seal':s.area===2?s.page?'Rising water':s.slow?(s.manual?'Manual hoist':'Hoist   /   Assisted'):'Water rises    '+Math.ceil(s.seconds)+' s':
             s.photo?'Petamun’s letter':'Forty jars';
         if(!s.page&&guarded(s)&&(s.alert>0||s.low)){
             title=shelter(s)?'In cover':s.seen?'In the light':s.low?'Moving quietly':'Out of sight';
             label(g,title,358,4,s.seen?rose:mint,'right',120);
             a.r(370,8,95,7,'#273555').r(371,9,round(93*s.alert),5,s.seen?rose:gold);
         }else label(g,title,467,4,s.area===2&&s.seconds<8?rose:mint,'right',215);
+        if(s.gate)return gateView(a,s.gate);
+        if(s.gear)return gearView(a,s);
         if(p){
             const lines=Txt.wrap(p.text,418),n=p.choices?.length||0,y=237-(35+13*lines.length+n*21);
             if(p.shot)detail(a,p,y);
@@ -563,7 +729,7 @@ const AlexTomb=(()=>{
             return;
         }
         const p0=near(s),dest=points(s)[0];
-        const help=s.area===0&&!p0?(guarded(s)?'←   Head west      V   Crouch by the stone barriers':'←   Head west to the marked stone'):
+        const help=guarded(s)&&shelter(s)&&s.pebbles?'F   Throw a pebble   /   '+s.pebbles+' left':s.area===0&&!p0?(guarded(s)?'←   Head west      V   Crouch by the stone barriers':'←   Head west to the marked stone'):
             (s.x>dest.x+22?'←   ':s.x<dest.x-22?'→   ':s.y>dest.y?'↑   ':'↓   ')+dest.help;
         label(g,p0?'E    '+p0.help:help,13,251,p0?gold:mint,'left',365);
         label(g,'ESC   Exit',467,251,mist,'right',85);

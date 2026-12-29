@@ -114,18 +114,20 @@ const CairoWatch=(()=>{
             ]);
         }];
     }
+    // The HUD, departure check and pursuit share the same sight test.
+    function sees(c,w,d){
+        const {reach,angle}=limits(c,w);
+        if(d>=reach||d>=43&&abs(delta(w.angle-atan2(c.y-w.y,c.x-w.x)))>=angle)return false;
+        if(d>64&&closeToShade(c))return false;
+        return CairoRoute.clear(w.x,w.y,c.x,c.y);
+    }
     function update(c,dt){
         if(!c.watch){spawn(c);return;}
         const w=c.watch;
         if(phase(c)!==w.leg){c.watch=null;return;}
         w.clock+=dt;
-        const d=dist(c,w),bearing=atan2(c.y-w.y,c.x-w.x);
-        const {reach,angle}=limits(c,w);
-        const close=d<43;
-        const inFront=close||abs(delta(w.angle-bearing))<angle;
-        const shade=closeToShade(c)&&d>64;
-        const clear=d<reach&&inFront&&CairoRoute.clear(w.x,w.y,c.x,c.y);
-        w.visible=clear&&!shade;
+        const d=dist(c,w),close=d<43;
+        w.visible=sees(c,w,d);
         w.cover=!w.visible;
         if(!w.started&&hypot(c.x-w.originX,c.y-w.originY)>12)w.started=true;
         if(!w.started)return;
@@ -159,8 +161,7 @@ const CairoWatch=(()=>{
     function door(c,id){
         const w=c.watch;
         if(!w)return;
-        const {reach,angle}=limits(c,w);
-        const visible=dist(c,w)<reach&&abs(delta(atan2(c.y-w.y,c.x-w.x)-w.angle))<angle&&CairoRoute.clear(w.x,w.y,c.x,c.y);
+        const visible=sees(c,w,dist(c,w));
         if(id===w.leg&&w.leg==='roof'&&visible)c.f.watch_lodging=true;
         finish(c,visible?'seen':'lost',id);
     }
@@ -209,13 +210,22 @@ const CairoWatch=(()=>{
             for(;r<reach;r+=3)if(CairoAtlas.solid(w.x+dx*r,w.y+dy*r))break;
             pts.push([round(x+dx*(r-2)),round(y+dy*(r-2))]);
         }
+        // At arm’s length he hears you from behind too. Clip this arc
+        // against the same walls as the forward field.
+        const split=pts.length;
+        for(let i=0;i<=28;i++){
+            const theta=w.angle+angle+(2*PI-2*angle)*i/28,dx=cos(theta),dy=sin(theta);
+            let r=3;
+            for(;r<min(reach,43);r+=3)if(CairoAtlas.solid(w.x+dx*r,w.y+dy*r))break;
+            pts.push([round(x+dx*(r-2)),round(y+dy*(r-2))]);
+        }
         const a=pa(g),color=w.heat>.68?'#ff7753':'#ffcf81';
-        a.poly([[x,y],...pts],color+'2b');
+        a.poly(pts,color+'2b');
         for(let i=1;i<pts.length;i++){
             const p=pts[i-1],q=pts[i];
             if(hypot(p[0]-q[0],p[1]-q[1])<23)a.line(...p,...q,color+'90');
         }
-        for(const p of [pts[0],pts[pts.length-1]])a.line(x,y,...p,color+'8a');
+        for(const [i,j] of [[0,pts.length-1],[split-1,split]])a.line(...pts[i],...pts[j],color+'8a');
     }
     let reader;
     function layers(g,c,cx,cy,layers,actor,cast){
@@ -251,7 +261,9 @@ const CairoWatch=(()=>{
         const w=c.watch;if(!w)return;
         const a=pa(g),width=Game.VW,mid=width>>1;
         const col=w.cover?mint:w.heat>.62?peach:amber;
-        const t=w.cover?'Out of sight   /   Keep moving':c.low?'Keeping low   /   Avoid his view':w.heat>.62?'He’s lifting his phone':!w.started?'Newspaper   /   Hold V for cover':'A tail   /   V   Move quietly';
+        const t=!w.started?'A tail   /   Hold V to see his view':w.cover?'Hidden   /   Stay out of sight':
+            w.heat>.62?'He’s calling   /   Break sight':dist(c,w)<43?'Too close   /   Step away':
+            c.low?'In sight   /   Hide by a stall':'In sight   /   V   Move quietly';
         const size=min(width-20,max(175,Txt.width(t)+26)),x=mid-(size>>1);
         a.r(x,46,size,22,'#0c152bf2').hl(x,46,size,'#735845').r(x+4,64,size-8,2,'#465267')
             .r(x+4,64,round((size-8)*(w.cover?min(1,w.escape/(helped(c)?1.2:1.85)):w.heat)),2,col);

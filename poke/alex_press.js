@@ -179,17 +179,26 @@ const AlexPress=(()=>{
         const other=tag==='R 16'?'R 19':'R 16';
         const slips=[['W 47',other],['W 74',tag]];
         slips.splice(match,0,['W 47',tag]);
-        c.activity={kind:'docket',match,slips,pos:0};
+        c.activity={kind:'docket',match,slips,pos:0,offset:2,carbon:false};
     }
     function update(c,I){
         const a=c.activity;
         if(I.back||I.menu)return c.resolve({left:true});
+        if(I.tool){a.carbon=!a.carbon;a.hint=null;Sfx.tick();return;}
+        if(a.carbon&&(I.up||I.down)){
+            a.offset=Math.max(-3,Math.min(3,a.offset+(I.down?1:-1)));
+            a.hint=null;Sfx.move();return;
+        }
         if(I.left||I.right||I.up||I.down){
             a.pos=(a.pos+(I.left||I.up?2:1))%3;a.hint=null;Sfx.move();
         }
         if(!I.ok)return;
+        if(a.carbon&&a.offset){
+            a.hint=a.offset<0?'The lower strip sits too far left. Press ↓.':'The lower strip sits too far right. Press ↑.';
+            Sfx.back();return;
+        }
         if(a.pos===a.match)return c.resolve({won:true});
-        a.hint=a.slips[a.pos][0]===a.slips[a.match][0]?'The sling tag is different. Check the R number.':'Check the order of the digits on the W slip.';
+        a.hint=a.carbon?(a.slips[a.pos][0]===a.slips[a.match][0]?'The right half doesn’t line up. Try another slip.':'The left half doesn’t line up. Try another slip.'):a.slips[a.pos][0]===a.slips[a.match][0]?'The sling tag is different. Check the R number.':'Check the order of the digits on the W slip.';
         Sfx.back();
     }
     function matched(c){
@@ -214,6 +223,44 @@ const AlexPress=(()=>{
         ]);
     }
 
+    // A second way to identify the return. Compare the punched edges on
+    // the carbon copies, sliding one against the other on the light box.
+    function lightbox(g,a,s,u,y,width,height){
+        const {floor,min}=Math;
+        const x=u-(width>>1),base=y+floor(height*.52),cell=floor((width-22)/22);
+        const cream='#ffecc5',amber='#ffc065',mint='#82efd2',ink='#132239';
+        const step=min(31,floor((height-76)/2));
+        const holes=([w,r])=>(w==='W 47'?'01100101':'01011001')+(r==='R 16'?'00101110':'01100110');
+        a.r(x,y+22,width,height-22,ink);
+        label('Align the holes on both strips',y+24,cream);
+        function label(t,v,col){GizaArrival.label(g,t,u,v,col,'center',width-10);}
+        a.r(x+4,base-step-3,width-8,step*2+7,'#6198a1');
+        for(let z=0;z<width-12;z+=9)a.vl(x+7+z,base-step-3,step*2+7,'#7fbbbd');
+        for(const [j,k] of [s.match,s.pos].entries()){
+            const bits=holes(s.slips[k]),left=u+(j*s.offset-8)*cell,v=base+(j?1:-step);
+            a.r(left,v,cell*16,step,j?'#dfab65':cream).hl(left,v,cell*16,'#fffbdd');
+            for(let i=0;i<bits.length;i++){
+                const p=left+i*cell;
+                const hole=bits[i]==='1';
+                a.vl(p,v+1,step-1,i===8?ink:'#c48658');
+                if(hole)a.r(p+2,v+2,cell-3,step-4,ink).hl(p+2,v+2,cell-3,'#894f42');
+                else a.px(p+(cell>>1),v+(step>>1),'#9f643d');
+            }
+        }
+        if(height>=215){
+            label('LANDING SLIP',base-step-26,amber);
+            label('RETURN DOCKET',base+step+11,mint);
+            for(const edge of [base-step-20,base+step+17]){
+                a.hl(x+14,edge,(width>>1)-83,'#365675').hl(u+69,edge,(width>>1)-83,'#365675');
+            }
+        }
+        for(const side of [-1,1]){
+            const p=u+side*cell*8;
+            a.poly([[p,base-step],[p-4,base-step-6],[p+4,base-step-6]],amber);
+        }
+        label(s.hint||'Return 0'+(s.pos+1)+' / 03     ↑ ↓   Slide lower strip',y+height-36,s.hint?amber:cream);
+        label('← →   Slip     E   Match     Q   Return to desk',y+height-20,mint);
+    }
     function draw(g,c){
         const {min,max,floor}=Math,w=Game.VW,h=Game.VH,a=pa(g),s=c.activity;
         const ink='#132239',cream='#ffecc5',teal='#276778',gold='#ffc065',mint='#82efd2';
@@ -240,6 +287,7 @@ const AlexPress=(()=>{
             a.ell(x,y+13,3,3,'#774139').ell(x,y+12,2,2,gold).hl(x-1,y+12,3,'#80484b');
         }
         label('THEODORA    /    EQUIPMENT RETURNS',u,y+6,gold,width-24);
+        if(s.carbon){lightbox(g,a,s,u,y,width,height);g.restore();return;}
         a.r(left+3,ref+3,width,rh,'#091929').r(left,ref,width,rh,cream).hl(left,ref,width,'#fff8dc');
         const art=width>276?61:0;
         if(art){
@@ -286,7 +334,7 @@ const AlexPress=(()=>{
             }
         }
         label(s.hint||'Match both marks on the landing slip.',u,y+height-(tight?37:46),s.hint?gold:cream,width-8);
-        label('← →   Select     E   Compare     Esc   Leave',u,y+height-(tight?22:27),mint,width-7);
+        label(width<355?'← →   Slip    Q   Carbon    E   Check':'← →   Slip     Q   Carbon copy     E   Check     Esc   Leave',u,y+height-(tight?22:27),mint,width-7);
         g.restore();
     }
     return {pages,arrival,lead,recollection,detail,offer,berth,start,update,matched,draw};

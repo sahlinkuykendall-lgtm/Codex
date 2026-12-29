@@ -9,11 +9,11 @@
         const game=MINIS[name],start=game.start,step=game.update;
         game.start=function(opts){
             const S=start.call(this,opts);
-            if(area().giza)setup(S);
+            if(area().giza||name==='sieve')setup(S);
             return S;
         };
         game.update=function(S,dt,I,keys={},pressed=false,released=false){
-            if(!area().giza)return step.call(this,S,dt,I,keys,pressed,released);
+            if(!area().giza&&name!=='sieve')return step.call(this,S,dt,I,keys,pressed,released);
             play.call(this,S,dt,I,keys,pressed,released,step);
         };
     }

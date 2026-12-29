@@ -218,9 +218,23 @@ const Alex=(()=>{
             if(a.kind==='docket')return AlexPress.update(c,I);
             if(I.back||I.menu)return c.resolve({left:true});
             const stars=a.kind==='stars',n=stars?8:3;
-            if(I.left||I.right){a.pos=(a.pos+(I.left?-1:1)+n)%n;a.hint=false;Sfx.move();}
+            // The free bearings are an optional independent-ring puzzle.
+            // Q snaps the mechanism back onto its original shared axle.
+            if(stars&&I.tool){
+                a.rings=a.rings?null:[0,5,2];a.rim=0;a.hint=false;a.offset=0;Sfx.tick();
+            }
+            if(!stars&&I.cam){a.trace=!a.trace;a.hint=false;Sfx.tick();}
+            if(a.rings&&(I.up||I.down)){
+                a.rim=(a.rim+(I.down?1:2))%3;a.offset=0;a.hint=false;Sfx.move();
+            }
+            if(I.left||I.right){
+                const d=I.left?-1:1;
+                if(a.rings)a.rings[a.rim]=(a.rings[a.rim]+d+n)%n;
+                else a.pos=(a.pos+d+n)%n;
+                a.offset=d;a.hint=false;Sfx.move();
+            }else if(a.offset)a.offset*=Math.max(0,1-18*dt);
             if(I.ok){
-                if(a.pos===(stars?3:1))return c.resolve({won:true});
+                if(a.rings?a.rings.every(n=>n===3):a.pos===(stars?3:1))return c.resolve({won:true});
                 a.hint=true;Sfx.back();
             }
             return;

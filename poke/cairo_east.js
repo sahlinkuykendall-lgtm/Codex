@@ -70,6 +70,7 @@ const CairoEast=(()=>{
             }]]:[]),
             ['Scratch the race. Fit the box.',settle],later
         ]);
+        c.dialog.study='fig';
     }
 
     // Ramses. The direction on the block is reversed in the printed proof.
@@ -111,6 +112,7 @@ const CairoEast=(()=>{
                 ]);
             }]]:[]),later
         ]);
+        c.dialog.study='press';
     }
 
     // City of the Dead. A family's own mosaic, separate from the deed and shrine.
@@ -189,6 +191,7 @@ const CairoEast=(()=>{
             [ear?'Sing when the needle shows.':'Knot the thread on beat two.',()=>finish(false)],
             ...(c.old.night_guest_help==='drummer'?[['Play Aziz’s answering beat.',()=>finish(true)]]:[]),later
         ]);
+        c.dialog.study='binding';
     }
     return {use,label,active};
 })();

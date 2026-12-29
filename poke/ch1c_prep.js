@@ -140,18 +140,22 @@ MINIS.lockpick = {
         if (S.fin) return;
         S.time -= dt; S.msgT -= dt;
         if (S.time <= 0) { Sfx.tone(120, 0.3, 'square', 0.06); Mini.finish({ caught: true }, S.opts.outLine || 'Footsteps on the concrete, and then a torch, right in your face.', S.opts.outBig || 'CAUGHT'); S.fin = true; return; }
-        if (I.left || I.right) { S.sel = (S.sel + (I.left ? S.pins.length - 1 : 1)) % S.pins.length; Sfx.move(); }
+        if (!keys.act && !released && (I.left || I.right)) { S.sel = (S.sel + (I.left ? S.pins.length - 1 : 1)) % S.pins.length; Sfx.move(); }
         const P = S.pins[S.sel], SH = 46;                                         // the shear line, in px above the plug's floor
         for (const q of S.pins) { q.flash = Math.max(0, q.flash - dt); if (!q.set && q !== P) q.p = Math.max(0, q.p - 90 * dt); }
-        if (P.set) return;
+        if (!keys.act) S.coolOff = false;
+        if (P.set || S.coolOff) return;
         if (keys.act) {
             P.p += P.speed * dt;
-            if (P.key + P.p > SH + S.band + 9) { P.p = 0; S.noise++; S.time -= 1.5; S.msg = 'Too far: it oversets with a clank.'; S.msgT = 1.6; Sfx.tone(180, 0.1, 'square', 0.06); }
+            if (P.key + P.p > SH + S.band + 9) { P.p = 0; S.coolOff = true; S.noise++; S.time -= 1.5; S.msg = 'Too far: it oversets with a clank.'; S.msgT = 1.6; Sfx.tone(180, 0.1, 'square', 0.06); }
         } else if (released) {
             const gap = P.key + P.p;
             if (Math.abs(gap - SH) <= S.band) {
                 if (this.binding(S) === S.sel) { P.set = true; P.flash = 0.5; Sfx.tone(1200, 0.04, 'square', 0.05); S.msg = 'Click.'; S.msgT = 0.8; }
                 else { S.msg = 'It springs back: that one isn\'t binding yet.'; S.msgT = 1.4; Sfx.tone(300, 0.05, 'triangle', 0.04); }
+            } else {
+                S.msg = gap < SH ? 'Early. Lift a little higher.' : 'Late. Release sooner.';
+                S.msgT = 1;
             }
         } else P.p = Math.max(0, P.p - 90 * dt);
         if (S.pins.every(q => q.set)) { S.fin = true; skillXP('lockpicking', 30, 'a padlock'); Sfx.get(); Mini.finish({ opened: true, noise: S.noise }, 'The shackle jumps with a soft clack. The padlock hangs open in your hand.', 'OPEN'); }

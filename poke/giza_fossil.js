@@ -369,8 +369,8 @@
         const c=S.timer>0&&S.strain?red:win?mint:paper;
         if(win)label(A,instruction,w>>1,h-21,c,'center');
         else{
-            label(A,instruction,11,h-21,c,'left',w-100);
-            label(A,'ESC  Leave',w-10,h-21,muted,'right');
+            label(A,instruction,11,h-21,c,'left',w-165);
+            label(A,'P Help   Q '+(S.fieldSlow?'Slow ✓':'Slow')+'   ESC Leave',w-10,h-21,S.fieldSlow?mint:muted,'right',144);
         }
         if(!S.howto&&!exit)return;
         A.r(0,0,w,h,'#03071bc4');

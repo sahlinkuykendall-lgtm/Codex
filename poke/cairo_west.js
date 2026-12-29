@@ -75,10 +75,13 @@ const CairoWest=(()=>{
                     ['Send it home to his aunt.',()=>resolve(false)]
                 ]);
                 if(!glass)say('Atef','He lays a ruler down the middle of the print. “Two views joined together. He must have been quick.”',offer);
-                else ask('Atef','The boy at opposite ends. Half a bridge on each plate. Someone has taped the maker’s slip to the edge of the glass.',[
-                    ['Match the two halves of the bridge.',()=>say('The panorama','The boats line up. Across the join, in pencil, “Salma Fahmy. My brother beat me to the second view.” Below it, “Blue by Warda Ali.”',offer)],
-                    ['Line up the boy’s two faces.',()=>say('Atef','“You’ve got him standing in the river.” He turns one sleeve. “Try the bridge.”')]
-                ]);
+                else {
+                    ask('Atef','The boy at opposite ends. Half a bridge on each plate. Someone has taped the maker’s slip to the edge of the glass.',[
+                        ['Match the two halves of the bridge.',()=>say('The panorama','The boats line up. Across the join, in pencil, “Salma Fahmy. My brother beat me to the second view.” Below it, “Blue by Warda Ali.”',offer)],
+                        ['Line up the boy’s two faces.',()=>say('Atef','“You’ve got him standing in the river.” He turns one sleeve. “Try the bridge.”')]
+                    ]);
+                    c.dialog.study='plates';
+                }
             }
         }
 
@@ -98,6 +101,7 @@ const CairoWest=(()=>{
                     (saw('samira')?'One of the pair is the coat button from inside. ':'')+'“Which die first?”',[
                     ['Move four, then two.',()=>play(false)],['Move two, then four.',()=>play(true)]
                 ]);
+                c.dialog.study='tawla';
             }else if(!pending){
                 const open=state==='open';
                 say(first?'Amal':'Hany',first?(open?'The spare seat has a name chalked on it. Someone’s rubbed out HANY and written WHOEVER GETS OFF LAST.':

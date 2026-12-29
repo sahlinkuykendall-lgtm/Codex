@@ -14,6 +14,20 @@ const AlexDive=(()=>{
     const rocks=[[972,311,216,308],[345,633,148,310],[1410,735,159,210],[1815,799,370,145]];
     const sites=[[243,754,'Royal quay'],[1080,282,'Twin colossi'],[1745,696,'Sphinx avenue']];
     const coins=[[266,308],[103,812],[470,612],[715,239],[755,772],[1144,648],[1398,418],[1770,199],[2097,375],[2176,766]];
+    // Sonar plots loose finds and reserve cylinders only for this descent.
+    const tanks=[[655,705],[1568,274]],range=435;
+    function echo(c,d){
+        d.pulse={x:d.x,y:d.y,start:d.t};
+        let count=0;
+        coins.forEach((p,i)=>{
+            if(!c.f.ch3_coins?.includes(i)&&close(d,p,range)){d.found[i]=true;count++;}
+        });
+        tanks.forEach((p,i)=>{
+            if(!d.used[i]&&close(d,p,range)){d.supply[i]=true;count++;}
+        });
+        notify(d,count?count+(count===1?' contact':' contacts')+'   /   M   Check the chart':'No contacts nearby');
+        d.flash=1.55;Sfx.tick();
+    }
     const inside=(x,y,[u,v,w,h],p)=>x>=u-p&&x<=u+w+p&&y>=v-p&&y<=v+h+p;
     const clear=(x,y)=>!rocks.some(b=>inside(x,y,b,9));
     const close=(d,[x,y],r)=>hypot(x-d.x,y-d.y)<=r;
@@ -23,7 +37,7 @@ const AlexDive=(()=>{
         const capacity=FULL+(c.f.ch3_lamp==='keepers'?32:0),slack=c.f.ch3_lamp==='chart'||!!c.bag['Harbour soundings'];
         c.activity={kind:'dive',x:short?88:165,y:short?176:117,face:1,stroke:0,capacity,air:capacity,alert:0,t:0,
             radio,scan,night:hour<5||hour>=19,tide:slack?3:hour>=5&&hour<12?5:13,assist:false,brief:true,goal:radio?'disk':'low',
-            disk:false,chart:false,warning:0,flash:0,safe:c.f.ch3_azur==='patrol'?12:0};
+            found:[],supply:[],used:[],quiet:3,dark:false,disk:false,chart:false,warning:0,flash:0,safe:c.f.ch3_azur==='patrol'?12:0};
     }
     // A turn back from the wrong side of the blocks can require two bends.
     // Use the visible corners so the compass never points into solid rock.
@@ -106,11 +120,18 @@ const AlexDive=(()=>{
             return;
         }
         const k=Game.keys,dx=+!!k.right-+!!k.left,dy=+!!k.down-+!!k.up;
+        if(I.cam)echo(c,d);
         const steps=max(1,ceil(dt*60)),delta=dt/steps;
         for(let i=0;i<steps;i++){
             d.t+=delta;d.safe=max(0,d.safe-delta);d.flash=max(0,d.flash-delta);
+            // A short lights-out glide lets a careful diver slip through a sweep.
+            // Release V to recharge. The lamp stays on after depletion until released.
+            if(!k.sneak)d.spent=false;
+            d.dark=!!k.sneak&&!d.spent&&d.quiet>0;
+            d.quiet=clamp(d.quiet+(d.dark?-delta:k.sneak?0:delta*.55),0,3);
+            if(!d.quiet)d.spent=true;
             if(dx||dy){
-                const speed=k.run?143:96,r=delta*speed/hypot(dx,dy);
+                const speed=d.dark?72:k.run?143:96,r=delta*speed/hypot(dx,dy);
                 const current=d.tide*delta*sin(d.y*.018+d.t*.58);
                 const x=clamp(d.x+dx*r+current,38,W-38),y=clamp(d.y+dy*r-current*.33,87,H-61);
                 if(clear(x,d.y))d.x=x;
@@ -118,7 +139,7 @@ const AlexDive=(()=>{
                 if(dx)d.face=dx;
                 d.stroke+=delta*(k.run?13:9);
             }
-            d.exposed=!d.safe&&divers(d).some(p=>lit(d,p));
+            d.exposed=!d.dark&&!d.safe&&divers(d).some(p=>lit(d,p));
             d.alert=clamp(d.alert+(d.exposed?1.45:-1.17)*delta,0,1);
             if(d.alert>=1){
                 d.air-=d.assist?0:9;d.alert=0;d.safe=3.5;
@@ -148,6 +169,13 @@ const AlexDive=(()=>{
                 notify(d,d.radio?'Disk secured   /   Follow the statues.':'Disk secured   /   Back to the launch.');
                 Sfx.get();return;
             }
+        }
+        if(I.ok&&!d.assist)for(const [i,p] of tanks.entries()){
+            if(d.used[i]||!close(d,p,40))continue;
+            const gain=min(30,d.capacity-d.air);
+            if(gain<1){notify(d,'Cylinder already full');return;}
+            d.used[i]=true;d.air+=gain;d.warning=d.air<30?1:0;
+            notify(d,'Reserve connected   /   +'+floor(gain)+' s');Sfx.get();return;
         }
         const f=c.f;
         for(let i=0;i<coins.length;i++)if(close(d,coins[i],20)&&!f.ch3_coins?.includes(i)){
@@ -420,6 +448,29 @@ const AlexDive=(()=>{
                 a.ell(p,v,5,2,col).poly([[p-3*s,v],[p-9*s,v+3],[p-9*s,v-3]],col).hl(p-2,v-2,5,'#deffe455');
             }
         }
+        for(const [i,[x,y]] of tanks.entries()){
+            if(!near(x,y))continue;
+            const live=!d.used[i],col=live?mint:'#46687d';
+            if(live){GizaArrival.halo(g,x,y,43,mint,.33);bubbles(a,x+4,y-21,t,4);}
+            a.vl(x,y+6,60,'#537388').ell(x,y+12,15,4,ink).r(x-11,y+8,23,4,steel);
+            for(const u of [x-5,x+4]){
+                a.r(u-1,y-19,3,8,ink).hl(u-3,y-18,7,col).r(u-5,y-12,10,24,ink)
+                 .ell(u,y-11,5,5,ink).ell(u,y-10,4,4,col).r(u-4,y-11,8,20,col)
+                 .r(u-3,y-12,2,17,live?foam:steel).r(u+2,y-11,2,20,'#2c7680')
+                 .r(u-4,y-6,8,4,live?gold:steel).r(u-4,y+3,8,3,steel);
+            }
+            if(live)signal(a,x,y-28,mint);
+        }
+        if(d.pulse&&d.t-d.pulse.start<1.1){
+            const {x,y,start}=d.pulse,r=Game.set.motion?range:(d.t-start)*range;
+            if(!Game.set.motion)for(let i=0;i<256;i++){
+                const q=i*PI/128;
+                a.line(x+cos(q)*r,y+sin(q)*r,x+cos(q+.022)*r,y+sin(q+.022)*r,'#99ffe5a0');
+            }
+            coins.forEach(([u,v],i)=>{
+                if(d.found[i]&&near(u,v)&&!c.f.ch3_coins?.includes(i))signal(a,u,v-14,gold);
+            });
+        }
         for(let i=0;i<sites.length;i++){
             const [x,y,name]=sites[i];
             if(!near(x,y))continue;
@@ -449,20 +500,23 @@ const AlexDive=(()=>{
             if(!near(x,y,228))continue;
             const s=cos(q)>0?1:-1;
             swim(a,x-s*17,y-5,s,t*5);
-            light(a,x,y,q,lit(d,[x,y,q]));
+            light(a,x,y,q,!d.dark&&lit(d,[x,y,q]));
             bubbles(a,x,y-10,t,5);
         }
         const x=round(d.x),y=round(d.y),s=d.face;
-        if(d.night||y>385){
+        if(!d.dark&&(d.night||y>385)){
             const amount=d.night ? .5 : min(.42,(y-385)*.001);
             GizaArrival.halo(g,x+s*50,y,166,'#a9e7da',amount*.44,.76);
         }
         // A short blue torch contrasts with the Theodora's warm lamps.
         const far=x+s*112;
-        a.poly([[x+s*20,y+5],[far,y-16],[far,y+38]],'#a2ffdf29');
-        GizaArrival.halo(g,x,y,62,'#a5f4d8',.18);
+        if(!d.dark)a.poly([[x+s*20,y+5],[far,y-16],[far,y+38]],'#a2ffdf29');
+        if(!d.dark)GizaArrival.halo(g,x,y,62,'#a5f4d8',.18);
         swim(a,x,y,s,Game.set.motion?0:d.stroke+sin(t*3)*.45,true);
-        bubbles(a,x+s*18,y,t,7);
+        if(!d.dark)bubbles(a,x+s*18,y,t,7);
+        if(d.dark||d.quiet<3){
+            a.r(x-18,y+16,36,5,ink).r(x-17,y+17,round(34*d.quiet/3),3,d.dark?mint:gold);
+        }
         if(d.alert>.03){
             a.r(x-18,y-24,36,5,ink).r(x-17,y-23,round(34*d.alert),3,pink);
         }
@@ -495,19 +549,20 @@ const AlexDive=(()=>{
         if(small){
             ln(d.radio?'Get the disk at Isis.':'Swim under the blocks to Isis.',36);
             ln(d.radio?'Return by the statues.':'Bring the disk to the launch.',51);
-            ln('Orange beams cost you air.',70,pink);
+            ln('Orange light costs air. V   Glide unseen',68,pink);
             ln('Arrows   Swim    Shift   Fast',90);
             ln('E   Take    M   Chart    Esc   Leave',105);
         }else{
             ln(d.radio?'The radio cleared your first pass at Isis.':'The yacht team got here first. Go under the blocks.',36);
             ln(d.radio?'Use the statue line to get back to the launch.':'Find the disk at Isis and return to the launch.',51);
-            ln('Avoid orange beams. Being seen costs air.',70,pink);
+            ln('Orange beams cost air. Hold V to glide unseen for 3 s.',68,pink);
             ln('Arrows or WASD   Swim      Shift   Kick faster',90);
             ln('E   Take or scan      M   Chart      Esc   Surface',105);
         }
-        ln(d.assist?'Q   Assisted dive   /   Unlimited air':'Q   Unlimited air'+(d.capacity>FULL?'   •   Reserve +32 s':'')+(d.tide===3?'   •   Slack water':''),126,mint);
-        a.r(x+10,y+146,bw-20,22,'#204c58');
-        label(a.g,'ENTER    Dive',w>>1,y+150,gold,'center',bw-27);
+        ln(small?'C   Ping for coins and air':'C   Sonar plots coins and spare air on your chart',120,gold);
+        ln(d.assist?'Q   Assisted dive   /   Unlimited air':'Q   Unlimited air'+(d.capacity>FULL?'   •   Reserve +32 s':'')+(d.tide===3?'   •   Slack water':''),135,mint);
+        a.r(x+10,y+151,bw-20,20,'#204c58');
+        label(a.g,'ENTER    Dive',w>>1,y+153,gold,'center',bw-27);
     }
     function chart(a,c,d,w,h){
         const bw=min(w-10,480),bh=min(h-8,244),x=(w-bw)>>1,y=(h-bh)>>1;
@@ -519,6 +574,13 @@ const AlexDive=(()=>{
         for(let i=0;i<5;i++)a.hl(lx,Y(i*H/5),bw-24,'#21536a');
         for(const [u,v,p,q] of rocks)a.r(X(u),Y(v),p*dx,q*dy,'#638790').hl(X(u),Y(v),p*dx,'#a1c7b6');
         for(const [u,v,name] of sites)if(!c.f.ch3_survey_sites?.includes(name))a.r(X(u)-2,Y(v)-2,5,5,'#7dd7ff');
+        tanks.forEach(([u,v],i)=>{
+            if(!d.supply[i]||d.used[i])return;
+            a.r(X(u)-4,Y(v)-4,9,9,ink).r(X(u)-1,Y(v)-3,3,7,foam).r(X(u)-3,Y(v)-1,7,3,foam);
+        });
+        coins.forEach(([u,v],i)=>{
+            if(d.found[i]&&!c.f.ch3_coins?.includes(i))a.ell(X(u),Y(v),2,2,gold);
+        });
         for(const key of ['boat','disk',d.goal]){
             const [u,v]=marks[key];
             if(key==='disk'&&d.disk)continue;
@@ -539,7 +601,7 @@ const AlexDive=(()=>{
         }
         a.ell(X(d.x),Y(d.y),4,4,ink).ell(X(d.x),Y(d.y),3,3,foam);
         label(a.g,'PHAROS    /    '+marks[d.goal][2],lx,y+9,gold,'left',bw-25);
-        label(a.g,'White   You       Mint   Goal       Blue   Survey',lx,y+bh-40,foam,'left',bw-24);
+        label(a.g,'White   You    Mint   Goal    Blue   Sites    +   Air',lx,y+bh-40,foam,'left',bw-24);
         label(a.g,d.assist?'M   Resume     Q   Use air tank':'M   Resume     Q   Unlimited air',lx,y+bh-23,mint,'left',bw-24);
     }
     function hud(a,c,d,w,h){
@@ -555,14 +617,17 @@ const AlexDive=(()=>{
             if(d.goal==='boat')tip='E   Surface with the disk';
         }
         for(const [x,y,name] of sites)if(!tip&&close(d,[x,y],42)&&!c.f.ch3_survey_sites?.includes(name))tip='E   Photograph   /   '+name;
-        if(!tip&&d.exposed)tip='In a searchlight   /   Swim clear';
+        if(!tip&&!d.assist&&tanks.some((p,i)=>!d.used[i]&&close(d,p,40)))tip='E   Connect spare air   /   up to 30 s';
+        if(!tip&&d.exposed)tip=d.quiet>.2&&!d.spent?'In a beam   /   Hold V or swim clear':'Swim clear of the beam';
+        if(!tip&&d.spent)tip='Release V to recharge';
+        if(!tip&&d.dark)tip='Lights out   /   '+max(1,ceil(d.quiet))+' s';
         if(!tip&&d.flash>0)tip=d.message;
         if(tip){
             const bw=min(w-10,Txt.width(tip)+25);
             border(a,half-(bw>>1),h-33,bw,26);
             label(g,tip,half,h-27,d.exposed?pink:mint,'center',bw-16);
         }else{
-            const info=w<276?'M   Chart    E   Use':'M   Chart    /    E   Interact';
+            const info=w<346?'C Ping   M Map   V Glide':'C   Sonar    M   Chart    V   Glide';
             const width=min(w-115,Txt.width(info)+16);
             a.r(5,h-24,width,20,'#08182adb').r(w-98,h-24,93,20,'#08182adb');
             label(g,info,12,h-21,mint,'left',width-12);

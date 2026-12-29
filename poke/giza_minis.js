@@ -118,7 +118,7 @@
             ['Space','Press it. Finish all four before the hum fades.'],
             ['Clue','Miriam’s page in Trench A holds the sequence.']]],
         sieve:['← → Shake    ↑ ↓ Choose','Bag','Sift the spoil heap and bag finds before your 25 seconds run out.',[
-            ['Left / right','Alternate in rhythm to sift sand faster.'],
+            ['Left / right','Alternate when the tick crosses green. Q slows play.'],
             ['Up / down','Choose an exposed find.'],
             ['Space','Bag it. Stones are worth nothing.']]],
         darts:['Aim','Hold steady · Release throw','Beat the Rais’s chalk mark in three throws.',[
@@ -161,7 +161,7 @@
         text(A,Mini.G.title,24,5,light);
         text(A,right,w-11,5,teal,'right',max(28,w-Txt.width(Mini.G.title)-46));
         const [key,act]=info[S.kind],arrow=['race','tea'].includes(S.kind)?'↑↓  ':'Arrows  ';
-        const parts=[[S.choosing?'↑↓  Choose':S.kind==='sieve'?key:arrow+key,muted],['SPACE  '+(S.choosing?'Select':act),ivory],['ESC  '+(S.kind==='race'?'Pull up':'Leave'),muted]];
+        const parts=[[S.choosing?'↑↓  Choose':S.kind==='sieve'?key:arrow+key,muted],['SPACE  '+(S.choosing?'Select':act),ivory],['P  Help    Q  '+(S.fieldSlow?'Slow ✓':'Slow')+'    ESC  '+(S.kind==='race'?'Pull up':'Leave'),muted]];
         const gap=w<390?8:19,scale=min(1,(w-14-gap*2)/parts.reduce((n,p)=>n+Txt.width(p[0])+2,0));
         const sizes=parts.map(p=>floor((Txt.width(p[0])+2)*scale));
         let x=round((w-sizes.reduce((n,v)=>n+v,0)-gap*2)/2);
@@ -232,7 +232,13 @@
         A.r(X,Y,length,3,line).r(X+round(length*.34),Y,round(length*.34),3,teal)
             .r(X+round(length*.68),Y,length-round(length*.68),3,red);
         gem(A,X+round(length*clamp(S.steady/2.5)),Y+1,3,ivory);
-        if(S.holding)return S.steady>1.7?'SHAKING':S.steady>=.85?'STEADY  ·  RELEASE':'STEADYING';
+        if(S.holding){
+            if(S.steady>1.7)return 'SHAKING';
+            if(S.steady<.85)return 'STEADYING';
+            // Same sample as the release handler, before the next tick.
+            const [u,v]=MINIS.darts.sway(S),[points,zone]=dartScore(S.ax+u,S.ay+v);
+            return zone+(String(points)===zone?'':'  ·  '+points)+'    RELEASE';
+        }
         return S.pop&&S.pop.t<1.2?S.pop.s:S.darts.length===2?'1 DART LEFT':(3-S.darts.length)+' DARTS LEFT';
     }
     function relief(A,kind,x,y){
@@ -371,7 +377,14 @@
         const B=(w-W)>>1,V=y+H+17;
         panel(A,B-6,V,W+12,26,brass);
         text(A,'SIFTED',B+3,V+7,muted);
-        bar(A,B+51,V+10,round(W*.26),S.progress);
+        const span=round(W*.26);
+        bar(A,B+51,V+10,span,S.progress);
+        if(S.progress<1){
+            const x=B+51,v=V+4,p=x+round(span*min(1,S.stroke/.75));
+            A.hl(x,v,span,line).r(x+round(.12/.75*span),v-1,round(.46/.75*span),2,teal);
+            if(S.last)A.vl(p,v-3,6,ivory);
+            for(let i=0;i<4;i++)A.r(x+i*6,V+20,5,2,i<S.chain?gold:line);
+        }
         text(A,on?(on.def?on.def.name:'A stone'):'Shake the mesh',B+W-4,V+7,on?light:ivory,'right',floor(W*.72)-64);
         const cue=S.cueT>0?S.cue:S.progress>=1?'Mesh clear':!S.last?'Shake left or right':(S.chain>1&&S.stroke<=.58?'In rhythm   ':'')+(S.last<0?'Right →':'← Left');
         return cue+'    ·    '+max(0,Math.ceil(S.time))+'s    ·    '+S.earned+' EGP';
@@ -555,7 +568,7 @@
     const paint={darts,seal,tea,sieve,race},original=Mini.draw;
     Mini.draw=function(g){
         const S=this.cur;
-        if(!S||!area().giza||!Object.prototype.hasOwnProperty.call(paint,S.kind))return original.call(this,g);
+        if(!S||(!area().giza&&S.kind!=='sieve')||!Object.prototype.hasOwnProperty.call(paint,S.kind))return original.call(this,g);
         const w=max(Game.VW,310),h=max(Game.VH,202),small=w!==Game.VW||h!==Game.VH;
         const a=pa(small?mk(w,h)[1]:g);
         a.g.save();

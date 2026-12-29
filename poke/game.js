@@ -225,6 +225,7 @@ const Game = {
     update(dt) {
         const I = this.I;
         this.time += dt;
+        if(this.state==='trials')return FieldTrials.update(dt,I);
         this.frameTime = dt;
         if (this.fade) {
             this.fade.t += dt;
@@ -446,6 +447,7 @@ const Game = {
     // ============================================================
     draw() {
         const g = this.g, VW = this.VW, VH = this.VH;
+        if(this.state==='trials')return FieldTrials.draw(g);
         if (this.state === 'voyage') return VoyageView.draw(g,Voyage.currentGame);
         if (this.state === 'alex') return AlexView.draw(g,Alex.current);
         if (this.state === 'cairo') return Cairo.draw(g);
@@ -659,7 +661,7 @@ const Game = {
         window.addEventListener('keydown', e => {
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
-            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'voyage' || this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
+            const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'trials' || this.state === 'voyage' || this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
             if (e.repeat && held === 'left' && this.state === 'intro' && (Intro.phase === 'story' || Intro.phase === 'arrival')) {
                 e.preventDefault(); return;
             }
@@ -681,6 +683,11 @@ const Game = {
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
             this.keys = {};
+            if(this.state==='trials'){this.I={};FieldTrials.pause();}
+            if(this.state==='voyage'||this.state==='alex'){
+                const d=this.state==='voyage'?Voyage.currentGame:Alex.current?.activity;
+                if(d?.game?.phase==='active')d.game.paused=true;
+            }
             if (this.state === 'voyage') { this.I={};CairoMotion.reset(Voyage.currentGame); }
             if (this.state === 'alex') { this.I = {}; Alex.blur(); }
             if (this.state === 'cairo') { this.I = {}; if (Cairo.current) CairoMotion.reset(Cairo.current); }
@@ -688,7 +695,8 @@ const Game = {
         });
 
         this.state = 'title';
-        if (window.ALEX_PREVIEW) Alex.preview();
+        if (window.FIELD_TRIALS||location.hash==='#trials') FieldTrials.open();
+        else if (window.ALEX_PREVIEW) Alex.preview();
         else if (window.CAIRO_PREVIEW) Cairo.preview();
         let last = performance.now();
         const loop = (now) => {
