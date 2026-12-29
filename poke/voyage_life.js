@@ -115,6 +115,27 @@ const VoyageLife=(()=>{
         for(const v of [-18,17])b.ell(x+v,y-3,5,5,ink).ell(x+v,y-3,2,2,'#899aa0');
         b.r(x-20,y-28,36,4,'#8b5842').hl(x-22,y-29,40,ink).vl(x-11,y-29,5,ink).vl(x+4,y-29,5,ink);
     }
+    // Erase only the part of the shuttle over the walking sprite. Compositing
+    // the whole vehicle first keeps the paint, windows and shadow in register.
+    let vanLayer,vanMask;
+    function cutawayVan(b,x,y,col,dx,dy){
+        if(!vanLayer){
+            vanLayer=pa(mk(72,40)[1]);
+            const [mask,z]=mk(56,56),fade=z.createRadialGradient(28,28,0,28,28,28);
+            fade.addColorStop(0,'#000000f8');
+            fade.addColorStop(.6,'#000000ed');
+            fade.addColorStop(1,'#00000000');
+            z.fillStyle=fade;z.fillRect(0,0,56,56);vanMask=mask;
+        }
+        const g=vanLayer.g;
+        g.clearRect(0,0,72,40);
+        van(vanLayer,36,31,col);
+        g.save();g.globalCompositeOperation='destination-out';
+        // The centre of the mask follows the player's torso, 15 px above the feet.
+        g.drawImage(vanMask,36+round(dx)-20,31+round(dy)-15-28,40,56);
+        g.restore();
+        b.g.drawImage(g.canvas,x-36,y-31);
+    }
     // The return leg is empty after a delivery. The visitor waits at the
     // counter, looks up, then turns with a receipt. No points along these
     // routes participate in collision or the player's interaction test.
@@ -154,6 +175,11 @@ const VoyageLife=(()=>{
     }
     function people(g,c,cx,cy){
         const b=pa(g),list=[],still=Game.set.motion===1,time=still?0:c.t,hour=(c.time%1440)/60;
+        const shuttle=(x,y,col,depth=y)=>list.push([depth,()=>{
+            const dx=c.x-x,dy=c.y-y;
+            if(depth>c.y&&abs(dx)<55&&dy> -41)cutawayVan(b,x-cx,y-cy,col,dx,dy);
+            else van(b,x-cx,y-cy,col);
+        }]);
         const put=(sheet,x,y,dir,walk,phase,prop,task='',watch=false)=>{
             const gap=hypot(c.x-x,c.y-y),fade=gap<20;
             list.push([fade?c.y-1:y,()=>{
@@ -167,7 +193,7 @@ const VoyageLife=(()=>{
         for(const p of c.places){
             if(p.x<cx-235||p.x>cx+Game.VW+235||p.y<cy-174||p.y>cy+Game.VH+50)continue;
             const idx=c.ch*67+p.i*5,x=p.x,y=p.y;
-            if(p.i%4===0&&c.ch!==14)list.push([y+72,()=>van(b,x-cx,y+72-cy,['#bb5743','#29978f','#c2823e'][c.ch%3])]);
+            if(p.i%4===0&&c.ch!==14)shuttle(x,y+72,['#bb5743','#29978f','#c2823e'][c.ch%3]);
             const underground=c.ch===14&&p.i>=4;
             if(underground&&!c.f.descended||!underground&&c.ch===14&&c.f.descended)continue;
             if(underground&&p.i>6)continue;
@@ -211,7 +237,7 @@ const VoyageLife=(()=>{
                 if(abs(c.y-y)>Game.VH)continue;
                 const x=round((time*91+y*8)%4460)-130;
                 if(x>cx-60&&x<cx+Game.VW+60&&typeof Passage!=='undefined'){g.save();g.translate(-cx,-cy);Passage.wheels(g,c,y,x,y+17,1,false);g.restore();}
-                if(x>cx-60&&x<cx+Game.VW+60)list.push([y+19,()=>van(b,x-cx,y+17-cy,'#97804b')]);
+                if(x>cx-60&&x<cx+Game.VW+60)shuttle(x,y+17,'#97804b',y+19);
             }
         }
         if(typeof Neighbors!=='undefined')Neighbors.layer(g,'voyage',c,cx,cy,list);

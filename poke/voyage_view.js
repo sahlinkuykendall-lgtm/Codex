@@ -13,11 +13,30 @@ const VoyageView=(()=>{
     function gem(a,x,y,r,col){
         a.poly([[x,y-r],[x+r,y],[x,y+r],[x-r,y]],night).poly([[x,y-r+2],[x+r-2,y],[x,y+r-2],[x-r+2,y]],col);
     }
-    function tab(g,a,s,x,y,col,w){
-        const width=min(Txt.width(s)+12,w||206);
+    function tab(g,a,s,x,y,col,w,street,canMove=true,underline=col){
+        const width=min(Txt.width(s)+12,w||206,Game.VW-8);
         x=clamp(round(x-width/2),4,Game.VW-width-4);y=round(y);
-        a.r(x,y,width,17,'#071a30ed').hl(x+4,y+16,width-8,col);
+        if(street){
+            // The objective can grow to two lines. Keep the same margin for
+            // both heights so a new objective doesn't make the sign jump.
+            const top=60,bottom=street.bottom-17;
+            if(bottom<top||y>bottom+18)return;
+            const fits=v=>v>=top&&v<=bottom&&!street.blocked.some(r=>
+                x<r.x+r.w+3&&x+width+3>r.x&&v<r.y+r.h+3&&v+20>r.y);
+            y=clamp(y,top,bottom);
+            if(!fits(y)){
+                if(!canMove)return;
+                // Allow a greeting to take priority without painting over it.
+                const other=street.blocked.flatMap(r=>[r.y-20,r.y+r.h+3])
+                    .filter(v=>abs(v-y)<=46&&fits(v)).sort((u,v)=>abs(u-y)-abs(v-y));
+                if(!other.length)return;
+                y=other[0];
+            }
+            street.blocked.push({x,y,w:width,h:17});
+        }
+        a.r(x,y,width,17,'#071a30ed').hl(x+4,y+16,width-8,underline);
         label(g,s,x+width/2,y+2,col,'center',width-9);
+        return y;
     }
     function outdoors(g,c){
         const a=pa(g),w=Game.VW,h=Game.VH,[px,py]=CairoMotion.camera(c);
@@ -35,25 +54,36 @@ const VoyageView=(()=>{
         VoyageArt.atmosphere(g,c,x,y,w,h);
         DepthFX.road(g,c,x,y,w,h,seen);
         VoyageFinds.show(g,c,x,y);
-        LanternArt.street(g,c,x,y);
+        const awning=LanternArt.street(g,c,x,y);
         VoyageLife.people(g,c,x,y);
         if(typeof Glass!=='undefined')Glass.scene(g,'voyage',c,x,y);
         if(typeof Sunlight!=='undefined')Sunlight.scene(g,'voyage',c,x,y);
         if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,x,y);
         if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,x,y);
         if(typeof Neighbors!=='undefined')Neighbors.scene(g,'voyage',c,x,y);
-        if(typeof StreetMemory!=='undefined')StreetMemory.draw(g,'voyage',c,x,y);
+        const reply=typeof StreetMemory!=='undefined'&&StreetMemory.draw(g,'voyage',c,x,y);
         if(typeof Passage!=='undefined')Passage.scene(g,'voyage',c,x,y);
+        const street={bottom:h-(c.unsaved||c.notice>0?53:30),
+            blocked:[{x:round(c.x-x)-14,y:round(c.y-y)-36,w:28,h:40}]};
+        if(reply)street.blocked.push(reply);
         for(const p of seen){
             const u=p.x-x,v=p.y-y,open=Voyage.canRide(c,p);
             if(u<0||u>=w||v<42||v>h+80)continue;
+            let sign;
             if((Game.set.names||target===p)&&v<h+45&&abs(c.y-p.y-14)<175){
-                tab(g,a,p.name,u,v-67,!open?red:target===p?gold:pale,180);
+                sign=tab(g,a,p.name,u,v-67,!open?red:target===p?gold:pale,180,street);
             }
-            if(!open){a.r(u-6,v-13,12,9,night).r(u-5,v-12,10,7,red).r(u-3,v-18,6,5,red).r(u-2,v-16,4,4,night);}
-            else if(target===p)gem(a,u,v-40+(Game.set.motion?0:round(2*sin(c.t*3))),6,gold);
-            if(p.i%4===0&&v<h-72&&c.ch!==14&&Game.set.names)tab(g,a,'Ride',u,v+78,mint);
+            // Keep the lock or goal diamond clear of a raised or pinned name.
+            const mark=max(sign==null?68:sign+27,v-(open?40:10));
+            if((!open||target===p)&&mark+8<street.bottom&&!street.blocked.some(r=>
+                u+7>r.x&&u-7<r.x+r.w&&mark+8>r.y&&mark-8<r.y+r.h)){
+                if(!open)a.r(u-6,mark-3,12,9,night).r(u-5,mark-2,10,7,red).r(u-3,mark-8,6,5,red).r(u-2,mark-6,4,4,night);
+                else gem(a,u,mark+(Game.set.motion?0:round(2*sin(c.t*3))),6,gold);
+                street.blocked.push({x:u-7,y:mark-8,w:14,h:16});
+            }
+            if(p.i%4===0&&v<h-72&&c.ch!==14&&Game.set.names)tab(g,a,'Ride',u,v+78,mint,60,street,false);
         }
+        if(awning)tab(g,a,awning.name,awning.x,awning.y,awning.color,168,street,true,awning.edge);
         if(c.ch===14&&c.f.descended){
             const light=g.createRadialGradient(c.x-x,c.y-y,48,c.x-x,c.y-y,270);
             light.addColorStop(0,'#060b1b00');light.addColorStop(1,'#05091a68');

@@ -219,11 +219,12 @@ const DepthFX=(()=>{
             g.restore();
         }
         if(mode!=='terrace'&&mode!=='ship'){
+            const safe=red&&!annex&&p.id==='mine';
             const lamps=annex?[[47,46],[171,36],[309,36],[432,46]]:[[under?76:35,under?53:43],[under?404:445,under?53:43]];
             for(const [x,y] of lamps){
                 const a=s*(.94+.04*sin(t*2+x))*(dark?1:.73);
-                pool(g,x,y,100,110,'#ff942b',a*.35);
-                pool(g,x,y,32,34,'#ffba47',a*.48);
+                pool(g,x,y,100,110,safe?'#ff152c':'#ff942b',a*.35);
+                pool(g,x,y,32,34,safe?'#ff4048':'#ffba47',a*.48);
             }
         }
         if(annex){

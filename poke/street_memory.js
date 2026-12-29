@@ -244,16 +244,34 @@ const StreetMemory=(()=>{
         const w=Game.VW,h=Game.VH,a=pa(g),x=R(q.x-cx),y=R(q.y-cy);
         if(x<8||x>w-8||y<38||y>h-22)return;
         const text=talk?b.reply.text:(StageInput.pad?'LB + X   ':'G   ')+q.role;
-        const width=min(w-24,Txt.width(text)+20,282),l=max(12,min(w-width-12,R(x-width/2)));
-        // Keep the name over a doorway clear, and keep the answer off the compass.
-        const v=door||talk&&c!==Game?max(46,min(h-82,y+15)):max(44,min(y-(talk?84:61),h-102)),high=talk?34:17;
-        if(!talk&&abs(x-p.x+cx)<22&&abs(v+12-p.y+cy+19)<32)return;
+        const width=min(w-24,Txt.width(text)+20,282),high=talk?34:17;
+        const px=R(p.x-cx),py=R(p.y-cy);
+        let l=max(12,min(w-width-12,R(x-width/2)));
+        // Replies sit below both pairs of feet, even when the player approaches
+        // from the south. Reserve the top objective and bottom controls first.
+        const top=60,bottom=h-high-(c===Game||c.notice>0||c.unsaved?56:c.alex?28:36);
+        const above=min(y,py)-high-44,below=max(y,py);
+        let v=max(top,min(bottom,below+12));
+        if(above>=top&&(!talk||v<below+4))v=min(bottom,above);
+        else if(v<below+4){
+            // A close zoom or the edge of the map can leave no vertical gap.
+            // Try the open side, then give the player's silhouette priority.
+            const left=min(x,px)-22-width,right=max(x,px)+22;
+            if(left>=12||right+width<=w-12){
+                l=left>=12?left:right;
+                v=max(top,min(bottom,y-32));
+            }else if(below+4<=h-high-28)v=below+4;
+            else if(py+4<=bottom)v=bottom;
+            else v=max(4,py-high-44);
+        }
         const edge=talk?'#f8c978':'#94ddce';
         a.r(l+2,v+2,width,high,'#12152271').r(l,v,width,high,'#122336f2').hl(l+1,v,width-2,edge);
         const point=max(l+6,min(x,l+width-6));
-        if(v+high<y-37)a.poly([[point-4,v+high],[point+4,v+high],[point,v+high+4]],'#122336');
+        const tail=v+high<y-37;
+        if(tail)a.poly([[point-4,v+high],[point+4,v+high],[point,v+high+4]],'#122336');
         if(talk)GizaArrival.label(g,q.role,l+9,v+3,edge,'left',width-15);
         GizaArrival.label(g,text,l+width/2,v+(talk?17:2),talk?'#fff4d9':edge,'center',width-13);
+        return {x:l,y:v,w:width+2,h:high+(tail?5:2)};
     }
     const step=Game.update;
     Game.update=function(dt){

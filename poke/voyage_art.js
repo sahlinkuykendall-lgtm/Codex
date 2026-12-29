@@ -2188,6 +2188,52 @@ const VoyageArt=(()=>{
         a.r(210,264,60,21,wood);
         for(let i=0;i<4;i++)a.r(211,265+i*5,58,4,shade(wall,-i*.12)).hl(211,265+i*5,58,cream);
     }
+    // The other XIII has a different room at the same address.
+    const surveyRoom=(c,p)=>c.ch===13&&c.f?.ch13_bypass&&p.id==='mine';
+    function surveyLight(a,x,y){
+        const g=a.g;
+        g.save();
+        g.beginPath();g.rect(10,9,460,260);g.clip();
+        // Blackout lining behind the print rack, a cable and two film strips.
+        a.r(45,26,112,69,ink).r(47,28,108,65,'#321428')
+            .hl(47,32,108,cedar).vl(x,32,23,wood).vl(x+1,32,23,brass);
+        for(const u of [54,134]){
+            a.r(u,38,15,52,dark).r(u+5,31,4,9,brass);
+            for(let j=0;j<4;j++)a.r(u+3,40+j*12,9,10,j%2?wine:cedar);
+            for(let j=0;j<12;j++)a.px(u+1,39+j*4,paper).px(u+13,39+j*4,paper);
+        }
+        // Expose the room for red light. Leave the steps and HUD at full contrast.
+        g.globalCompositeOperation='multiply';
+        a.r(10,9,460,260,'#ab395d');
+        g.globalCompositeOperation='screen';
+        function spill(u,v,rx,ry,tint){
+            g.save();g.translate(u,v);g.scale(rx,ry);
+            const light=g.createRadialGradient(0,0,0,0,0,1);
+            light.addColorStop(0,tint);light.addColorStop(1,tint.slice(0,7)+'00');
+            g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore();
+        }
+        spill(226,70,195,129,'#cb184450');
+        spill(382,170,79,53,'#96517953');
+        spill(x,69,108,106,'#ff1026af');
+        spill(x,y-13,76,36,'#ff203984');
+        spill(x,y+33,66,15,'#ed072a67');
+        spill(240,261,86,44,'#ff65375a');
+        a.poly([[x-17,68],[x+17,68],[x+42,y-13],[x-42,y-13]],'#ff152431');
+        g.restore();
+        // Hooded safelight over the lightbox. All lighting lives in the cached
+        // room image, behind the characters and markers and steady at all times.
+        a.r(x-7,48,15,9,dark).hl(x-5,50,11,brass)
+            .poly([[x-9,53],[x+9,53],[x+22,62],[x-22,62]],ink)
+            .r(x-22,61,45,4,dark).hl(x-20,62,41,cedar)
+            .r(x-18,65,37,6,'#ff1824').r(x-16,66,33,3,'#ff7960').hl(x-13,67,27,'#fff4c4')
+            .hl(x-26,y-27,52,'#ff8870').hl(x-26,y-4,52,'#ff574b');
+        halo(a,x,68,.85,'#ff1521');
+        for(const u of [x-16,x,x+16]){
+            a.hl(u-6,y-24,12,rose).vl(u-6,y-24,15,tomato).vl(u+6,y-24,15,tomato)
+                .hl(u-6,y-9,12,rose).ell(u,y-19,2,2,'#ffe9b2')
+                .poly([[u-5,y-12],[u,y-17],[u+5,y-12]],'#ff8a74');
+        }
+    }
     function roomImage(a,c,p,s,mode){
         flooring(a,c,p,mode,s);
         wallPaint(a,c,p,mode,s);
@@ -2208,6 +2254,7 @@ const VoyageArt=(()=>{
         if(typeof VoyageCraft!=='undefined')VoyageCraft.inside(a,c,p,mode,s,kit);
         const {exhibit:[u,v],supply:[x,y]}=inside(c,p);
         exhibit(a,u,v,c,p,mode,s);waterTable(a,x,y,s.col,s.wall,s.v);
+        if(surveyRoom(c,p))return surveyLight(a,u,v);
         const shadows=mode==='grotto'||c.ch===14&&p.i>=4;
         if(shadows)a.r(10,8,461,262,'#0c184731');
         if(!shadows&&mode!=='terrace'&&mode!=='ship'){
@@ -2226,6 +2273,7 @@ const VoyageArt=(()=>{
         if(d.rooms.size>5&&!d.rooms.has(state))d.rooms.clear();
         const sheet=cached(d.rooms,state,480,300,A=>roomImage(A,c,p,s,mode));
         g.drawImage(DepthFX.material(sheet),0,0);
+        if(surveyRoom(c,p))return mode;
         if(p.id==='wheel'&&c.ch===5)sakia(a,240,54,39,-t*.36);
         if(drowned(c.ch,p)){
             a.r(12,11,456,259,'#0b71ae4c');

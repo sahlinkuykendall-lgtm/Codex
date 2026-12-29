@@ -11,6 +11,7 @@ const LanternArt=(()=>{
     function street(g,c,x,y){
         if(!Crossings.open(c))return;
         const a=pa(g);
+        let sign;
         Crossings.pairOf(c).rooms.forEach((room,j)=>{
             const p=c.places[room.i],u=p.x-x-83,v=p.y-y+36;
             if(u< -60||u>Game.VW+60||v< -12||v>Game.VH+75)return;
@@ -30,11 +31,11 @@ const LanternArt=(()=>{
             if(DepthFX.level()===2)Atmosphere.streamer(g,u-24,v-49,-1,Game.set.motion?0:c.t,hi);
             DepthFX.awning(g,u,v,done,c);
             if(abs(c.y-(v+y))<55&&abs(c.x-(u+x))<83&&!c.dialog&&Game.set.names){
-                const w=Math.min(168,Txt.width(room.name)+20);
-                a.r(u-w/2,v-73,w,17,'#102238f3').hl(u-w/2,v-57,w,done?mint:gold);
-                VoyageView.label(g,room.name,u,v-70,cream,'center',w-10);
+                // VoyageView fits both names around the objective and each other.
+                sign={name:room.name,x:u,y:v-73,color:cream,edge:done?mint:gold};
             }
         });
+        return sign;
     }
     function plant(a,x,y,k){
         a.ell(x,y,13,4,shade).r(x-7,y-13,14,12,wood).r(x-6,y-12,8,10,cedar).r(x-9,y-14,18,4,tile);
