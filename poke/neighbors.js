@@ -22,9 +22,9 @@ const Neighbors=(()=>{
     // public streets are used. A secured office never serves as a shortcut.
     const starts={
         archaeologist:[
-            ['oven','MESS','DORM','INFIRMARY',16,9,-52],['lamps','DARKROOM','MESS','DORM',19.75,9,48],
-            ['tools','DIGSHED','DORM','INFIRMARY',.25,9,-46],
-            ['tea','INFIRMARY','MESS','DORM',22,9,-34]
+            ['oven','MESS','DORM','INFIRMARY',16,9,-52,-40],['lamps','DARKROOM','MESS','DORM',19.75,9,48,22],
+            ['tools','DIGSHED','DORM','INFIRMARY',.25,9,-46,4],
+            ['tea','INFIRMARY','MESS','DORM',22,9,-34,70]
         ],
         inspector:[
             ['oven','BAKERY','CAFE','HOUSE2',4.5,10,-48],['tools','GARAGE','HOUSE5','HOUSE6',8,10,-45],
@@ -32,14 +32,14 @@ const Neighbors=(()=>{
             ['fruit','KIOSK','HOUSE7','HOUSE6',10,9,40]
         ],
         fixer:[
-            ['fish','FISHMKT','DIVESHOP','HOUSE1C10',5,9,-48],['tea','CAFE1C','KIOSK1C','HOUSE1C2',6.5,10,-52],
-            ['rope','DIVESHOP','FISHMKT','HOUSE1C9',13,10,51],['cases','HOTEL','HOUSE1C5','HOUSE1C4',8,11,55],
-            ['lamps','KIOSK1C','CAFE1C','HOUSE1C3',16,10,39]
+            ['fish','FISHMKT','DIVESHOP','HOUSE1C10',5,9,-48,-35],['tea','CAFE1C','KIOSK1C','HOUSE1C2',6.5,10,-52,-41],
+            ['rope','DIVESHOP','FISHMKT','HOUSE1C9',13,10,51,48],['cases','HOTEL','HOUSE1C5','HOUSE1C4',8,11,55],
+            ['lamps','KIOSK1C','CAFE1C','HOUSE1C3',16,10,39,44]
         ],
         journalist:[
             ['ink','STUDIO','AGENT1D','HOUSE4_1D',5,9,-53],['cases','STATION1D','HOUSE2_1D','HOUSE3_1D',5.5,11,52],
             ['fish','MARKET1D','HOUSE10_1D','HOUSE7_1D',4.75,9,-55],['linen','HOTEL1D','HOUSE9_1D','HOUSE5_1D',9,10,-50],
-            ['tea','CAFE1D','HOUSE9_1D','HOUSE8_1D',14,11,-59],['lamps','STORE1D','HOUSE1_1D','HOUSE5_1D',16,10,46]
+            ['tea','CAFE1D','HOUSE9_1D','HOUSE8_1D',14,11,-59,-41],['lamps','STORE1D','HOUSE1_1D','HOUSE5_1D',16,10,46]
         ]
     };
     const capital=[
@@ -59,25 +59,39 @@ const Neighbors=(()=>{
         ['fish','market','catacombs',5.5],['linen','mosque','pillar',8],['cases','train','depot',6],['tools','depot','train',14],
         ['oven','bus','poet',7],['lamps','survey','books',16]
     ];
+    // A work surface in each district, facing the edge of the pavement.
+    // The frontage is already busy with a ride pad, a gate and its host.
+    // Keep the transfer and the two seats away from all three.
     const caravan={
-        4:['maps','tools','fish','letters'],5:['fruit','ink','maps','rope'],6:['cases','fruit','tools','lamps'],
-        7:['linen','tea','oven','tools'],8:['letters','fruit','tea','maps'],9:['rope','cases','tools','lamps'],
-        10:['rope','ink','oven','maps'],11:['linen','fruit','cases','tools'],12:['maps','rope','fish','lamps'],
-        13:['tea','ink','tools','cases'],113:['tea','ink','letters','rope'],14:['tools']
+        4:[['maps',-137,33],['tools',-164,56],['fish',179,37],['letters',-151,20]],
+        5:[['fruit',169,26],['ink',-149,46],['maps',-169,19],['rope',-134,56]],
+        6:[['cases',-142,66],['fruit',-180,24],['tools',-156,35],['lamps',184,32]],
+        7:[['linen',183,30],['tea',-139,62],['oven',165,21],['tools',-179,41]],
+        8:[['letters',-174,18],['fruit',-149,62],['tea',-132,33],['maps',175,34]],
+        9:[['rope',-151,52],['cases',181,26],['tools',-130,20],['lamps',-143,45]],
+        10:[['rope',165,19],['ink',-132,36],['oven',-163,62],['maps',182,41]],
+        11:[['linen',-132,58],['fruit',-151,24],['cases',180,32],['tools',-179,46]],
+        12:[['maps',-171,41],['rope',183,35],['fish',166,23],['lamps',-143,53]],
+        13:[['tea',-142,22],['ink',-154,44],null,['cases',181,32]],
+        113:[['tea',173,32],['ink',-131,59],['letters',-150,17],['rope',-169,49]],
+        14:[['tools',-131,44]]
     };
     const code=(kind,c)=>kind==='start'?Game.player.bg:kind==='voyage'?c.ch===13&&c.f.ch13_bypass?113:c.ch:kind;
     const noStreet=(kind,c)=>!c||kind==='start'&&(!Game.map?.outdoor||!Game.story)||c.room||kind==='voyage'&&(c.ch===14&&c.f.descended||!c.places);
     const withOffset=(p,x,y)=>pt(p.x+x,p.y+y);
     function assignments(kind,c,n){
         const rows=[];
-        function add(job,shop,supplier,home,h,d,shift,dy=24){
+        function add(job,shop,supplier,home,h,d,shift,dy=24,pickup=-Math.sign(shift)*41){
             if(!shop||!supplier||!home)return;
-            rows.push({job,shop:withOffset(shop,shift,dy),supply:withOffset(supplier,-Math.sign(shift)*41,17),
-                home:withOffset(home,0,13),loft:withOffset(supplier,0,14),from:R(h*60),span:R(d*60),index:rows.length});
+            rows.push({job,shop:withOffset(shop,shift,dy),supply:withOffset(supplier,pickup,17),
+                home:withOffset(home,0,13),loft:withOffset(supplier,0,14),from:R(h*60),span:R(d*60),index:rows.length,
+                facing:kind==='voyage'?Math.sign(shift):1});
         }
         if(kind==='start'){
             const lookup=id=>Game.map.doors.find(p=>p.to==='INT_'+id);
-            for(const [job,a,b,h,start,len,x] of starts[n]||[])add(job,lookup(a),lookup(b),lookup(h),start,len,x);
+            // Some suppliers serve two overlapping shifts. The extra offset
+            // keeps a waiting courier out of the way of the other counter.
+            for(const [job,a,b,h,start,len,x,rack] of starts[n]||[])add(job,lookup(a),lookup(b),lookup(h),start,len,x,24,rack);
         }else if(kind==='cairo'){
             for(const [job,work,goods,start] of capital){
                 const a=CairoAtlas.places.find(p=>work===p.id),b=CairoLocal.all.find(p=>p.kind===goods);
@@ -103,11 +117,13 @@ const Neighbors=(()=>{
             }
         }else if(kind==='voyage'){
             const open=['house','town','camp','workshop','archive','station','market','hotel','port','boat','garden'];
-            for(const [i,job] of (caravan[n]||[]).entries()){
+            for(const [i,row] of (caravan[n]||[]).entries()){
+                if(!row)continue;
+                const [job,dx,dy]=row;
                 const set=c.places.slice(i*4,i*4+4),p=set.filter(q=>open.includes(q.kind));
                 if(!p.length)continue;
                 const a=p[0],b=p[1]||withOffset(a,228,0),h=p[2]||withOffset(a,118,0);
-                add(job,a,b,h,[5.5,7.25,10,15][i],n===14?16:11,-137,33);
+                add(job,a,b,h,[5.5,7.25,10,15][i],n===14?16:11,dx,dy,41);
             }
         }
         return rows;
@@ -221,7 +237,22 @@ const Neighbors=(()=>{
             });
             return {vertices,length};
         }
-        return {point,route,X,Y};
+        function delivery(a,b,stands){
+            // A pair does not walk through its own workbench to exchange a
+            // package. This is temporary padding in the civilian route map.
+            // Player collision, scene entrances and guard sightlines stay put.
+            const claimed=[];
+            for(const [w,sign] of stands){
+                for(let i=-1;i<=2;i++)for(let j=-1;j<=1;j++){
+                    const k=w+i*sign+j*W;
+                    if(k!==a&&k!==b&&!bits[k]){claimed.push(k);bits[k]=1;}
+                }
+            }
+            const path=route(a,b);
+            for(const k of claimed)bits[k]=0;
+            return path||route(a,b);
+        }
+        return {point,route,delivery,X,Y};
     }
     // Two distinct people share a shift. The shop worker walks out from a
     // staff door, their partner starts upstairs at the supplier. They meet
@@ -231,19 +262,25 @@ const Neighbors=(()=>{
     function plan(kind,c){
         const n=code(kind,c),key=kind==='start'?Game.map:n,cache=kind==='start'?sites:layouts;
         if(cache.has(key))return cache.get(key);
-        const map=streets(kind,c),list=[];
-        for(const v of assignments(kind,c,n)){
+        const map=streets(kind,c),list=[],rows=assignments(kind,c,n);
+        const stands=rows.map(v=>[map.point(v.shop),v.facing]).filter(v=>v[0]>=0);
+        for(const v of rows){
             const {point,X,Y,route}=map,w=point(v.shop),door=point(v.home),depot=point(v.supply);
             if(w<0||door<0||depot<0)continue;
             const A=pt(X(w),Y(w));
-            const B=[40,-40,30,-30,50,-50].map(d=>point(withOffset(A,d,0))).find(k=>k>=0&&Y(k)===A.y&&abs(X(k)-A.x)>=30);
+            const B=[40,-40,30,-30,50,-50].map(d=>point(withOffset(A,d*v.facing,0))).find(k=>k>=0&&Y(k)===A.y&&abs(X(k)-A.x)>=30);
             if(B==null)continue;
-            const sign=Math.sign(X(B)-A.x),toWork=route(door,w),supply=route(depot,B),handOff=route(w,B);
+            const sign=Math.sign(X(B)-A.x),toWork=route(door,w),supply=map.delivery(depot,B,stands),handOff=route(w,B);
             if(!toWork||!supply||!handOff||handOff.length>55)continue;
             const loft=route(point(v.loft),depot);
             // Reserve a pair of pavement seats on the same side of the street.
             let benchL,benchR;
-            for(const [dx,dy] of [[-sign*42,34],[0,30],[-sign*68,0],[0,56]]){
+            const chairs=kind==='voyage'
+                ?[[sign*45,27],[0,32],[sign*62,0],[0,60]]
+                :[[-sign*42,34],[0,30],[-sign*68,0],[0,56],[sign*38,35],[-sign*51,62],[sign*60,54]];
+            // The promenade's mooring posts stand just west of every shop.
+            if(kind==='alex')chairs.unshift([0,36]);
+            for(const [dx,dy] of chairs){
                 const L=point(withOffset(A,dx,dy)),P=point(withOffset(A,dx+sign*30,dy));
                 if(L<0||P<0||Y(L)!==Y(P)||X(P)-X(L)!==sign*30)continue;
                 const l=route(w,L),r=route(B,P);
@@ -268,15 +305,24 @@ const Neighbors=(()=>{
         if(u>=span)return;
         const a=toWork.length/walkRate,stairs=loft?min(a,loft.length/walkRate):0,journey=supply.length/(walkRate+seed%10),off=span-a;
         const rest=span*.49+(seed%7-3)*4,restEnd=rest+29;
+        const day=F((m-from)/1440);
+        let occasion=null,elapsedMeet=0;
         const [worker,runner,item,L0,L1,Q0,Q1]=table[job];
         const left=sign===1?DIR.right:DIR.left,right=sign===1?DIR.left:DIR.right;
         function draw(i,p,state,prop,pose,line='',stage=0){
             const moving=p.dist!=null;
             const alpha=clamp(3*(i?min(u-a+stairs,off+stairs-u):min(u,span-u)));
             if(!alpha)return;
-            out.push({id:id+(i?'_run':'_shop'),role:i?runner:worker,job,seed:seed+i,x:p.x,y:p.y,alpha,
-                desk:i||u<a||u>off?null:store,reach:abs(store.x-hatch.x),
-                moving,cycle:moving?p.dist/3:0,dir:p.dir??(i?right:left),state,prop,pose,line,stage,sign});
+            const q={id:id+(i?'_run':'_shop'),role:i?runner:worker,job,seed:seed+i,x:p.x,y:p.y,alpha,
+                pair:id,runner:!!i,region:pair.n,occasion,elapsed:elapsedMeet,
+                desk:i||u<a||u>off||state==='lunch'&&!benchL?null:store,reach:abs(store.x-hatch.x),
+                moving,cycle:moving?p.dist/3:0,dir:p.dir??(i?right:left),state,prop,pose,line,stage,sign};
+            if(state==='work'&&pose==='sip')q.drink=mod(u+seed,16)/1.75;
+            if(state==='lunch'){
+                q.reach=benchL&&benchR?30:q.reach;
+                if(!line&&typeof PerformanceArt!=='undefined')q.line=PerformanceArt.talk(q);
+            }
+            out.push(q);
         }
         function travel(i,path,time,duration,back,state,prop){
             const pos=walk(path,back?1-time/duration:time/duration);
@@ -293,6 +339,7 @@ const Neighbors=(()=>{
         }
         const onBreak=u>=rest&&u<restEnd;
         if(onBreak){
+            occasion=day*1440+F(rest);elapsedMeet=u-rest;
             for(const i of [0,1]){
                 const path=i?benchR:benchL,dt=u-rest,remaining=restEnd-u,minWalk=path?path.length/walkRate:0;
                 if(path&&dt<minWalk){travel(i,path,dt,minWalk,false,'join','');continue;}
@@ -319,6 +366,7 @@ const Neighbors=(()=>{
                 travel(1,supply,t,journey,false,'carry',item);
             }else if(t<journey+stay){
                 const v=t-journey;
+                occasion=day*1440+R(u-v);elapsedMeet=v;
                 receiving=true;
                 say=v<1.6?Q0:'';
                 const reply=v>1.65&&v<3.3?Q1:'';
@@ -393,6 +441,7 @@ const Neighbors=(()=>{
         }
     }
     function counter(g,a,x,y,q,t){
+        if(typeof PerformanceArt!=='undefined')return PerformanceArt.station(g,x,y,q);
         const {job,sign}=q,side=x+sign*11;
         a.ell(side,y,13,3,'#2117315a').r(side-9,y-10,19,11,ink).r(side-8,y-9,17,8,'#b26437')
           .hl(side-8,y-5,17,wood).vl(side-7,y-9,8,rim).vl(side+6,y-9,8,rim).hl(side-10,y-10,21,paper);
@@ -427,7 +476,7 @@ const Neighbors=(()=>{
         const gesture=speaking?'talk':shelter?'shield':q.moving?carry?'carry':'walk':q.pose;
         const dir=speaking?LivingWorld.face(me.x-q.x,me.y-q.y):q.dir;
         const frame=quiet()?0:q.moving?F(q.cycle)%12:gesture==='talk'?1+F(t*5)%6:F(t*4)%12;
-        const glance=!speaking&&delta<66&&!q.line&&!q.moving?LivingWorld.face(me.x-q.x,me.y-q.y):-1;
+        const glance=!speaking&&delta<66&&!q.line&&!q.moving&&q.state==='work'&&t%6.1<1.4?LivingWorld.face(me.x-q.x,me.y-q.y):-1;
         const face=VoyageLife.make(q.seed);
         const sprite=GizaArt.preview(face,dir,gesture,frame,!quiet()&&t%4.6<.125,glance,quiet()?0:LivingWorld.wind(face.look,t));
         g.save();
@@ -439,12 +488,23 @@ const Neighbors=(()=>{
         }
         if(q.alpha!=null)alpha*=q.alpha;
         g.globalAlpha*=alpha;
+        if(q.state==='lunch'){g.save();g.translate(x,y);g.scale(1,.87);g.translate(-x,-y);}
         DepthFX.cast(g,sprite,x,y,22,36,hour);
+        if(q.state==='lunch')g.restore();
         a.ell(x,y,9,3,'#2416326a');
         const work=q.state==='work'||q.state==='receive';
+        const performed=!shelter&&typeof PerformanceArt!=='undefined'&&
+            PerformanceArt.perform(g,c,x,y,q,face,speaking?dir:glance,t,bundle,table[q.job][2]);
+        if(performed){
+            if(w.rain>.25&&q.state!=='unload'&&delta>21)umbrella(g,a,x,y,q,w);
+            g.restore();return;
+        }
         if(work)counter(g,a,x,y,q,t);
         if(w.dark&&q.prop==='lamp')a.ell(x,y-14,24,18,'#ffbe5c20').ell(x,y-14,16,11,'#ffc76c36');
-        if(q.prop&&dir===DIR.up)bundle(a,x+6,y-9,q.prop,t);
+        const loaded=carry&&typeof PerformanceArt!=='undefined';
+        if(q.prop&&dir===DIR.up){
+            if(!loaded||!PerformanceArt.cargo(g,a,x,y,q,t,bundle))bundle(a,x+6,y-9,q.prop,t);
+        }
         g.drawImage(sprite,x-22,y-36);
         if(!speaking&&q.state==='unload'){
             // A carrier slides the package towards the desk. Once it has
@@ -460,7 +520,7 @@ const Neighbors=(()=>{
                 if(['tools','print','ledger','post','coil'].includes(q.prop))LivingWorld.hand(a,x,y,q.prop,t,dir);
                 else if(q.pose==='tend'&&frame<7)a.hl(x+q.sign*10,y-20-R(sin(frame*.5)*2),3,paper);
             }else if(q.state==='lunch')LivingWorld.hand(a,x,y,q.prop,t,dir);
-            else{
+            else if(!loaded||!PerformanceArt.cargo(g,a,x,y,q,t,bundle)){
                 const offset=dir===DIR.down?0:dir===DIR.left?-9:9;
                 bundle(a,x+offset,y-8-(q.moving?R(sin(q.cycle)) :0),q.prop,t);
             }
@@ -510,7 +570,7 @@ const Neighbors=(()=>{
             const dx=me.x-q.x,dy=me.y-q.y,d=hypot(dx,dy),x=R(q.x-cx),y=R(q.y-cy)-59;
             if(d>133||d<20||x<16||x>Game.VW-16||y<58||y>Game.VH-74)continue;
             const memory=typeof StreetMemory==='undefined'?'':StreetMemory.line(kind,c,q);
-            const text=memory||q.line;
+            const text=memory||q.line||(typeof PerformanceArt!=='undefined'&&PerformanceArt.banter(c,q));
             if(!text||pick&&((pick.memory&&!memory)||(!!pick.memory===!!memory&&pick.d<d)))continue;
             pick={x,y,d,text,memory};
         }

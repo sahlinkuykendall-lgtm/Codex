@@ -12,6 +12,16 @@ Other docs:
 
 ---
 
+## POKE-STYLE P2.30 — 2026-12-29 — (branch `chatgbt-version`) Places and people
+
+[Chapter-by-chapter field notes and checks](story/ART_WALK_P230.md)
+
+- Reworked the four openings, Cairo, Alexandria and every region through Beneath Giza, including the alternate XIII itinerary. New details use the existing footprints and entrances. Later rooms have local floor treatments, work surfaces and exhibits. The 24 workshops display different traces of the existing decisions.
+- Added work and delivery animations for twelve occupations. The 108 worker pairs can remember a visit or a shared break and change what they say or do the next time. Their optional records stay in street memory.
+- Added directional light through shutters, softer edges to cast shadows, nearby lamp shadows and colored light around doorways and furniture. The photography rooms and underground galleries have separate lighting rules.
+- Reuse a bounded sheet of paving around the player in Saqqara, Marsa Tarfa and Port Said. Tiles refresh when the underlying map changes. Giza still uses its own ground renderer.
+- Kept the campaign scripts, outcome rules, chapter transitions, walking controls, guard sight tests and campaign save keys intact. Added a repeatable comparison against P2.20 and five rendering and interaction checks.
+
 ## POKE-STYLE P2.20 — 2026-12-29 — (branch `chatgbt-version`) The working day
 
 - 108 pairs of workers cover twelve trades across four openings, Cairo, Alexandria and the later regions, including both Chapter XIII routes. Watch a supplier make a delivery, take a receipt, sit down for a meal and walk home.

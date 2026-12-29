@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-29 for P2.20.
+sections at the end of every step. Branch edition updated 2026-12-29 for P2.30.
 
 ---
 
@@ -97,6 +97,12 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_opening_craft.js # four origins, thresholds, exterior art and room layers
+node tools/poke_checks/poke_city_craft.js    # both cities, local addresses, tram stops and motion
+node tools/poke_checks/poke_voyage_craft.js  # 192 addresses, 576 targets, 24 side rooms and both XIII routes
+node tools/poke_checks/poke_performance.js   # work, deliveries, breaks and saved pair history
+node tools/poke_checks/poke_light_study.js   # room exclusions, lamp occlusion, daily light and motion
+node tools/poke_checks/poke_branches.js 1200 --check-220 4201 # P2.20 narrative reference
 node tools/poke_checks/poke_sunlight.js      # shadow directions, obstructions, interior light and archived views
 node tools/poke_checks/poke_glass.js         # windows, depth and reflected scenery
 node tools/poke_checks/poke_passage.js       # storms, impressions, focus and reduced motion
@@ -317,7 +323,11 @@ Add a playthrough file for each new opening. An area can define
 
 - **P2.20 · 2026-12-29.** [Street guide](STREET_GUIDE_P220.md). `neighbors.js` plans civilian routes and inserts the workers in the existing depth queues. They do not enter collision lists or the target selector. `street_memory.js` reads only what is observable in public. It stores greetings and short-lived news separately under the journey prefix after a chapter save. G and LB + X are reserved for greeting on foot. Keep the original camera, scripts and four outcomes. Compare the 1,200-route simulation and the save continuity report with P2.00.
 
+- **P2.30 · 2026-12-29.** [Field notes](ART_WALK_P230.md). The three craft modules draw regional layers over the existing footprints. `performance.js` draws the workers and supplies their optional pair history. `light_study.js` receives the light field from `sunlight.js`. Keep the optional history out of the main flags and preserve the route-specific lighting in XIII. The narrative reference test includes five seeds from b81133f. All 45 standard comparison captures changed intentionally for this art update. Treat P2.30 as the new visual reference for unrelated work.
+
 ## 6. What's next
+
+Have a player try the station, tram and western roads at their usual zoom. Look for lamps hiding a prompt or a roof crossing the objective panel. Check a physical controller and a lower-powered device before claiming device-specific performance. Keep the four openings, invitations and ending rules fixed unless the owner asks to change them.
 
 Watch a new player find the lamp tender, leave for a meal and return after a save. Check the density near the launch office and the clarity of door signs at night.
 

@@ -1072,6 +1072,7 @@ const AlexRooms=(()=>{
         a.r(0,0,480,288,ink);
         floorArt(a,id,R);wear(a,id,R);
         const sources=stage(a,id,light),n=AlexLight.strength();
+        if(typeof CityCraft!=='undefined')CityCraft.alexRoom(a,id,light);
         if(n)roomLight(a,id,light,underground,sources,n);
         if(day&&n!==1){
             g.save();g.globalAlpha*=1-n;
@@ -1135,6 +1136,7 @@ const AlexRooms=(()=>{
         if(key!==k){plate=bake(id,light);key=k;}
         g.drawImage(plate,0,0);
         const a=pa(g),t=Game.set.motion?0:c.t;
+        if(typeof CityCraft!=='undefined')CityCraft.alexAir(g,c,t);
         traces(a,c,t);
         if(clocks[id]){
             const [x,y,r]=clocks[id];

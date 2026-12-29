@@ -376,6 +376,7 @@ const CairoStreets = (() => {
         roads(g,cx,cy);
         if(cx+Game.VW>=CairoAtlas.left-80&&cx<=CairoAtlas.right+80)
             CairoNile.draw(g,cx,cy,t,hour);
+        if(typeof CityCraft!=='undefined')CityCraft.paving(g,places,cx,cy);
         CairoDepth.pavement(g,cx,cy,places,eachLight);
         if(typeof Passage!=='undefined')Passage.ground(g,Cairo.current,cx,cy,true);
         CairoTraffic.draw(g,Cairo.current,cx,cy,vehicle,vertical);

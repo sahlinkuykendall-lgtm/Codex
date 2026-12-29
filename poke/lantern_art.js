@@ -156,6 +156,7 @@ const LanternArt=(()=>{
         const j=Crossings.find(c,p),r=Crossings.pairOf(c).rooms[j],night=(c.time%1440<360||c.time%1440>=1100),a=pa(g);
         const s=Game.set.motion?0:c.t,done=k=>!album&&Crossings.solved(c,3*j+k);
         g.drawImage(DepthFX.material(base(c,p,r,night)),0,0);
+        if(typeof VoyageCraft!=="undefined")VoyageCraft.workshop(g,c,p,j,s);
         for(const x of [47,171,309,432]){
             const y=x===171||x===309?36:46;
             a.ell(x,y,18,19,'#ffbe4015').ell(x,y,12,13,'#ffd45530');lamp(a,x,y);

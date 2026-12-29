@@ -504,6 +504,7 @@ const AlexStreets=(()=>{
             else market(a,u,h,k);
         });
         const a=pa(g);
+        if(typeof CityCraft!=='undefined')CityCraft.kiosk(g,o,time);
         if(k==='basin')fountain(a,x,y,t);
         if(['fish','tea','print','fruit'].includes(k)&&(time%1440<300||time%1440>=(k==='fish'?900:1260))){
             // Folded canvas and the brass clasp close the tray, leaving
@@ -839,6 +840,7 @@ const AlexStreets=(()=>{
     function draw(g,c,L,T,R,B){
         const t=Game.set.motion?0:c.t,hour=c.time/60%24,night=hour>=18||hour<6;
         pavement(g,L,T,R,B);
+        if(typeof CityCraft!=='undefined')CityCraft.paving(g,AlexCity.places,L,T,true);
         pavingLight(g,c,L,T,R,B,hour,night);
         if(night){
             const a=pa(g);

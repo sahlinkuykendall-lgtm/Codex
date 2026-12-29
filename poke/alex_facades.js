@@ -862,6 +862,7 @@ const AlexFacades=(()=>{
             g.restore();
         }
         const a=pa(g);
+        if(typeof CityCraft!=='undefined')CityCraft.alex(g,p,t,c.time/60%24);
         // Work left in view between visits. Each prop follows a concrete
         // exchange, even after a return from Cairo or loading another save.
         const f=c.f||{};

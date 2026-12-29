@@ -508,6 +508,7 @@ const CairoStorefront=(()=>{
         }
         x=round(x);y=round(y);
         g.drawImage(image,x-b,y-66);
+        if(typeof CityCraft!=="undefined")CityCraft.shop(g,p,x,y,b,design[1],t,hour);
         const a=pa(g),u=x+13,v=y-25;
         const tick=Game.set.motion?0:t;
         a.ell(u,v,6,7,'#79ffdc24');

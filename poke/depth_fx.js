@@ -117,7 +117,7 @@ const DepthFX=(()=>{
         const {VW:w,VH:h,hour:hr}=Game,amount=m.outdoor?L.dark:m.dark?1:.42+L.dark*.4;
         const t=Game.set.motion?0:Game.time,off=giza&&GizaNight.offline(m);
         if(m.outdoor&&amount<.75)daylight(g,cx,cy,w,h,hr,s*(1-amount),t);
-        if(!m.outdoor&&!m.dark&&!off&&L.dark<.5)
+        if(!m.outdoor&&!m.dark&&!off&&L.dark<.5&&(typeof LightStudy==='undefined'||LightStudy.windowLight(m)))
             shaft(g,round(m.pw*.58)-cx,12-cy,60,round(m.ph*.84),hr<12?100:-100,'#fff0b5',.18*s,t);
         if(amount>.06){
             shade(g,w,h,m.dark?'#3e8ac4':'#4056a5',s*amount*(giza?.21:.24));
@@ -201,7 +201,8 @@ const DepthFX=(()=>{
         if(typeof Sunlight!=='undefined')Sunlight.begin('voyage',c,0,0,p,annex);
         const t=Game.set.motion?0:c.t,under=c.ch===14&&p.i>=4||mode==='grotto';
         const water=!annex&&(c.ch===11&&p.id==='deep'||c.ch===12&&['school','chapel','hill'].includes(p.id));
-        const dark=late(c)||under||water,ice=water||under;
+        const red=typeof LightStudy!=='undefined'&&LightStudy.safelight(c,p);
+        const dark=late(c)||under||water||red,ice=water||under;
         g.save();g.beginPath();g.rect(10,9,460,262);g.clip();
         shade(g,480,300,ice?'#164786':'#2b295e',s*(dark?annex?.21:.36:.20));
         if(!dark||ice){

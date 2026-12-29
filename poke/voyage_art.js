@@ -729,6 +729,7 @@ const VoyageArt=(()=>{
         }
         const visible=d.roads.filter(([x,y,w,h])=>x<r+12&&y<b+12&&x+w>l-12&&y+h>t-12);
         if(!visible.length)return;
+        if(typeof VoyageCraft!=='undefined')VoyageCraft.verge(a,c,d,l,t,r,b,visible);
         for(const [x,y,w,h] of visible){
             a.r(x-6,y-6,w+12,h+12,'#6b3e2e38').r(x-3,y-3,w+6,h+6,'#ffe9af5a');
             const vertical=w<h;
@@ -1673,20 +1674,27 @@ const VoyageArt=(()=>{
         default:courtyard(a,p,wall,col,lit,v,cloth,ch);
         }
     }
+    // The artist receives drawing primitives and local geometry only.
+    const kit={face,cornice,windowBay,portal,canopy,band,arch,lantern,wing,slab,brick,glyphs,crate,planter,column,trim,amphora,ring,gem,mast,wheel,foliage,sail,king,obelisk,tablet:scroll};
     function building(g,c,p,cx,cy){
         const d=plan(c),t=timer(c),x=R(p.x-cx),y=R(p.y-cy),lit=night(c),a=pa(g);
         let entry=d.buildings.get(p.id);
         if(!entry||entry.lit!==lit){
-            const [img,f]=mk(356,229);facade(pa(f),p,d.p,style(c,p),lit);
+            const [img,f]=mk(356,229),colours=style(c,p);
+            const front=()=>facade(pa(f),p,d.p,colours,lit);
+            if(typeof VoyageCraft==='undefined')front();
+            else VoyageCraft.house(f,c,p,lit,colours,kit,front);
             entry={img,lit};d.buildings.set(p.id,entry);
         }
         g.save();
 
+        if(typeof VoyageCraft!=='undefined')VoyageCraft.approach(g,c,p,x,y);
         DepthFX.facade(g,c,p,entry.img,x,y);
         if(typeof Glass!=='undefined'&&['workshop','market','station','archive','hotel','tower','house','shrine','garden'].includes(p.kind)
             &&c.ch!==14&&!drowned(c.ch,p))Glass.depth(g,entry.img,x-178,y-201,201);
         g.drawImage(DepthFX.material(entry.img),x-178,y-201);
         if(typeof Glass!=='undefined') Glass.windows(g,entry.img,x-178,y-201,c.x-p.x,t,hour(c),R(p.x));
+        if(typeof VoyageCraft!=='undefined')VoyageCraft.work(g,c,p,x,y,t,lit);
         if(c.ch===5&&p.id==='wheel')sakia(a,x+78,y-69,42,-t*.36);
         if(c.ch===14&&p.i===3)wheel(a,x,y-144,18,-t*.37,8);
         if(drowned(c.ch,p))bubbles(a,x,y-4,t,24);
@@ -2100,6 +2108,7 @@ const VoyageArt=(()=>{
         const desc=typeof p.exhibit==='string'?p.exhibit.toLowerCase():'';
         table(a,x,y,82,col,mode==='library'?paper:wall);
         a.r(x-36,y-20,72,25,shade(col,-.25)).hl(x-34,y-18,68,cream).hl(x-34,y+1,68,cream);
+        if(typeof VoyageCraft!=='undefined'&&VoyageCraft.object(a,c,p,x,y,s))return;
         if(/key|seal|stamp|token|case|box/.test(desc)){
             trim(a,x-20,y-35,40,25,cedar);trim(a,x-15,y-31,30,18,plum);
             trim(a,x-22,y-17,44,13,ochre);trim(a,x-19,y-16,38,9,wine);
@@ -2139,7 +2148,8 @@ const VoyageArt=(()=>{
                 if(!hard&&!plank&&width>18&&j%48===0&&x%64===18)gem(a,u+16,y+11,5,4,dry);
             }
         }
-        if(hard){
+        const furnished=typeof VoyageCraft!=='undefined'&&VoyageCraft.inlay(a,c,p,mode,s);
+        if(!furnished&&hard){
             const mid=deep?gold:shade(col,-.28);
             for(let k=0;k<28;k++){
                 const t=k*2*PI/28;
@@ -2152,15 +2162,15 @@ const VoyageArt=(()=>{
                 a.poly([pt(t,42),pt(t+.4,13),pt(t,0),pt(t-.4,13)],i%2===0?mid:glow);
             }
             gem(a,240,179,13,9,mid);gem(a,240,179,7,4,gold);
-        }else if(['rail','market','library','home','chapel'].includes(mode)){
+        }else if(!furnished&&['rail','market','library','home','chapel'].includes(mode)){
             textile(a,v%2?164:174,v%2?115:128,v%2?152:132,v%2?122:97,col,v%3===1?gold:paper,v);
-        }else if(mode==='ship'||mode==='canvas')rugRunner(a,191,99,98,152,col,cream);
-        else if(mode==='terrace'){
+        }else if(!furnished&&(mode==='ship'||mode==='canvas'))rugRunner(a,191,99,98,152,col,cream);
+        else if(!furnished&&mode==='terrace'){
             a.ell(240,175,93,54,shadow).ell(240,175,86,47,wall).ell(240,175,75,42,col).ell(240,175,67,38,cream);
             for(let j=0;j<12;j++)gem(a,240+R(79*cos(j*PI/6)),175+R(44*sin(j*PI/6)),7,5,gold);
         }
         // Diagonal light through the high opening and the wall shadow.
-        if(!hard&&!night(c))for(let j=0;j<3;j++){
+        if(!hard&&!night(c)&&(typeof LightStudy==='undefined'||!LightStudy.safelight(c,p)))for(let j=0;j<3;j++){
             const x=34+j*29;a.poly([[x,95],[x+24,95],[x+121,250],[x+96,250]],'#ffebaa24');
         }
         a.r(14,96,453,10,shadow).r(450,96,19,173,shadow);
@@ -2195,6 +2205,7 @@ const VoyageArt=(()=>{
             a.ell(240,93,77,17,wood).ell(240,91,76,16,s.wall).ell(240,91,69,13,teal).ell(240,92,61,10,mint);
             for(let j=0;j<14;j++)a.hl(190+R(hash2(j,2)*78),84+R(hash2(j,1)*14),12,aqua);
         }
+        if(typeof VoyageCraft!=='undefined')VoyageCraft.inside(a,c,p,mode,s,kit);
         const {exhibit:[u,v],supply:[x,y]}=inside(c,p);
         exhibit(a,u,v,c,p,mode,s);waterTable(a,x,y,s.col,s.wall,s.v);
         const shadows=mode==='grotto'||c.ch===14&&p.i>=4;
@@ -2236,6 +2247,7 @@ const VoyageArt=(()=>{
         }
         if(!(c.ch===14&&p.i>=4)&&mode==='work'&&!/potter|mill|clay|kiln/i.test(p.name))wheel(a,240,63,26,-t*.26,10);
         if(c.ch!==14&&(mode==='lookout'||mode==='ship'))a.hl(140+F(sin(t*.5)*20),64,32,'#fffceaae');
+        if(typeof VoyageCraft!=='undefined')VoyageCraft.light(g,c,p,mode,t);
         return mode;
     }
     // After the cage drops, the three other quadrants become the shaft, the cedar
@@ -2440,5 +2452,5 @@ const VoyageArt=(()=>{
         cornice(a,11,6,458,st);
     }
 
-    return {layout,blocks,inside,furniture,map,vista,ground,building,room,atmosphere};
+    return {layout,blocks,inside,furniture,map,vista,ground,building,room,atmosphere,roomType};
 })();

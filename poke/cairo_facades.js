@@ -1087,6 +1087,7 @@ const CairoFacades = (() => {
         if(typeof Glass!=='undefined'&&place.id!=='gardens'&&place.id!=='dock') Glass.depth(g,canvas,left,top,216);
         CairoDepth.wall(g,canvas,left,top,216,'facade');
         if(typeof Glass!=='undefined') Glass.windows(g,canvas,left,top,Game.VW/2-x,t,hour,Math.round(place.x));
+        if(typeof CityCraft!=='undefined')CityCraft.cairo(g,place,x,y,t,hour);
         if(place.id==='train'){
             // A traveller can check Cairo time on the actual station clock.
             const cx=left+132,cy=top+132,minutes=Math.floor(c?.time??hour*60),a=pa(g);

@@ -514,6 +514,7 @@ const Game = {
         else if (giza) GizaInteriors.backdrop(g,m,cx,cy);
         else { g.fillStyle = '#0c0a10'; g.fillRect(0, 0, VW, VH); g.drawImage(m.bg, -cx, -cy); }
         if (m.outdoor && this.player.bg==='journalist') PortStreet.ground(g,cx,cy);
+        if(typeof OpeningCraft!=='undefined') OpeningCraft.ground(g,m,cx,cy);
         if(m.outdoor&&typeof Passage!=='undefined')Passage.ground(g,this,cx,cy);
         const L = this.light(), night = L.dark > 0.5;
         // everything that stands, back to front
@@ -571,6 +572,7 @@ const Game = {
                     else g.drawImage(img, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
                 }
                 if(m.outdoor&&typeof Glass!=='undefined') Glass.start(g,e,cx,cy);
+                if(m.outdoor&&e.id&&typeof OpeningCraft!=='undefined') OpeningCraft.facade(g,e,cx,cy);
                 if (sp.sparkle) glints.push(e);              // (drawn after the light of the hour, so they show at night too)
             }
         }

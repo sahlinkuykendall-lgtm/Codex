@@ -212,6 +212,7 @@ const CairoView=(()=>{
         const local=CairoLocal.byId.get(c.room);
         if(local)CairoLocal.drawRoom(g,local,c.t,hour);
         else CairoRooms.draw(g,c.room,c.t,hour);
+        if(typeof CityCraft!=='undefined')CityCraft.insideCairo(g,c,hour,local);
         const dinner=c.room==='cafe'&&c.time>=2520&&['cafe','chase'].includes(c.f.stage);
         if(c.room==='roof'){
             a.ell(385,161,12,4,'#814537').ell(385,159,11,3,'#f7c475').ell(381,157,6,2,'#ffe09c');
@@ -791,5 +792,6 @@ const CairoDepth=(()=>{
         g.restore();
     }
     const reach=g=>active(g)?round(28+abs(scene.dx)*153):0;
-    return {begin,end,figure,wall,pavement,light,motor,interior,reach};
+    const hasShutters=id=>!openAir.has(id.replace(/^local_/,''))&&!['local_film','local_reels'].includes(id);
+    return {begin,end,figure,wall,pavement,light,motor,interior,reach,hasShutters};
 })();

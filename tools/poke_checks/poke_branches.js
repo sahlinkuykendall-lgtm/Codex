@@ -6,7 +6,26 @@ const path=require('node:path');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const journeyCount=Number(process.argv[2]||300);
+// The reference traces were collected from b81133f (P2.20). Opt in with
+// node tools/poke_checks/poke_branches.js 1200 --check-220 4201
+// Record narrative data alone. Capture and hash one event at a time.
+const locked=process.argv[3]==='--check-220';
+const baseline={
+    4201:'490759b57e83789ee4997826323395da4483f994a88a4de3900cea6e627c294e',
+    5678:'c73b321234270df019751c124421452b62e348fb64dda6f008bd9c47bd073af6',
+    8939:'fa6ff719549aa3f5f9c58232525fced58fd874a8706e00808e61f77f89031f29',
+    9941:'b4bd46dc5d205fe8cccb6a2d7605ed95074467242bf40a7fde554739945a2cf9',
+    13013:'207b1e3f1b9ba71a9b4c98460675418b5d94554c4740cc8a8a85a4109074432e',
+};
+const first=Number(process.argv[4]||4201);
+const trace=locked?require('node:crypto').createHash('sha256'):null;
+function record(sample){trace.update(JSON.stringify(sample)+'\n');}
 let seed=1762;
+if(locked){
+    assert.equal(journeyCount,1200,'Use 1200 journeys per reference trace');
+    assert(baseline[first],'Choose a documented P2.20 seed');
+    seed=first;
+}
 const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const pick=a=>a[Math.floor(rand()*a.length)], bit=()=>rand()>.5;
 const regions=new Map(),scenes=new Set(),labels=new Set(),itineraries=new Set(),outcomes=new Set(),games=new Set();
@@ -103,15 +122,18 @@ function journey(j){
         const lead=ls.length&&(j%5===1||j%5===2||rand()<.7)?pick(ls):main;
         const s=lead.step,id=name+'/'+(lead.q?.id||'main')+'/'+lead.i,opts=V.choices(c,s);
         clean(s.text,c);clean(s.goal,c);if(s.who)clean(s.who,c);
+        if(locked)record([id,V.value(s.text,c),V.value(s.goal,c),opts.map(a=>V.value(a[0],c))]);
         opts.forEach(a=>clean(a[0],c));
         const fire=opts.find(o=>V.text(o[0],c)==='Burn the archive.');
         const o=fire||(j%7===0?opts[0]:j%7===1?opts[opts.length-1]:pick(opts));
         scenes.add(id);labels.add(id+'-'+V.value(o[0],c));
         c.dialog=null;V.select(c,lead,o);selections++;
+        if(locked)record([V.value(o[0],c),c.money,c.dialog?.text]);
         if(c.dialog){clean(c.dialog.text,c);clean(c.dialog.who,c);}
         assert(c.money>=0&&Number.isFinite(c.money)&&Number.isFinite(c.time),id);
     }
     handoff(c);
+    if(locked)record([c.ending,c.route,c.report,c.f,c.bag]);
     const f=c.f;
     assert(c.ch===14&&c.ending&&c.report.length>10);
     assert.equal(f.claimed,claimant);
@@ -146,3 +168,8 @@ if(journeyCount>=300){
 }
 console.log({journeyCount,selections,regions:Object.fromEntries(regions),scenes:scenes.size,choices:labels.size,
     routes:itineraries.size,outcomes:Array.from(outcomes).sort(),activities:games.size});
+
+if(locked){
+    assert.equal(trace.digest('hex'),baseline[first],'The story trace for seed '+first+' differs from P2.20');
+    console.log('P2.20 story trace matched',first);
+}

@@ -22,7 +22,7 @@ const Sunlight=(()=>{
     function begin(kind,c,cx=0,cy=0,address,annex=c.inset){
         const start=c===Game,room=start?!c.map.outdoor:!!c.room;
         const width=room&&!start?480:Game.VW,height=room&&!start?300:Game.VH;
-        const s=field={kind,c,cx,cy,room,width,height,shapes:[],lights:[],doors:[],sky:sky(hour(c))};
+        const s=field={kind,c,cx,cy,room,annex,width,height,shapes:[],lights:[],doors:[],sky:sky(hour(c))};
         if(!scale())return s;
         const wall=(x,y,w,d,id)=>{
             if(x-cx>width+170||x+w-cx< -170||y-cy>height+170||y+d-cy< -170||w<8||d<6)return;
@@ -164,6 +164,10 @@ const Sunlight=(()=>{
         const dx=wall?b.dx*b.direct*reach:q.dx,dy=wall?(b.dy*b.direct+.19*(1-b.direct))*reach:q.dy;
         const tile=mask(img,false);
         g.save();g.imageSmoothingEnabled=false;g.translate(R(x),R(y));
+        if(typeof LightStudy!=='undefined'){
+            if(wall||img.width>66)LightStudy.softness(g,tile,ox,oy,dx,dy,alpha);
+            else LightStudy.second(g,field,tile,x,y,ox,oy,inside,world,visible);
+        }
         g.save();g.globalAlpha*=alpha;
         g.transform(1,0,-dx,-dy,0,0);
         g.drawImage(tile,0,0,img.width,oy,-ox,-oy,img.width,oy);
@@ -251,13 +255,15 @@ const Sunlight=(()=>{
     function interior(g,s){
         const c=s.c,start=c===Game;
         const w=start?c.map.pw:480,h=start?c.map.ph:s.kind==='alex'?288:s.kind==='cairo'?296:280;
-        const cold=start?c.map.dark:c.ch===14||c.ch===12&&['school','chapel','hill'].includes(c.room);
-        const x=R(w/2),y=h-11,light=s.sky.day,teal=cold?'#78eadc':light>.43?'#ffdc83':'#ffa549';
+        const cold=typeof LightStudy!=='undefined'?LightStudy.belowGround(s):
+            start?c.map.dark:c.ch===14||c.ch===12&&['school','chapel','hill'].includes(c.room);
+        const red=typeof LightStudy!=='undefined'&&LightStudy.safelight(c);
+        const x=R(w/2),y=h-11,light=red?0:s.sky.day,teal=red?'#ff4227':cold?'#78eadc':light>.43?'#ffdc83':'#ffa549';
         if(start&&area().giza&&GizaNight.offline(c.map))return;
         g.save();g.translate(-s.cx,-s.cy);
         g.beginPath();g.rect(8,6,w-16,h-15);g.clip();
         const k=occlude(g,s.shapes,x,y,149,null);
-        const a=pa(g),lean=(cold?0:s.sky.x)*28;
+        const a=pa(g),lean=(cold||red?0:s.sky.x)*28;
         const brightness=g.globalAlpha*(cold?.16:.29+light*.28);
         g.globalCompositeOperation='screen';
         for(let j=0;j<120;j+=2){
@@ -274,6 +280,7 @@ const Sunlight=(()=>{
         const a=scale();if(!a)return;
         const s=field&&field.c===c&&field.cx===cx&&field.cy===cy&&field.kind===kind&&field.room===(c===Game?!c.map.outdoor:!!c.room)?field:begin(kind,c,cx,cy);
         g.save();g.globalAlpha*=a;
+        if(typeof LightStudy!=='undefined')LightStudy.finish(g,s,occlude);
         if(s.room)interior(g,s);
         else{
             const {width:w,height:h,sky:b}=s;

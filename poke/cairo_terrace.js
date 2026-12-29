@@ -454,6 +454,7 @@ const CairoTerrace=(()=>{
             }
         }else if(variant===0)
             for(const u of [6,13,19])vine(u,top+1,3+floor(random()*8));
+        if(typeof CityCraft!=='undefined')CityCraft.terrace(a,w,style,seed,roof,foot,wall,trim);
         return {image,lighting,loftX:style==='khan'&&seed%3!==0?(seed%2?31:end-31):0,roof};
     }
     function pigeon(a,x,y,d,t){

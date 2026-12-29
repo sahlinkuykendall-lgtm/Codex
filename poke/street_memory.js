@@ -41,7 +41,7 @@ const StreetMemory=(()=>{
     const reportable=k=>Object.prototype.hasOwnProperty.call(reports,k);
     function init(c,fresh=false){
         const tag=profile(c),key=slot(c,index(c));
-        const e={key,tag,rows:new Map(),time:0,zone:zone(c),last:{},cool:{},reply:null,scan:0,linger:0,near:null};
+        const e={key,tag,rows:new Map(),pairs:new Map(),time:0,zone:zone(c),last:{},cool:{},reply:null,scan:0,linger:0,near:null};
         if(!fresh){
             try{
                 const d=JSON.parse(localStorage.getItem(key));
@@ -54,6 +54,7 @@ const StreetMemory=(()=>{
                         }
                         e.rows.set(a[0],r);
                     }
+                    if(typeof PerformanceArt!=='undefined')PerformanceArt.restore(e.pairs,d.pairs);
                 }
             }catch(e){/* The game can run without persistent web storage. */}
         }
@@ -75,7 +76,8 @@ const StreetMemory=(()=>{
         try{
             // This key is optional, bounded and disposable. Never risk the
             // chapter's save for memory of a greeting.
-            if(rows.length)localStorage.setItem(b.key,JSON.stringify({version:1,clock:clock(c),tag:b.tag,rows:rows.slice(-100)}));
+            const pairs=typeof PerformanceArt!=='undefined'?PerformanceArt.pack(b.pairs):[];
+            if(rows.length||pairs.length)localStorage.setItem(b.key,JSON.stringify({version:1,clock:clock(c),tag:b.tag,rows:rows.slice(-100),pairs}));
             else localStorage.removeItem(b.key);
         }catch(e){/* Memory in this session remains available. */}
     }
@@ -141,6 +143,10 @@ const StreetMemory=(()=>{
             return reports[news.what][news.hop?2:1];
         }
         if(r.visits>0&&r.away)return lines[1];
+        if(!r.visits&&typeof PerformanceArt!=='undefined'){
+            const introduction=PerformanceArt.introduction(q,b.pairs.get(q.pair));
+            if(introduction)return introduction;
+        }
         if(r.visits%3===1&&conditions.rain>.45)return 'Room for two under the awning.';
         if(r.visits%3===1&&conditions.sand>.45)return 'Keep your back to the wind.';
         if(q.state==='lunch')return r.visits?'Sit down. You know the place.':'You caught us at lunch.';
@@ -162,6 +168,10 @@ const StreetMemory=(()=>{
     }
     function speaks(c,q){
         const b=records.get(identity(c));return !!(active(b,'reply')&&b.reply.id===id(c,q));
+    }
+    function pair(c,q){
+        const b=records.get(identity(c));
+        return b?.key===slot(c,index(c))&&b.tag===profile(c)?b.pairs.get(q.pair):null;
     }
     function line(k,c,q){
         const b=records.get(identity(c));
@@ -206,6 +216,7 @@ const StreetMemory=(()=>{
                 if(nearest)greet(b,c,nearest);
                 else Expeditions.notify('Move closer to a street worker to greet them.');
             }
+            if(typeof PerformanceArt!=='undefined')PerformanceArt.meet(b.pairs,crew,q=>b.rows.get(id(c,q))?.visits||0);
             if(!input&&nearest&&!b.reply&&distance(me,nearest)<26&&
                 (me.speed===2||c===Game&&Game.keys.run&&me.frame)){
                 hear(b,c,crew,Passage.sky(c).wet>.65?'ripple':'sprint');
@@ -228,7 +239,7 @@ const StreetMemory=(()=>{
         if(d>105||!open(c,p,q))return;
         const door=c===Game&&Game.set.names&&Game.map.doors.some(d=>abs(p.x-d.x-d.w/2)<40&&p.y>d.y&&p.y<d.y+d.h+34);
         if(door&&!talk)return;
-        if(!talk&&(!Game.set.names||d>51||crew.some(q=>q.line&&distance(q,p)<134)||active(b,'echo')||c.near||c.watch||c.notice>0||
+        if(!talk&&(!Game.set.names||d>51||crew.some(q=>distance(q,p)<134&&(q.line||typeof PerformanceArt!=='undefined'&&PerformanceArt.banter(c,q)))||active(b,'echo')||c.near||c.watch||c.notice>0||
             (c===Game?Game.target||Game.hintT<3||Game.keys.sneak:c.low||c.speed)))return;
         const w=Game.VW,h=Game.VH,a=pa(g),x=R(q.x-cx),y=R(q.y-cy);
         if(x<8||x>w-8||y<38||y>h-22)return;
@@ -251,5 +262,5 @@ const StreetMemory=(()=>{
         if(c&&typeof Neighbors!=='undefined'&&c===old)update(c,dt,greet);
         return result;
     };
-    return {draw,line,speaks,addressed,save,fresh:()=>init(Game,true)};
+    return {draw,line,speaks,addressed,save,pair,fresh:()=>init(Game,true)};
 })();
