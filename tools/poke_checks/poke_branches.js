@@ -26,7 +26,7 @@ const env={
         done();
     }}
 };
-const src=['voyage','voyage_delta','voyage_river','voyage_final'].map(file=>
+const src=['voyage','voyage_delta','voyage_river','voyage_final','voyage_desert_stories','voyage_nile_stories','voyage_crossings'].map(file=>
     fs.readFileSync(path.join(__dirname,'../../poke',file+'.js'),'utf8')).join('\n');
 const [V,final]=vm.runInNewContext(src+'\n;[Voyage,VoyageFinal]',env);
 function clean(v,c){
@@ -62,7 +62,7 @@ function handoff(c){
 function journey(j){
     const c=start(j);
     let claimant;
-    for(let turn=0;turn<550&&!c.ending;turn++){
+    for(let turn=0;turn<1050&&!c.ending;turn++){
         const name=c.def.title,d=c.def;
         if(!regions.has(name)){
             assert.equal(new Set(d.places.map(p=>p[0])).size,16,name);

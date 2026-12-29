@@ -81,7 +81,7 @@ const AlexCity=(()=>{
         for(const p of places)if(abs(c.x-p.x)<42&&c.y>p.y&&c.y<=p.y+58)return {kind:'door',p,label:p.name};
         for(const p of stops)if(hypot(c.x-p.x,c.y-p.y)<61)return {kind:'tram',p,label:'Board the tram'};
         if(hypot(c.x-2000,c.y-264)<56)return {kind:'quay',label:'Ferry window'};
-        return null;
+        return AlexQuarters.near(c);
     }
     return {places,place,stops,nearest,districts,district,solid,nearby,guide,quay:{id:'quay',name:'Ferry window',x:2000,y:264,d:1,waypoint:true}};
 })();

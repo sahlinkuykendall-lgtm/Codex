@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P1.10 — 2026-12-28 — (branch `chatgbt-version`) The towns along the way
+
+- Look for small envelopes in Saqqara, Marsa Tarfa and Port Said. Work in any of the four openings can lead to introductions in Cairo. The Giza camp layout and its story are unchanged.
+- Meet eight working neighbors around Alexandria. Follow the brass clips, pin their requests in the casebook and watch for private invitations. Earlier contacts can change a dive, a rescue or a trip.
+- Follow a shadow theatre and a traveling film show through Chapters IV–XIV. Side stories now react to the itinerary, the people you backed and the evidence you kept. Both routes through XIII have their own cast and work.
+- On the regional map, look for lanterns. Walk left of the main entrance and try the striped awning. The 24 workshops across the routes have their own workbenches, watches, favors, album views and letters at the end. You can skip them all and finish the story.
+- The casebook now follows the selected local story when several people share an address. Press **T** to return to the main lead. The compass keeps its bearing without drawing a path.
+- See the [chapter guide and test results](story/CAMPAIGN_CHECK_P110.md) for the 372 new decisions across the game and how to find them.
+
 ## POKE-STYLE P1.00 — 2026-12-24 — (branch `chatgbt-version`) The second column
 
 - All four openings continue through Cairo and Alexandria to the last shift at Giza. Take the minibus to Tanis from the Alexandria departure card or return to the bus with an existing ticket.

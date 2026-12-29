@@ -70,6 +70,7 @@ const Alex=(()=>{
             rel(k,n){const id='rel_'+k;this.f[id]=(this.f[id]??this.old.flags[id]??this.old.chapter1?.relations?.[k]??0)+n;},
             rep(k,n){const id='rep_'+k;this.f[id]=(this.f[id]??this.old.flags[id]??this.old.chapter1?.reputation?.[k]??0)+n;},
             note(title,body){this.notes=this.notes.filter(o=>o.title!==title);this.notes.unshift({title,body});},
+            saveCity(){save(this);},
             say(who,text,next){CairoMotion.reset(this);this.dialog={who,text,next,offset:0,sel:0};},
             seq(lines,done){let i=0;const advance=()=>i<lines.length?this.say(...lines[i++],advance):done?.();advance();},
             toast(s){this.message=s;this.notice=3.1;},
@@ -122,11 +123,12 @@ const Alex=(()=>{
     function use(c,n){
         CairoMotion.reset(c);
         if(n.kind==='tram')return panel(c,'tram');
-        if(n.kind==='host')AlexPlot.visit(c,c.room);
+        if(n.kind==='worker')AlexQuarters.talk(c,n.q);
+        else if(n.kind==='host')AlexPlot.visit(c,c.room);
         else if(n.kind==='quay')AlexPlot.visit(c,'quay');
         else if(n.kind==='inspect'){
             const p=place(c.room),detail=AlexPress.detail(c,p);
-            c.note(p.exhibit,detail);c.say(p.exhibit,detail);
+            AlexQuarters.inspect(c,p,()=>{c.note(p.exhibit,detail);c.say(p.exhibit,detail);});
         }else if(n.kind==='water'){
             c.bag.Canteen=1;c.say('A little shade','Fresh bread, a pinch of salt and cold water from the clay jar. You refill your canteen.');
         }else{
@@ -161,6 +163,7 @@ const Alex=(()=>{
         const reading=k==='journal'||k==='press';
         if(I.menu||I.back||I.phone||k==='map'&&I.map||reading&&I.casebook||k==='bag'&&I.kit){c.show=null;Sfx.back();return;}
         if(reading&&c.bg==='journalist'&&I.tool)return panel(c,k==='journal'?'press':'journal');
+        if(k==='journal'&&I.ok&&AlexQuarters.track(c,items[c.sel]))return;
         if(k==='map'&&I.cam&&!c.room)return find(c);
         if(k==='map'||k==='tram'){
             const count=k==='map'?8:4;
@@ -173,7 +176,7 @@ const Alex=(()=>{
             const s=stops[c.sel],start=AlexCity.nearest(c);
             if(c.pin?.startsWith('tram'))c.pin=null;
             if(start===s){c.toast('Already at '+s.name);return;}
-            c.pass(4+floor(hypot(s.x-c.x,s.y-c.y)/240));c.x=s.x;c.y=s.y;c.stop=.2;
+            c.pass(c.f.ch3_relay==='crew'?3:4+floor(hypot(s.x-c.x,s.y-c.y)/240));c.x=s.x;c.y=s.y;c.stop=.2;
             c.trip={t:0,to:s,from:start};c.near=null;CairoMotion.stop(c);save(c);
             Sfx.tone(774,.3,'sine',.08,690);return;
         }
@@ -209,6 +212,7 @@ const Alex=(()=>{
         if(c.activity){
             if(I.phone){c.hold=true;return;}
             const a=c.activity;
+            if(a.kind==='neighbourhood')return VoyageGames.update(a,dt,I);
             if(a.kind==='tomb')return AlexTomb.update(c,dt,I);
             if(a.kind==='dive')return AlexDive.update(c,dt,I);
             if(a.kind==='docket')return AlexPress.update(c,I);

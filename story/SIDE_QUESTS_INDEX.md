@@ -1,10 +1,12 @@
 # SIDE QUESTS INDEX
 
-Every side quest in the game, by chapter. **Built from the region files**: if you add or
+The [P1.10 playable supplement](CAMPAIGN_CHECK_P110.md) covers 85 additional stories, four private follow-ups and 24 workshops. The design index below retains the original region identifiers. Its entries overlap the playable campaign, so the totals cannot be added together.
+
+Original side quests by chapter. **Built from the region files**: if you add or
 change a quest, edit the region file, then regenerate this index. The full summaries live
 in the region files.
 
-**149 entries in the campaign index.** Giza has 15 playable side quests. Private invitations are deliberately outside the quest count. Later regional entries describe planned work.
+**149 entries in the campaign index.** The Giza camp has 17 tracked side quests in the playable edition. Private invitations are deliberately outside the quest count. Later regional entries describe planned work.
 
 **ID format:** `SQ-<chapter>-<number>`. `SQ-01A…01D` are the background openings.
 `-M` marks a main-adjacent auto-quest, and `-W` is the Weighing.

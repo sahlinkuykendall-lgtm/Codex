@@ -66,7 +66,7 @@ const AlexView=(()=>{
                 diamond(a,x,y,3,'#403441ba');diamond(a,x,y,2,c.pin?mint:gold);
             }
         }
-        player(g,c);AlexStreets.front(g,c,l,t,r,b);
+        AlexQuarters.draw(g,c,l,t,r,b);player(g,c);AlexStreets.front(g,c,l,t,r,b);
         if(!c.dialog&&!c.show){
             for(const p of sites)if(target.id===p.id||Game.set.names&&abs(c.x-p.x)<210&&c.y>p.y-30){
                 const on=p.id===target.id;
@@ -82,12 +82,13 @@ const AlexView=(()=>{
         const p=place(c.room),a=pa(g),w=Game.VW,h=Game.VH;
         g.save();
         g.translate(w>=480?(w-480)>>1:clamp((w>>1)-round(c.x),w-480,0),h>=288?(h-288)>>1:clamp(round(h*.59-c.y),h-288,0));
-        AlexRooms.draw(g,c);
+        AlexRooms.draw(g,c);AlexQuarters.room(g,c);
         actor(g,cast(p.id),240,146,DIR.down);
         player(g,c);
         if(!c.dialog&&!c.show){
             tag(g,p.who,240,85,gold);
-            for(const x of [85,396]){diamond(a,x,115,5,ink);diamond(a,x,115,3,mint);}
+            const marked=AlexQuarters.tasks(c,p.id).some(t=>!t.out)||AlexQuarters.invite(c,p);
+            for(const x of marked?[396]:[85,396]){diamond(a,x,115,5,ink);diamond(a,x,115,3,mint);}
         }
         g.restore();
     }
@@ -177,8 +178,9 @@ const AlexView=(()=>{
             label(g,(c.sel||tab==='press'?'':'Current   /   ')+item.title,x+13,y+35,ivory,'left',w-26);
             a.hl(x+12,y+52,w-24,blue);
             for(const [i,s] of lines.slice(c.page*cap,c.page*cap+cap).entries())label(g,s,x+14,y+59+i*15,sky,'left',w-27);
+            const follow=item.quarter?'    E   Pin':'';
             const swap=c.bg==='journalist'?(tab==='press'?'    Q   Casebook':'    Q   Story file'):'';
-            label(g,(c.sel+1)+' / '+n+'    ↑ ↓   Entry'+(c.pages>1?'     ← →   Page':'')+swap+'     Esc   Close',x+12,y+h-21,mint,'left',w-24);
+            label(g,(c.sel+1)+' / '+n+'    ↑ ↓   Entry'+(c.pages>1?'     ← →   Page':'')+follow+swap+'     Esc   Close',x+12,y+h-21,mint,'left',w-24);
             return;
         }
         const cap=max(1,floor((h-55)/22)),start=clamp(c.sel-floor(cap/2),0,max(0,n-cap));
@@ -246,7 +248,8 @@ const AlexView=(()=>{
         g.save();g.imageSmoothingEnabled=false;a.r(0,0,w,h,ink);
         if(c.activity){
             const k=c.activity.kind;
-            if(k==='tomb')AlexTomb.draw(g,c);
+            if(k==='neighbourhood')AlexQuarters.render(g,c);
+            else if(k==='tomb')AlexTomb.draw(g,c);
             else if(k==='dive')AlexDive.draw(g,c);
             else if(k==='docket')AlexPress.draw(g,c);
             else puzzle(g,c);
@@ -257,7 +260,7 @@ const AlexView=(()=>{
                 AlexCoast.arrival(g,c);plate(a,9,9,188,23);label(g,'Chapter III    /    Alexandria',18,14,gold,'left',166);
             }else if(c.room)room(g,c);
             else street(g,c);
-            if(c.dialog)CairoView.dialogue(g,c);
+            if(c.dialog){AlexQuarters.cutaway(g,c);CairoView.dialogue(g,c);}
             else if(c.show)menu(g,c);
             else hud(g,c);
             if(c.shade>0&&!Game.set.motion){g.globalAlpha=c.shade/.2;a.r(0,0,w,h,ink);}

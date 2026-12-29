@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-24 for P1.00.
+sections at the end of every step. Branch edition updated 2026-12-28 for P1.10.
 
 ---
 
@@ -97,6 +97,9 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_first_stories.js # opening objects, Cairo links, seven signed departures
+node tools/poke_checks/poke_alex_more.js     # eight districts, invitations, saves and alternate answers
+node tools/poke_checks/poke_lanterns.js      # workshops, patrols, room saves, album and favors
 node tools/poke_checks/poke_journalist.js     # platform to Cairo via 3 entrances × 3 departures × 2 payment decisions
 node tools/poke_checks/poke_port_side.js      # nine stories, commissions, film and secrets
 node tools/poke_checks/poke_continuity.js     # 26 departure states × 3 readers × 3 credits through the finale
@@ -287,6 +290,10 @@ Add a playthrough file for each new opening. An area can define
 - A side story stores the next step number. A value of -1 means completed and -2 means the opportunity expired. Keep each step's availability tests free of state changes. Rebuild locations from the saved chapter and flags. Never derive the identity of a person claimed at Luxor from a later relationship score.
 - The Fixer now saves the sailing segment and deck state. The Inspector's capped clock still permits the Serapeum message. Old Inspector tasks are refreshed on load. The Cairo return objective now leads to the train.
 
+- **P1.10 · 2026-12-28.** See [the chapter guide](CAMPAIGN_CHECK_P110.md). Opening prop scripts live in `first_stories.js` and Alexandria's workers and private encounters in `alex_quarters.js`. `voyage_desert_stories.js` and `voyage_nile_stories.js` extend the regional definitions after both original scripts load. The optional lantern interiors are in `voyage_crossings.js` and `lantern_art.js`. Keep the two Chapter XIII settings distinct. In the lookup table only, 113 stands for the Luxor copy. The chapter number in the save remains 13.
+- Rebuild the workroom geometry with the saved flags, room and inset state. An album photograph supplies its own venue. A pinned journal entry keeps its story ID as well as the address. A missing ID from an earlier save still works as an address.
+- After changing room placement or early leads, run the three new checks as well as the existing journey suites. Recheck the pre-descent save and album. The 45 Giza reference views matched P1.00.
+
 ## 6. What's next
 
-Collect human playtest notes on pacing and the clarity of clues in the longer routes. Keep the pre-descent checkpoint and saved Alexandria ticket compatible. Review changes with the chapter checks before moving the branch.
+Watch first-time players find an awning, finish an Alexandria lead and notice a person returning in a later town. Compare time spent exploring against the urgency of the main investigation. Keep the pre-descent checkpoint and saved Alexandria ticket compatible. Review changes with the chapter checks before moving the branch.

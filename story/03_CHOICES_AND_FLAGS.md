@@ -7,6 +7,14 @@ fixed.
 
 ---
 
+## Local decisions in the playable P1.10 edition
+
+- Opening objects store ordered answers in `lane_*`. Cairo reads the signed departure. The three threads use `ch2_after_print`, `ch2_after_water` and `ch2_after_garden`. A completed trade with an introduction also sets its `ch2_pass_*` flag. Earlier openings without these fields can still start all three investigations.
+- Alexandria keeps eight histories in `ch3_quarters`. Outcomes such as `ch3_lamp`, `ch3_ice`, `ch3_mender` and `ch3_names` travel in the ticket. They can change what people offer in Tanis, the Faiyum and Hermopolis. Private invitations are checked at the venue.
+- The five desert chapters use `ds_*`. The river, both itineraries of XIII and the final shift use `ns_*`. Decisions can move the next interaction to another venue, change an exhibit or earn an additional way to solve an existing scene. The shadow theatre’s billing can change Hanan's offer and the closing account.
+- Each region has six optional answers in `progress[ch].lantern`. Index 0 or 3 is the workbench, 1 or 4 is the second object and 2 or 5 is the host. Value 0 is a real answer. Only null or an absent value means unanswered. Visiting the watched room first can leave empty slots. `entry` records how the player got in. `called` records use of a favor. The final workshop on the surface can still help after descent.
+- These encounters never select an ending for the player. See the [chapter guide](CAMPAIGN_CHECK_P110.md) for the count and the route checks.
+
 ## 1. STATE THE GAME TRACKS
 
 | Kind | Name pattern | Values | Notes |

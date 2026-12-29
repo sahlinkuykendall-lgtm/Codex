@@ -33,6 +33,7 @@ const VoyageView=(()=>{
         }
         VoyageArt.atmosphere(g,c,x,y,w,h);
         VoyageFinds.show(g,c,x,y);
+        LanternArt.street(g,c,x,y);
         VoyageLife.people(g,c,x,y);
         for(const p of seen){
             const u=p.x-x,v=p.y-y,open=Voyage.canRide(c,p);
@@ -51,26 +52,37 @@ const VoyageView=(()=>{
         }
     }
     function interior(g,c,p){
+        if(c.inset)return LanternArt.room(g,c,p);
         const a=pa(g),pts=Voyage.points(c),[u,v]=pts.person,who=Voyage.text(p.who,c);
         VoyageArt.room(g,c,p);
         const person=()=>VoyageLife.actor(g,c,VoyageLife.make(who),u,v,c.y<v-8?DIR.up:c.x<u-32?DIR.left:c.x>u+32?DIR.right:DIR.down);
         if(c.y<v)VoyageLife.player(g,c,c.x,c.y);person();
         if(c.y>=v)VoyageLife.player(g,c,c.x,c.y);
         if(c.dialog||c.show)return;
-        const target=c.target(),s=Voyage.leads(c,p,'person').find(l=>l.main||!l.new);
+        const target=c.target();
         for(const [field,name] of [['person',who],['exhibit',Voyage.text(p.exhibit,c)],['supply','Water']]){
-            const [x,y]=pts[field],lead=field!=='supply'&&target===p&&(field==='person'?s:Voyage.leads(c,p,'exhibit').find(l=>l.main||!l.new));
+            const [x,y]=pts[field],leads=field==='supply'?[]:Voyage.leads(c,p,field);
+            const lead=target===p&&leads.some(l=>c.pinLead?l.q?.id===c.pinLead:l.main||!l.new);
             if(lead||Game.set.names)tab(g,a,name,x,y-56,lead?gold:field==='supply'?mint:pale,137);
             if(lead)gem(a,x,y-34,5,gold);
+            else if(leads.some(l=>l.new))gem(a,x,y-34,4,mint);
         }
         label(g,'▼',240,266,gold,'center');
     }
     function hud(g,c,inside){
         const a=pa(g),w=inside?480:Game.VW,h=inside?300:Game.VH;
         const target=c.target(),now=c.goal(),room=c.place(c.room),p=room||c.places.reduce((u,v)=>hypot(c.x-u.x,c.y-u.y)<hypot(c.x-v.x,c.y-v.y)?u:v);
-        const where=room?p.name:c.def.districts[p.d];
+        const where=c.inset?Crossings.pairOf(c).rooms[Crossings.find(c,p)].name:room?p.name:c.def.districts[p.d];
         let todo=now?.title||(c.booked?'Esc   Continue the journey':c.ending?'Revisit the people you met':'Esc   Travel ledger');
-        if(c.pin)todo=Voyage.leads(c,null,null,true).filter(t=>Voyage.value(t.step.at,c)===c.pin).map(t=>Voyage.text(t.step.goal,c))[0]||'Find '+target?.name;
+        if(c.pin){
+            const lead=Voyage.leads(c,null,null,true).find(t=>Voyage.value(t.step.at,c)===c.pin&&(!c.pinLead||t.q?.id===c.pinLead));
+            todo=c.pinLead==='@lantern'?'Look left of '+target.name+' for the striped awning.':lead?Voyage.text(lead.step.goal,c):'Find '+target?.name;
+        }
+        if(c.inset){
+            const j=Crossings.find(c,p),s=Crossings.pairOf(c).rooms[j];
+            const need=s.steps.slice(0,2).filter((t,i)=>!Crossings.solved(c,j*3+i));
+            todo=need.length?'Inspect '+need.map(t=>t.label).join(' and '):!Crossings.solved(c,j*3+2)?'Speak with '+s.host:'Exit at the bottom of the room.';
+        }
         const location=Voyage.roman[c.ch]+'   /   '+where;
         const maxW=min(w-14,268),rows=Txt.wrap(todo,maxW-19),line1=location+'    '+tm(c.time);
         const width=min(maxW,max(170,Txt.width(line1)+19,...rows.map(s=>Txt.width(s)+19)));
@@ -145,6 +157,7 @@ const VoyageView=(()=>{
             const col=!open?red:target?gold:done?mint:pale;
             label(g,p.i+1,x,y-6,col,'center',14);
             if(target)gem(a,x,y-14,5,gold);
+            if(Crossings.info(c,p))LanternArt.lamp(a,x+13,y-3);
         }
         const pos=c.place(c.room)||c;
         gem(a,u+round(w*pos.x/4200)-7,v+round(h*pos.y/2240)+7,6,mint);
@@ -152,8 +165,11 @@ const VoyageView=(()=>{
         label(g,c.def.districts[sel.d],460,204,mint,'right',154);
         const open=Voyage.canRide(c,sel);
         label(g,open?(c.local.seen.includes(sel.id)?'Visited':'Unvisited')+'   /   '+Voyage.text(sel.who,c):'Closed   /   '+Voyage.text(sel.locked||'No access at this time.',c),18,223,open?blue:red,'left',440);
+        const lane=Crossings.info(c,sel);
+        if(lane)label(g,'Lantern   /   '+lane,18,239,gold,'left',430);
+        else if(Crossings.open(c))label(g,'Lanterns mark side doors to the left of the entrance.',18,239,blue,'left',440);
         const m=c.target();
-        if(m)label(g,'◆   '+m.name+'      /      '+(c.pin?'Pinned address':'Current lead'),18,245,pale,'left',430);
+        if(m)label(g,'◆   '+m.name+'      /      '+(c.pin?'Pinned address':'Current lead'),18,255,pale,'left',430);
         label(g,c.show==='ride'?'Arrows   Select       E   Travel       Esc   Close':'Arrows   Select     E   Pin     C   Travel     T   Main     M   Close',18,278,mint,'left',444);
     }
     function panel(g,c){
@@ -189,7 +205,7 @@ const VoyageView=(()=>{
                 d.places=d.def.places.map(([id,name,kind],i)=>{const [x,y]=VoyageArt.layout(d.ch,i);return {id,name,kind,i,x,y};});
                 const p=d.places[ref.i];d.room=p.id;
                 g.save();g.beginPath();g.rect(218,71,246,116);g.clip();g.translate(218,71);
-                if(ref.inside){g.scale(.52,.52);VoyageArt.room(g,d,p);}
+                if(ref.inside){g.scale(.52,.52);if(ref.lane)LanternArt.photo(g,d,p,ref);else VoyageArt.room(g,d,p);}
                 else {VoyageArt.vista(g,d,0,0,246,116);g.scale(.7,.7);VoyageArt.building(g,d,p,p.x-176,p.y-158);}
                 g.restore();
             }

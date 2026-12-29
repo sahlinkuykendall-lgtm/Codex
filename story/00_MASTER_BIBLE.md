@@ -1,6 +1,6 @@
 # THE CODEX OF GIZA — MASTER STORY BIBLE
 
-**Branch edition · P1.00 · 24 December 2026.** All four openings can reach the finale and the four archive endings. The region files are design references. The [chapter check](CAMPAIGN_CHECK_P100.md) describes the playable routes and how they were tested. Time estimates in design notes have not been measured in playtests.
+**Branch edition · P1.10 · 28 December 2026.** All four openings can reach the finale and the four archive endings. The region files are design references. The [chapter check](CAMPAIGN_CHECK_P110.md) describes the playable routes and how they were tested. Time estimates in design notes have not been measured in playtests.
 
 **Status: authoritative.** This replaces the old `MASTER_LORE_BIBLE.md` and `NEW_CHARACTERS.md`.
 Every other file in `story/` hangs off this one. If a region file needs a fact that isn't

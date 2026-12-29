@@ -372,7 +372,7 @@ const Game = {
         const px = p.x, py = p.y - 5;
         const dogT = area().giza && Bosta.talkable();
         for (const e of dogT ? m.ents.concat([dogT]) : m.ents) {
-            if (!(e.say || scriptFor(e)) || e.gone || e.noLook || (e.nightOnly && !night)) continue;
+            if (!(e.say || scriptFor(e)) || e.gone || (e.noLook && !(FirstStories.has(e.id) && scriptFor(e))) || (e.nightOnly && !night)) continue;
             let rx, ry, rw, rh;
             if (e.person) { rx = e.x - 8; ry = e.y - 12; rw = 16; rh = 14; }
             else if (!e.w) { rx = e.x - 10; ry = e.y - 10; rw = 20; rh = 12; }
@@ -631,6 +631,7 @@ const Game = {
             }
         }
         if (giza) { GizaHud.draw(g); GizaNight.hud(g); return; }
+        FirstStories.marks(g,m,cx,cy);
         if (area()===AREAS.journalist) PortWatch.hud(g);
         else Banner.draw(g);
         Hud.draw(g);                                       // water, food, and the compass to the tracked task

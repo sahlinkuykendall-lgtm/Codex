@@ -70,7 +70,7 @@ const VoyageLife=(()=>{
             if(todo){
                 const s=todo.steps[0],target=c.place(Voyage.value(s.at,c));
                 opts.push(['Has anyone asked for help?',()=>c.say(name(c,p),'“Try '+target.name+'. Ask about '+(s.spot==='exhibit'?Voyage.text(target.exhibit,c):Voyage.text(target.who,c))+'. They’ll know what it’s about.”',[
-                    ['Mark the address.',()=>{c.pin=target.id;c.toast(target.name);c.save();}],['Thanks.',()=>{}]
+                    ['Mark the address.',()=>{c.pin=target.id;c.pinLead=null;c.toast(target.name);c.save();}],['Thanks.',()=>{}]
                 ])]);
             }
             if(!c.f['shift_'+c.ch+'_'+i]){
@@ -96,12 +96,13 @@ const VoyageLife=(()=>{
     function frame(c){
         if(c.ch===14&&c.f.descended&&c.f.bc3_library)return;
         const p=c.room?c.place(c.room):c.places.reduce((x,y)=>hypot(c.x-x.x,c.y-x.y)<hypot(c.x-y.x,c.y-y.y)?x:y);
-        const key=c.ch+'/'+p.id+!!c.room;
+        const lane=c.inset&&Crossings.pairOf(c).rooms[Crossings.find(c,p)];
+        const key=c.ch+'/'+p.id+!!c.room+(lane?'/lantern':'');
         if(c.gallery.some(r=>r.key===key)){c.toast('Already in the album   /   '+p.name);return;}
-        const title=c.room?Voyage.text(p.exhibit,c):p.name;
-        const note=c.room?Voyage.text(p.detail,c):c.def.districts[p.d]+'   /   '+c.def.title;
+        const title=lane?lane.name:c.room?Voyage.text(p.exhibit,c):p.name;
+        const note=lane?lane.host+'   /   '+lane.steps[0].label:c.room?Voyage.text(p.detail,c):c.def.districts[p.d]+'   /   '+c.def.title;
         VoyageGames.start(c,['photo',title,note],()=>{
-            c.gallery.unshift({key,ch:c.ch,i:p.i,inside:!!c.room,title,body:note,time:c.time});
+            c.gallery.unshift({key,ch:c.ch,i:p.i,lane:!!lane,inside:!!c.room,title,body:note,time:c.time});
             c.toast('Field album   /   '+title);c.save();
         },()=>{});
     }

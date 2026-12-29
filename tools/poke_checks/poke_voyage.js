@@ -113,7 +113,7 @@ const HTML = process.env.POKE_HTML || path.resolve(__dirname, '../../poke.html')
                         for(const re of overrides[c.ch]||[]){const n=match(re);if(n>=0)return n;}
                         return 0;
                     }
-                    for(let guard=0;!c.ending&&guard<650;guard++){
+                    for(let guard=0;!c.ending&&guard<1050;guard++){
                         if(c.banner){
                             const id=c.def.title;
                             if(!visited.has(id)){visited.add(id);Game.draw();}

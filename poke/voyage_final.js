@@ -421,6 +421,7 @@ const VoyageFinal=(()=>{
             const details=[f.ch14_tea?'A stove on four sound legs.':'',f.ch14_glass?'A blue marble the lamplighter’s boy gave you.':'',f.ch14_comb?'A comb tied to a length of wire.':''].filter(Boolean);
             page('Left after the shift',details.join(' ')+' The operator lists them all before he turns in his keys.','road');
         }
+        if(typeof Crossings!=='undefined')Crossings.epilogue(c,page);
         const totals=Object.values(c.progress).reduce((n,x)=>n+Object.values(x.sides).filter(m=>m===-1).length,0);
         page('The second column','Heron, two crossings. Taesis, three nights of bread. '+label(c)+'.'+(f.ch14_bread?' One extra loaf.':'')+'\n'+(f.ch2_credit==='sealed'?'Cairo testimony withheld.':f.ch2_credit==='initials'?'Cairo testimony filed under initials.':'Cairo testimony credited by permission.')+(f.ch14_private?' Addresses withheld.':'')+'\n'+(f.ch4_mahrous?'Mahrous, Tanis gate. ':'')+(f.ch5_credit?'Hawara survey, presented by the student.':''),'book');
         page(c.name,({

@@ -18,11 +18,12 @@ const AlexDive=(()=>{
     const clear=(x,y)=>!rocks.some(b=>inside(x,y,b,9));
     const close=(d,[x,y],r)=>hypot(x-d.x,y-d.y)<=r;
     function start(c){
-        const radio=c.f.ch3_manifest==='radio',scan=c.old.flags.ch2_reader==='foundation';
+        const radio=c.f.ch3_manifest==='radio',scan=c.old.flags.ch2_reader==='foundation'&&c.f.ch3_azur!=='patrol';
         const hour=c.time/60%24,short=c.f.ch3_dive_boat==='sabri';
-        c.activity={kind:'dive',x:short?88:165,y:short?176:117,face:1,stroke:0,air:FULL,alert:0,t:0,
-            radio,scan,night:hour<5||hour>=19,tide:hour>=5&&hour<12?5:13,assist:false,brief:true,goal:radio?'disk':'low',
-            disk:false,chart:false,warning:0,flash:0,safe:0};
+        const capacity=FULL+(c.f.ch3_lamp==='keepers'?32:0),slack=c.f.ch3_lamp==='chart'||!!c.bag['Harbour soundings'];
+        c.activity={kind:'dive',x:short?88:165,y:short?176:117,face:1,stroke:0,capacity,air:capacity,alert:0,t:0,
+            radio,scan,night:hour<5||hour>=19,tide:slack?3:hour>=5&&hour<12?5:13,assist:false,brief:true,goal:radio?'disk':'low',
+            disk:false,chart:false,warning:0,flash:0,safe:c.f.ch3_azur==='patrol'?12:0};
     }
     // A turn back from the wrong side of the blocks can require two bends.
     // Use the visible corners so the compass never points into solid rock.
@@ -504,7 +505,7 @@ const AlexDive=(()=>{
             ln('Arrows or WASD   Swim      Shift   Kick faster',90);
             ln('E   Take or scan      M   Chart      Esc   Surface',105);
         }
-        ln(d.assist?'Q   Assisted dive   /   Unlimited air':'Q   Switch to unlimited air',126,mint);
+        ln(d.assist?'Q   Assisted dive   /   Unlimited air':'Q   Unlimited air'+(d.capacity>FULL?'   •   Reserve +32 s':'')+(d.tide===3?'   •   Slack water':''),126,mint);
         a.r(x+10,y+146,bw-20,22,'#204c58');
         label(a.g,'ENTER    Dive',w>>1,y+150,gold,'center',bw-27);
     }
@@ -547,7 +548,7 @@ const AlexDive=(()=>{
         const title=w<323?({low:'Under the blocks',high:'Statue line',disk:'Isis shrine',boat:'The launch'})[d.goal]:marks[d.goal][2];
         label(g,title,9,5,foam,'left',max(38,w-135));
         label(g,d.assist?'Assist':'Air  '+air,w-65,5,col,'right',56);
-        a.r(w-59,9,50,6,steel).r(w-59,9,ceil(d.air/FULL*50),6,col);
+        a.r(w-59,9,50,6,steel).r(w-59,9,ceil(d.air/d.capacity*50),6,col);
         let tip='';
         if(close(d,marks[d.goal],46)){
             if(d.goal==='disk')tip='E   Take the bronze star disk';

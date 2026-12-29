@@ -32,7 +32,7 @@ const AlexTomb=(()=>{
     }
     function start(c){
         const s=c.activity={kind:'tomb',permit:!!c.f.ch3_permit,early:c.old.flags.ch2_reader==='foundation',
-            t:0,step:0,tries:0,cistern:false,fragment:false,clear:false,photo:false,ring:0,order:[],task:0,seconds:22};
+            sling:c.f.ch3_drain==='hoist',t:0,step:0,tries:0,cistern:false,fragment:false,clear:false,photo:false,ring:0,order:[],task:0,seconds:22};
         place(s,0,748,196);
         say(s,s.permit?'The Ministry seal':'After closing',s.permit?
             'The watchman initials your permit. “The gallery runs west. The damp stops at the last block. I always wondered why.”':
@@ -80,8 +80,9 @@ const AlexTomb=(()=>{
         });
     }
     function rescue(s){
-        ask(s,'The broken hoist','Wind the left drum, release the right pin, then lift the slab beside Lena. Reach each point and press E.'+(Game.set.motion?'':' The timed rescue gives you 22 seconds.'),[
-            [Game.set.motion?'Take the hoist   /   No timer':'Take the hoist',()=>{s.slow=!!Game.set.motion;s.seconds=22;s.task=0;}],
+        const limit=s.sling?32:22;
+        ask(s,'The broken hoist','Wind the left drum, release the right pin, then lift the slab beside Lena. Reach each point and press E.'+(Game.set.motion?'':' The timed rescue gives you '+limit+' seconds.'),[
+            [Game.set.motion?'Take the hoist   /   No timer':'Take the hoist',()=>{s.slow=!!Game.set.motion;s.seconds=limit;s.task=0;}],
             ['Leave her and enter the dry room',()=>chamber(s,'left')],
             ...(!Game.set.motion?[['Take the hoist   /   No timer',()=>{s.slow=true;s.task=0;}]]:[])]);
     }
@@ -422,7 +423,7 @@ const AlexTomb=(()=>{
         halo(g,x,y-17,62,'#d99f53',.23);
         actor(a,s,c.sheet,x,y,s.dir,s.low?(s.walk?'sneak':'low'):s.walk?s.run?'run':'walk':'idle',s.walk?floor(s.step)%12:undefined);
         if(s.area===2){
-            const level=s.slow?0:1-max(0,s.seconds)/22;
+            const level=s.slow?0:1-max(0,s.seconds)/(s.sling?32:22);
             const row=round(175-32*level);
             a.r(0,row,480,245-row,'#10446654');
             for(let i=0;i<78;i++){

@@ -3,7 +3,7 @@
 // after loading. The original Alexandria ticket never changes on a return trip.
 const Voyage=(()=>{
     const {min,max,round,floor,hypot,abs}=Math,chapters={},memory=new Map();
-    const fields='name bg gender choices egyptian origin ch route next x y dir room f money bag time notes progress visited pin booked xp rideCount gallery ending report'.split(' ');
+    const fields='name bg gender choices egyptian origin ch route next x y dir room inset f money bag time notes progress visited pin pinLead booked xp rideCount gallery ending report'.split(' ');
     const roman=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV'];
     const value=(a,c)=>typeof a==='function'?a(c):a;
     const text=(a,c)=>String(value(a,c)??'').replace(/#/g,c.name);
@@ -68,7 +68,7 @@ const Voyage=(()=>{
         for(const [names,prefix] of [[one.relations,'rel_'],[one.reputation,'rep_']])
             for(const [k,v] of Object.entries(names||{}))if(f[prefix+k]===undefined)f[prefix+k]=v;
         delete f.stage;f.heat=f.heat||0;
-        const notes=[{title:'On the road',body:'M opens the region map. Select a place and press C for a ride, or E to pin its name to the compass. T points you back to the main story. J opens the casebook. Look around on foot for people and objects away from the addresses. C on foot takes a photograph. Q helps with a field activity. Esc opens the travel ledger through the pause menu.'}];
+        const notes=[{title:'On the road',body:'M opens the region map. Select a place and press C for a ride, or E to pin its name to the compass. T points you back to the main story. J opens the casebook. Mint diamonds mark new stories inside. Lanterns mark workshops under striped awnings, left of the main doors. C on foot takes a photograph. Q helps with a field activity. Esc opens the travel ledger through the pause menu.'}];
         for(const entry of d.notes||[])if(entry.title&&entry.body)notes.push({title:entry.title,body:entry.body,ch:3});
         for(const list of [f.ch3_story,f.ch2_story,f.storyFile])for(const e of list||[])notes.push({title:e.title,body:e.text||e.body||''});
         return {name:d.name,bg:d.bg,gender:d.gender,choices:d.choices,egyptian:d.egyptian,origin:h,
@@ -93,6 +93,7 @@ const Voyage=(()=>{
         c.cacheInside=null;
         c.near=null;c.frame=null;c.stop=0;c.stride=null;
         if(c.room&&!c.place(c.room))c.room=null;
+        if(c.inset&&(!c.room||!Crossings.info(c,c.place(c.room)))){c.inset=false;go(c,c.places[0].id);}
         if(c.x==null)go(c,c.places[0].id);
         sync(c);
     }
@@ -150,7 +151,7 @@ const Voyage=(()=>{
             // A missed window is different from finishing a story. Never
             // count an unrelated action as doing someone's last favour.
             const closed=i===q.steps.length&&q.id!==acted;
-            if(closed&&c.pin===site?.id)c.pin=null;
+            if(closed&&c.pinLead===q.id)c.pin=c.pinLead=null;
             p.sides[q.id]=i<q.steps.length?i:closed?-2:-1;
         }
     }
@@ -188,7 +189,7 @@ const Voyage=(()=>{
             c.route.push(num);
         }
         c.ch=num;c.next=num===6?8:num===11?13:num+1;c.booked=false;
-        c.room=c.pin=c.show=c.x=c.y=null;
+        c.inset=false;c.room=c.pin=c.pinLead=c.show=c.x=c.y=null;
         c.pass(100+abs(num-c.route[c.route.length-2]||1)*29);
         setup(c);save(c);
         if(fresh)intro(c);else c.toast(c.def.title+'   /   Return visit');
@@ -221,7 +222,8 @@ const Voyage=(()=>{
     }
     function choices(c,s){
         const opts=s.options?value(s.options,c):[[s.verb||'Continue.',s.do,s.after,null,s.game]];
-        return opts.filter(o=>o&&(!o[3]||value(o[3],c)));
+        const available=opts.filter(o=>o&&(!o[3]||value(o[3],c)));
+        return typeof Crossings==='undefined'?available:Crossings.assists(c,s,available);
     }
     function select(c,l,option){
         const s=l.step,p=c.place(value(s.at,c)),who=s.who||(s.spot==='exhibit'?p.exhibit:p.who);
@@ -234,16 +236,16 @@ const Voyage=(()=>{
             if(s.commit)s.commit(c);
             c.money=max(0,c.money);c.pass(5);
             if(s.note)c.note(text(s.goal,c),text(s.note,c));
-            if(l.main){c.local.main++;c.pin=null;}
+            if(l.main){c.local.main++;c.pin=c.pinLead=null;}
             else c.local.sides[l.q.id]=l.i+1;
             sync(c,l.q?.id);
             if(!l.main){
                 if(c.done(l.q.id)){
-                    c.pin=null;c.note(l.title,text(s.goal,c)+'\n'+text(option[0],c));
+                    c.pin=c.pinLead=null;c.note(l.title,text(s.goal,c)+'\n'+text(option[0],c));
                     c.toast(l.title+'   /   Complete');
                 }else{
                     const nxt=l.q.steps[c.local.sides[l.q.id]];
-                    c.pin=value(nxt.at,c);c.toast('Following   /   '+l.title);
+                    c.pin=value(nxt.at,c);c.pinLead=l.q.id;c.toast('Following   /   '+l.title);
                 }
             }
             if(c.money!==before)c.toast((c.money>before?'+':'−')+abs(c.money-before).toLocaleString('en')+' EGP');
@@ -313,6 +315,7 @@ const Voyage=(()=>{
         if(I.back||b.index>=(b.archive||c.report).length){c.credits=null;if(b.archive)panel(c,"history");else after(c);}
     }
     function points(c){
+        if(c.inset)return c.cacheInside||(c.cacheInside=Crossings.points(c));
         if(!c.cacheInside){
             const p=c.place(c.room);
             c.cacheInside={...VoyageArt.inside(c,p),boxes:VoyageArt.furniture(c,p)};
@@ -330,16 +333,17 @@ const Voyage=(()=>{
         return c.blocks.some(b=>inBox(x,y,b));
     }
     function go(c,id){
-        const p=c.place(id);c.room=null;c.cacheInside=null;c.x=p.x;c.y=p.y+32;c.dir=DIR.down;
+        const p=c.place(id);c.inset=false;c.room=null;c.cacheInside=null;c.x=p.x;c.y=p.y+32;c.dir=DIR.down;
         CairoMotion.stop(c);c.stop=.12;c.near=null;c.shade=.16;
     }
     function enter(c,p){
         if(!canRide(c,p))return say(c,p.name,p.locked||'The door is bolted. Nobody answers.');
-        c.room=p.id;c.cacheInside=null;c.x=240;c.y=238;c.dir=DIR.up;c.near=null;c.shade=.15;
+        c.inset=false;c.room=p.id;c.cacheInside=null;c.x=240;c.y=238;c.dir=DIR.up;c.near=null;c.shade=.15;
         if(!c.local.seen.includes(p.id))c.local.seen.push(p.id);
         CairoMotion.stop(c);c.stop=.12;save(c);
     }
     function nearby(c){
+        if(c.inset)return Crossings.near(c);
         if(c.room){
             const p=c.place(c.room),a=points(c);
             const arr=[['person',text(p.who,c),a.person],['exhibit',text(p.exhibit,c),a.exhibit],['supply','Bread and water',a.supply],['exit','Outside',[240,269]]];
@@ -347,6 +351,7 @@ const Voyage=(()=>{
             return nearest[0];
         }
         for(const p of c.places){
+            if(hypot(c.x-p.x+83,c.y-p.y-36)<31&&Crossings.info(c,p))return {kind:'lantern',p,name:Crossings.pairOf(c).rooms[Crossings.find(c,p)].name};
             if(abs(c.x-p.x)<48&&c.y>p.y-4&&c.y<=p.y+48)return {kind:'door',p,name:p.name};
             if(c.ch!==14&&p.i%4===0&&hypot(c.x-p.x,c.y-p.y-68)<39)return {kind:'ride',p,name:'Travel desk'};
             if((c.ch!==14||p.i<7)&&hypot(c.x-p.x-72,c.y-p.y-35)<26)return {kind:'neighbour',p,name:VoyageLife.name(c,p)};
@@ -354,6 +359,7 @@ const Voyage=(()=>{
         return VoyageFinds.near(c);
     }
     function use(c,n){
+        if(n.kind==='lantern')return Crossings.use(c,n);
         if(n.kind==='find')return VoyageFinds.encounter(c,n.site);
         const {p,kind}=n;
         if(kind==='ride')return panel(c,'ride');
@@ -395,9 +401,9 @@ const Voyage=(()=>{
             case 'ledger':return travelList(c).map(i=>[roman[i]+'    '+definition(c,i).title,c.progress[i].complete?'Return visit':'Current chapter',i]);
             case 'settings':return Cairo.settings().filter(r=>r.key!=='questLines').map(r=>[r.label,r.opts[Game.setIndex(r.key)],r]);
             case 'journal':{
-                const list=leads(c,null,null,true).filter(v=>v.main||isOpen(c,c.place(value(v.step.at,c)))).map(v=>[v.main?'Main story':v.title,text(v.step.goal,c)+'\n\n'+targetText(c,v.step),value(v.step.at,c)]);
+                const list=leads(c,null,null,true).filter(v=>v.main||isOpen(c,c.place(value(v.step.at,c)))).map(v=>[v.main?'Main story':v.title,text(v.step.goal,c)+'\n\n'+targetText(c,v.step),value(v.step.at,c),v.q?.id]);
                 if(c.booked)list.unshift(['Depart','Your seat is held. Open the pause menu and choose Continue the journey.']);
-                return [...list,...c.notes.map(n=>[n.title,n.body])];
+                return [...list,...c.notes.map(n=>[n.title,n.body,n.lane&&n.ch===c.ch&&Crossings.open(c)?n.lane:null,n.lane?'@lantern':null])];
             }
             case 'bag':return Object.entries(c.bag).filter(([k,n])=>n>0).map(([k,n])=>[k,n>1?'× '+n:'']);
             case 'skills':return Object.entries(c.xp).filter(([k,v])=>v>0).map(([k,v])=>[SKILLS[k]||(k==='nubian'?'Nobiin':k),levels[c.skill(k)]+'   '+v+' XP']);
@@ -457,7 +463,7 @@ const Voyage=(()=>{
             Game.setFromIndex(d.key,(Game.setIndex(d.key)+(h||1)+l)%l);Game.saveSettings();return;
         }
         if((k==='journal'||k==='album')&&h){c.page=(c.page+h+(c.pages||1))%(c.pages||1);return;}
-        if(k==='map'&&I.track){c.pin=null;c.sel=c.target()?.i||0;save(c);return;}
+        if(k==='map'&&I.track){c.pin=c.pinLead=null;c.sel=c.target()?.i||0;save(c);return;}
         if(k==='map'&&I.cam||k==='ride'&&I.ok){
             const p=c.places[c.sel];c.show=null;return ride(c,p);
         }
@@ -479,6 +485,7 @@ const Voyage=(()=>{
                 const p=c.places[c.sel];c.show=null;return say(c,p.name,p.locked||'There is no passage that way.');
             }
             c.pin=k==='map'?c.places[c.sel].id:choice;
+            c.pinLead=k==='journal'?list[c.sel][3]||null:null;
             c.show=null;c.toast('Following   /   '+c.place(c.pin).name);save(c);return;
         }
         if(k==='journal'||k==='album')c.page=(c.page+1)%(c.pages||1);
@@ -498,7 +505,7 @@ const Voyage=(()=>{
         if(I.casebook)return panel(c,'journal');
         if(I.kit)return panel(c,'bag');
         if(I.map)return panel(c,'map');
-        if(I.track){c.pin=null;c.toast(c.goal()?.title||c.def.title);save(c);}
+        if(I.track){c.pin=c.pinLead=null;c.toast(c.goal()?.title||c.def.title);save(c);}
         if(I.cam)return VoyageLife.frame(c);
         if(c.stop>0){c.stop-=dt;return;}
         const before=c.near=nearby(c);

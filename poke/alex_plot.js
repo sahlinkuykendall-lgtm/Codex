@@ -26,8 +26,9 @@ const AlexPlot=(()=>{
             ['The Eastern Harbour',r.ch2_reader==='foundation'?'The Theodora is already anchored over a line of marker buoys. On deck, a woman holds a photograph against the light. You recognise the torn edge of your own page.':'The Theodora swings at anchor. Every few minutes the crew drops a weighted line. Whatever they came for, they’re still looking.']
         ],()=>{
             c.film=null;c.f.stage='window';
+            c.note('Brass clips','People with brass clips outside the landmarks have jobs of their own. Ask about one, then check the desk on the left inside the address they mention. A green clip means you have business there.\n\nUse E on an open casebook lead to pin the address. T returns to Dina’s trail. Decisions made after boarding stay in Alexandria.');
             c.note('Miriam’s crossing','Find Dina at the launch office in Eastern Harbour. The villa paid before Miriam missed her check-in. Nobody in Cairo could say who stepped aboard.');
-            c.say('Misr Station','Find Dina at the launch office on the Eastern Harbour. The compass points there. M opens the map. Press C to find a tram, or walk northwest. Use E at doors and to talk.');
+            c.say('Misr Station','Find Dina at the launch office on the Eastern Harbour. The compass points there. M opens the map. Press C to find a tram, or walk northwest. Use E at doors and to talk. A brass clip marks a local story. Saif has one just to your left.');
         });
     }
     function windowVisit(c){
@@ -133,10 +134,12 @@ const AlexPlot=(()=>{
             c.say('The crew list',text+' Every skipper signs out at Dina’s window.');
         }
         if(market)return c.say('Sabri','“Five hundred. No questions and no receipt.” His boat has had three names painted over the original.',[
+            ...(f.ch3_ice==='market'?[['Show Maysa’s tally. Ride free.',()=>book('sabri')]]:[]),
             ...(c.money>=500?[['Pay 500 EGP for the unlicensed boat.',()=>book('sabri',false,500)]]:[]),
             ['Look for legal passage.',()=>{c.pin='boat';c.say('The shed','Yannis takes work in place of a fare.');}],leave]);
         const opts=[];
         AlexPress.berth(c,opts,book);
+        if(f.ch3_names==='union'||f.ch3_ice==='crew')opts.push([f.ch3_names==='union'?'Board with the relief crew.':'Take Maysa’s ice run.',()=>book('yannis')]);
         if(c.old.chapter1?.ch1c_zaki_saved)opts.push(['Call Captain Zaki.   Favour',()=>book('zaki')]);
         if(f.ch3_poet==='returned')opts.push(['Accept the family berth.',()=>book('yannis')]);
         if(c.money>=3000)opts.push(['Pay Yannis 3,000 EGP.',()=>book('yannis',false,3000)]);
@@ -186,7 +189,7 @@ const AlexPlot=(()=>{
             c.note('Tanis','The three stars mark the ruin field at Tanis. At night, turn the disk against the sky there. The eastbound minibus leaves from Raml.');
             c.seq([[k==='chart'?c.name:k,'“There.” Three small circles of light touch the same canal. The middle one falls on the name Tanis.'],
                 ['Dina','She drapes her wet cardigan across the heater. “You’re on my sleeve.” The deckhand stands up.'+(f.ch3_manifest==='radio'?' The night boat calls twice. He beckons you towards the handset.':' He takes his copy upstairs. The hatch to the pilots’ loft stays open.')],
-                ['Dina','“Eastbound minibuses go from Raml. But if you want the man who changed boats, you’ve got until the end of this shift. Come back to my desk.”']]);
+                ['Dina',f.ch3_relief?'“You’ve already got the pilot’s chart. Keep it dry. The eastbound minibus leaves from Raml.”':'“Eastbound minibuses go from Raml. But if you want the man who changed boats, you’ve got until the end of this shift. Come back to my desk.”']]);
         }
         const opts=[['Turn the disk over the chart.',()=>c.play('stars')]];
         if(c.old.flags.ch2_reader==='bishoy')opts.push(['Call Father Bishoy.',()=>chart('Bishoy')]);
@@ -198,6 +201,9 @@ const AlexPlot=(()=>{
         const f=c.f,paper=f.ch3_manifest==='carbon';
         const hint=paper?'Three charts. On the oldest, the jetty ends at a bend in the coast. A tidy patch of sea replaces it in the other two.':'Two voices overlap on the receiver. The first is close by. The other is repeating each position in a woman’s voice.';
         c.say(paper?'Pilots’ loft':'Floating relay',hint,[
+            ...(paper&&f.ch3_radio==='air'?[['Use the pilot’s call sign from the broadcast.',()=>{
+                f.ch3_relief='calls';c.note('Across the air','Two calls reach the relay at Lake Manzala.');c.say('Pilot','“Two short calls. My sister will hear you all the way to the lake.”');
+            }]]:[]),
             [paper?'Match the coastlines at the bend.':'Tune past the first voice.',()=>{
                 const line=paper?'The jetty stayed in use for years after it vanished from the chart. The pilot rolls a blue tracing for his sister on Lake Manzala.':'Two short calls. The pilot’s sister on Lake Manzala has been relaying positions for fishing boats beyond the official service area.';
                 f.ch3_relief=paper?'tracing':'calls';if(paper)c.bag['Blue tracing']=1;

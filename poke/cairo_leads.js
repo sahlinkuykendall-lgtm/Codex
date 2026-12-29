@@ -483,6 +483,7 @@ function encounters(c){
         if(id==='lab'&&f.ch2_reader)add('Help date three finds.',lab);
         if(id==='gate'&&!f.ch2_view)add('Climb the minaret.',lookout);
         if(['dock','printers','gardens'].includes(id))a.push(shift(id));
+        CairoAfter.offer(c,id,add);
         return a;
     }
     function interact(id){
