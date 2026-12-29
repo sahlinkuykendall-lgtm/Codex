@@ -12,6 +12,15 @@ Other docs:
 
 ---
 
+## POKE-STYLE P2.00 — 2026-12-29 — (branch `chatgbt-version`) The traveller’s desk
+
+- Watch for illustrated clues in Giza, a taxi pulling up in Cairo and the harbour crew in Alexandria. Chapters IV–XIV have new arrival scenes, including both routes through XIII. The current epilogue draws on this traveller’s journey.
+- Clothing, glances, work and street conversations respond to the scene. Twelve details in later locations reflect decisions made on the road. The existing story gates and four outcomes remain in place.
+- Wind, reflections, foreground cover, lighting and spatial audio follow the location. Surfaces change how footsteps sound. The mix adjusts the existing score. Movement now catches less often on the tip of a post.
+- Press B to check notes, connect evidence, examine objects with a magnifier and keep up to six prints. Use L during a conversation for large text. H shows keyboard and controller bindings.
+- Select Journeys on the title screen to switch between four local save slots. The title follows your saved progress. R saves while you are free to walk.
+- See the [player guide](story/FIELD_GUIDE_P200.md) for controls, save behavior and the checks behind this build.
+
 ## POKE-STYLE P1.21 — 2026-12-28 — (branch `chatgbt-version`) Light across Egypt
 
 - Under Settings → Lighting, choose Classic for the P1.20 look, Soft for a lighter effect or Full for the new default. Lighting is a display preference. It does not change visibility checks, access, rewards or routes.

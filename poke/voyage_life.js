@@ -28,9 +28,10 @@ const VoyageLife=(()=>{
         }
         return cast.get(key);
     }
-    function actor(g,c,sheet,x,y,dir,speed=0,cycle=0,low=false){
-        const phase=floor(speed?cycle%12:Game.set.motion?0:c.t*4%12);
-        const img=GizaArt.preview(sheet,dir,low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle',phase,!Game.set.motion&&c.t%4<.12);
+    function actor(g,c,sheet,x,y,dir,speed=0,cycle=0,low=false,task='',watch=false){
+        const img=LivingWorld.pose(c,sheet,x,y,dir,speed,cycle,low,0,task,watch);
+        if(!c.game&&speed===2&&sheet===c.sheet&&!c.room&&!c.ride&&[4,5,6,7,8,9,13].includes(c.ch))
+            LivingWorld.dust(g,x,y,cycle,[0,-1,1,0][dir],[1,0,0,-1][dir],c.t);
         if(!c.game&&c.ch>=4)DepthFX.cast(g,img,round(x),round(y),22,36,c.ch===14?23:(c.time%1440)/60,!!c.room);
         pa(g).ell(round(x)+1,round(y),10,3,'#20163275');g.drawImage(img,round(x)-22,round(y)-36);
     }
@@ -114,29 +115,95 @@ const VoyageLife=(()=>{
         for(const v of [-18,17])b.ell(x+v,y-3,5,5,ink).ell(x+v,y-3,2,2,'#899aa0');
         b.r(x-20,y-28,36,4,'#8b5842').hl(x-22,y-29,40,ink).vl(x-11,y-29,5,ink).vl(x+4,y-29,5,ink);
     }
+    // The return leg is empty after a delivery. The visitor waits at the
+    // counter, looks up, then turns with a receipt. No points along these
+    // routes participate in collision or the player's interaction test.
+    const cargo=['ledger','post','tea','print','case','ledger','tools','post'];
+    const exchanges=[
+        ['Which bank?','The one with the palms.'],['No house number?','Ask for the blue gate.'],
+        ['Another glass?','Leave the mint in.'],['Hold it straight.','The horizon is crooked.'],
+        ['On three.','Mind the corner.'],['Who stitched this?','My sister. By hand.'],
+        ['Still sticking?','A little oil.'],['Two together?','By the window, please.']
+    ];
+    function stall(a,u,v,job,time,done,rest,under){
+        const clock=round(sin(time*2));
+        a.ell(u-14,v,13,3,'#40313061').r(u-24,v-12,19,13,ink).r(u-23,v-11,17,10,'#955133').hl(u-23,v-11,17,gold)
+          .hl(u-23,v-6,17,'#73392d').vl(u-20,v-10,10,'#e7a659').vl(u-9,v-10,10,'#e7a659');
+        if(under||job===6){
+            a.r(u-23,v-16,16,6,ink).r(u-22,v-15,14,4,'#8b6354').hl(u-22,v-15,14,gold);
+            if(!done)a.line(u-15,v-14,u-12,v-20+clock,'#8fc9d9').hl(u-14,v-21+clock,6,ivory);
+        }else if(job===2||rest){
+            a.ell(u-16,v-16,6,5,ink).ell(u-16,v-17,5,4,'#d16d39').hl(u-19,v-21,7,ivory)
+             .r(u-17,v-23,3,2,gold).line(u-20,v-17,u-24,v-21,ink).hl(u-18,v-19,4,gold);
+            for(let i=0;i<3;i++){
+                const d=(i*3+5*time)%10;
+                a.hl(u-20+round(sin(d+time)),v-23-round(d),2,'#fffbe58e');
+            }
+            a.r(u-10,v-17,4,6,ink).r(u-9,v-16,2,4,'#da602d').hl(u-10,v-17,4,ivory);
+        }else if(job===3){
+            a.r(u-21,v-21,14,10,ink).hl(u-21,v-20,14,'#788dad').r(u-19,v-24,6,3,ink)
+             .ell(u-15,v-16,4,4,ivory).ell(u-15,v-16,3,3,ink).ell(u-15,v-16,2,2,'#25688b').px(u-16,v-17,ivory);
+        }else if(job===4){
+            a.r(u-21,v-21,13,10,ink).r(u-20,v-20,11,8,'#b06c48').hl(u-20,v-20,11,gold).vl(u-16,v-20,9,ivory).vl(u-14,v-20,9,ivory);
+        }else{
+            for(let j=0;j<3;j++)a.r(u-23+j,v-12-j*3,13,4,ink).hl(u-22+j,v-11-j*3,10,ivory)
+                .hl(u-22+j,v-12-j*3,11,['#5584a3','#a6493d',mint][j]);
+            if(job===5)a.line(u-9,v-13,u-6,v-25+clock,ivory).vl(u-6,v-26+clock,3,gold);
+        }
+        if(done)a.r(u-22,v-9,9,7,ink).r(u-21,v-8,7,5,mint).line(u-20,v-6,u-18,v-4,ink).line(u-18,v-4,u-15,v-7,ink);
+    }
     function people(g,c,cx,cy){
-        const b=pa(g),list=[],time=c.t;
-        const put=(sheet,x,y,dir,walk,phase,prop)=>list.push([y,()=>{actor(g,c,sheet,x-cx,y-cy,dir,walk,phase);if(prop)prop(x-cx,y-cy);}]);
+        const b=pa(g),list=[],still=Game.set.motion===1,time=still?0:c.t,hour=(c.time%1440)/60;
+        const put=(sheet,x,y,dir,walk,phase,prop,task='',watch=false)=>{
+            const gap=hypot(c.x-x,c.y-y),fade=gap<20;
+            list.push([fade?c.y-1:y,()=>{
+                if(fade){g.save();g.globalAlpha*=.28+gap*.034;}
+                actor(g,c,sheet,round(x-cx),round(y-cy),dir,walk,phase,false,task,watch&&gap<50?{x:c.x-x,y:c.y-y}:false);
+                if(prop)prop(round(x-cx),round(y-cy));
+                if(fade)g.restore();
+            }]);
+        };
+        let exchange=null;
         for(const p of c.places){
-            if(p.x<cx-235||p.x>cx+Game.VW+235||p.y<cy-167||p.y>cy+Game.VH+48)continue;
+            if(p.x<cx-235||p.x>cx+Game.VW+235||p.y<cy-174||p.y>cy+Game.VH+50)continue;
             const idx=c.ch*67+p.i*5,x=p.x,y=p.y;
             if(p.i%4===0&&c.ch!==14)list.push([y+72,()=>van(b,x-cx,y+72-cy,['#bb5743','#29978f','#c2823e'][c.ch%3])]);
             const underground=c.ch===14&&p.i>=4;
             if(underground&&!c.f.descended||!underground&&c.ch===14&&c.f.descended)continue;
             if(underground&&p.i>6)continue;
-            const job=trade(c,p);
-            put(make(idx),x+72,y+35,DIR.left,0,0,(u,v)=>{
-                b.ell(u-11,v,9,2,'#40313061').r(u-17,v-10,13,11,'#7a4b3d').r(u-16,v-9,11,8,'#c57d46').hl(u-16,v-9,11,gold);
-                if(job===2){b.ell(u-11,v-13,4,4,ink).hl(u-14,v-17,7,ivory).px(u-11,v-18,ivory);}
-                else b.r(u-14,v-13,6,5,ivory).hl(u-13,v-11,4,ink);
-            });
-            for(let j=0;j<(p.kind==='market'?4:2);j++){
-                const t=(time*(.72+hash2(idx,j)*.41)+j*3.3+idx)%12;
-                const walk=t<4||t>=6&&t<10,back=t>=6;
-                const q=min(1,(t%6)/4);
-                const xx=x-144+(back?1-q:q)*(j%2?101:258),yy=y+83+j*12;
-                put(make(idx+1+j),xx,yy,walk?(back?DIR.left:DIR.right):DIR.up,walk?1:0,time*13+j,
-                    j%2?(u,v)=>{if(!back)b.r(u-6,v-32,13,5,'#92583b').r(u-4,v-34,8,4,'#f5b14d');}:null);
+            const job=trade(c,p),done=c.f['shift_'+c.ch+'_'+job],night=hour<5||hour>=21;
+            const shift=(time+idx*7.32)%21;
+            const visiting=!underground&&!night&&shift>=6&&shift<12;
+            const rest=!visiting&&!underground&&(night||hour>=12&&hour<14||shift>17);
+            const chatting=visiting&&shift>7&&shift<11&&!still;
+            const task=chatting&&shift<9?'talk':rest?'sip':job===2?'sip':done?'':'tend';
+            put(make(idx),x+72,y+35,visiting?DIR.right:DIR.left,0,0,(u,v)=>{
+                stall(b,u,v,job,time,done,rest,underground);
+                if(!rest&&!visiting&&!done&&job!==2&&shift%8<5)LivingWorld.hand(b,u,v,underground?'tools':cargo[job],time,DIR.left);
+            },task,!visiting);
+            if(underground)continue;
+            if(!night){
+                const f=min(1,shift/6,(18-shift)/6);
+                const q=max(0,f),s=q*q*(3-2*q),u=x+177-73*s,v=y+116-81*s;
+                const inbound=shift<12,walk=!still&&shift<18&&!visiting;
+                const carried=inbound&&!done?(job===2?'case':cargo[job]):'post';
+                const walkingTo=walk?(inbound?DIR.left:DIR.right):visiting?DIR.left:DIR.right;
+                put(make(idx+1),u,v,walkingTo,walk?1:0,31*s,(X,Y)=>{
+                    if(!visiting||shift<7||shift>11)LivingWorld.hand(b,X,Y,carried,time,walkingTo);
+                },chatting&&shift>=9?'talk':'');
+                if(chatting&&abs(c.x-x-88)<99&&abs(c.y-y-35)<83){
+                    const response=shift>=9;
+                    exchange=[x+(response?104:72)-cx,y+35-cy,exchanges[job][+response]];
+                }
+            }
+            const count=night?(p.i%3===0?1:0):(p.kind==='market'?3:1);
+            for(let j=0;j<count;j++){
+                const length=j%2?100:265,pace=night?27:32+hash2(idx,j)*16;
+                const duration=length/pace,span=duration+2.8,t=(time+j*3.3+idx)%(2*span);
+                const back=t>=span,dist=min(length,(t%span)*pace),walk=!still&&dist<length;
+                const xx=x-145+(back?length-dist:dist),yy=y+102+j*17;
+                const dir=walk?(back?DIR.left:DIR.right):DIR.up;
+                put(make(idx+2+j),xx,yy,dir,walk?1:0,dist/(3+j*.2),j===1&&!back?(u,v)=>LivingWorld.hand(b,u,v,'case',time,dir):null);
             }
         }
         if(c.ch!==14){
@@ -148,6 +215,7 @@ const VoyageLife=(()=>{
         }
         list.push([c.y,()=>player(g,c,round(c.x-cx),round(c.y-cy))]);
         list.sort((x,y)=>x[0]-y[0]);for(const e of list)e[1]();
+        if(exchange)LivingWorld.remark(g,c,...exchange);
     }
     return {name,make,actor,player,chat,frame,people,van};
 })();

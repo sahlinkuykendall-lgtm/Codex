@@ -43,7 +43,7 @@ const Game = {
         const p = this.player, out = this.outdoorPos();
         const data = { v: 2, gizaLayout: area().giza ? GizaRoad.layout : undefined, story: this.story, name: p.name, gender: p.gender, choices: p.choices, bg: p.bg, egyptian: p.egyptian, x: out[0], y: out[1], dir: p.dir, journal: this.journal, bag: this.bag, seen: this.seen, taken: this.taken, hour: this.hour };
         if (p.bg === 'fixer') data.sea = DhowVoyage.snapshot();
-        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); Cairo.invalidate(); return true; } catch (e) { return false; }
+        try { localStorage.setItem(this.SAVE, JSON.stringify(data)); Expeditions.saved(1); Cairo.invalidate(); return true; } catch (e) { return false; }
     },
     load() {
         let d = null;
@@ -326,9 +326,14 @@ const Game = {
         let distance = 0;
         if (area().giza) distance = GizaMovement.walk(p, vx, vy, dt, speed);
         else {
-            const dx = vx / n * speed * dt, dy = vy / n * speed * dt;
-            if (dx && !this.solidAt(p.x + dx, p.y)) { p.x += dx; distance = speed * dt; }
-            if (dy && !this.solidAt(p.x, p.y + dy)) { p.y += dy; distance = speed * dt; }
+            // Same short collision probes as Giza. Footfalls count only actual travel.
+            const startX=p.x,startY=p.y,steps=Math.max(1,Math.ceil(speed*dt/2.6));
+            const dx=vx/n*speed*dt/steps,dy=vy/n*speed*dt/steps;
+            for(let i=0;i<steps;i++){
+                if(dx&&!this.solidAt(p.x+dx,p.y))p.x+=dx;
+                if(dy&&!this.solidAt(p.x,p.y+dy))p.y+=dy;
+            }
+            distance=Math.hypot(p.x-startX,p.y-startY);
         }
         if (distance) { p.anim += distance / 13; p.frame = [1, 0, 2, 0][Math.floor(p.anim) % 4]; }
         else { p.frame = 0; if (area().giza) p.anim = 0; this.bumpT -= dt; if (this.bumpT <= 0) { Sfx.bump(); this.bumpT = 0.45; } }
@@ -384,7 +389,9 @@ const Game = {
             if (d > 20) continue;
             const facing = d < 4 ? 1 : (dx * fx + dy * fy) / d;
             if (facing < 0.1) continue;
-            const score = d - facing * 6;
+            // Small tie-breaker prevents tags flickering between adjacent
+            // objects, but only while the old target still qualifies.
+            const score = d - facing * 6 - (e===this.target && facing>.6 ? 1.4 : 0);
             if (score < bd) { bd = score; best = e; }
         }
         return best;
@@ -550,14 +557,14 @@ const Game = {
                     if (m.outdoor && !e.me) GizaRoutines.props(g, e, cx, cy);
                     continue;
                 }
-                const P = e.person, fr = (e.me ? p.sheet : P.sheet).frames[P.dir][P.frame || 0];
-                DepthFX.cast(g,fr,Math.round(e.x-cx),Math.round(e.y-cy),16,30,this.hour,!m.outdoor);
-                A.ell(Math.round(e.x - cx + 1), Math.round(e.y - cy), 7, 2, 'rgba(64,40,24,0.28)');
-                g.drawImage(fr, Math.round(e.x - 16 - cx), Math.round(e.y - 30 - cy));
+                LivingWorld.startActor(g,e,cx,cy);
             } else {
                 const sp = e.spr, c = sp.frames ? sp.frames[Math.floor(this.time * sp.fps) % sp.frames.length] : sp.c;
-                if (!(giza && m.outdoor && GizaBreeze.sprite(g, e, cx, cy, this.time)))
-                    g.drawImage(sp.frames||sp.flat?c:DepthFX.material(c), Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
+                if (!(giza && m.outdoor && GizaBreeze.sprite(g, e, cx, cy, this.time))) {
+                    const img = sp.frames || sp.flat ? c : DepthFX.material(c);
+                    if (!giza) Atmosphere.prop(g, img, e, cx, cy);
+                    else g.drawImage(img, Math.round(e.x + sp.ox - cx), Math.round(e.y + sp.oy - cy));
+                }
                 if (sp.sparkle) glints.push(e);              // (drawn after the light of the hour, so they show at night too)
             }
         }
@@ -658,10 +665,12 @@ const Game = {
         this.canvas = document.getElementById('poke');
         this.g = this.canvas.getContext('2d');
         this.loadSettings();
+        Expeditions.load();
         this.resize();
         window.addEventListener('resize', () => this.resize());
         const MAPK = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', Shift: 'run', v: 'sneak', ' ': 'act', z: 'act', Enter: 'act' };   // (act: SPACE held, for the minigames)
         window.addEventListener('keydown', e => {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
             Sfx.ctx();
             if (this.state === 'intro' && !Dlg.active && Intro.key(e)) { e.preventDefault(); return; }
             const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, held = k === 'e' && (this.state === 'trials' || this.state === 'voyage' || this.state === 'alex' || this.state === 'play' && area().giza) ? 'act' : MAPK[k];
@@ -682,10 +691,14 @@ const Game = {
             if (k === 'c') this.I.cam = true;
             if (k === 't') this.I.track = true;
             if (k === 'f') this.I.pebble = true;
+            if (k === 'b') this.I.desk = true;
+            if (k === 'r') this.I.reels = true;
+            if (k === 'l') this.I.read = true;
+            if (k === 'h') this.I.help = true;
         });
         window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'e') this.keys.act = false; else if (MAPK[k]) this.keys[MAPK[k]] = false; });
         window.addEventListener('blur', () => {
-            this.keys = {};
+            this.keys = {}; this.I = {}; StageInput.blur();
             if(this.state==='trials'){this.I={};FieldTrials.pause();}
             if(this.state==='voyage'||this.state==='alex'){
                 const d=this.state==='voyage'?Voyage.currentGame:Alex.current?.activity;
@@ -704,7 +717,7 @@ const Game = {
         let last = performance.now();
         const loop = (now) => {
             const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-            try { this.update(dt); this.draw(); } catch (err) { console.error(err); this.err = err; }
+            try { StageInput.frame(dt); } catch (err) { console.error(err); this.err = err; }
             this.I = {};
             requestAnimationFrame(loop);
         };

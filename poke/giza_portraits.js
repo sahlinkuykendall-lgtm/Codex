@@ -17,6 +17,7 @@ const GizaPortraits = (() => {
     const frameCache = new Map();
     const has = s => names.has(s);
     function profile(id,subject) {
+        if(id==='guest')return subject.look;
         if (id === 'player') {
             const p = subject;
             return lookFromChoices(p.choices || (p.gender === 'f' ? CHOICES_F : CHOICES_M), p.gender);
@@ -749,13 +750,13 @@ const GizaPortraits = (() => {
     }
 
     function draw(g,x,y,size,speaker,talking,emotion,t,flip=false,subject=Game.player) {
-        const id=names.get(speaker);
+        const id=speaker==='guest'?'guest':names.get(speaker);
         if(!id)return;
         const phase=Math.max(0,t||0)+id.charCodeAt(0)*.21+id.length*.13;
         const breath=Math.sin(phase*1.93)>.26?1:0;
         const blink=phase%3.83<.13 || phase%11.49>11.23 && phase%11.49<11.34;
         const mouth=talking?[0,1,2,1,0,2,3,1][Math.floor(phase*11)%8]:0;
-        const costume=id==='player'?subject.gender+JSON.stringify(subject.choices):'';
+        const costume=id==='guest'?JSON.stringify(subject.look):id==='player'?subject.gender+JSON.stringify(subject.choices):'';
         const key=[id,blink,mouth,emotion,breath,costume].join('|');
         if(!frameCache.has(key)){
             if(frameCache.size>=128)frameCache.delete(frameCache.keys().next().value);
@@ -767,5 +768,54 @@ const GizaPortraits = (() => {
         g.drawImage(frameCache.get(key),x,y,size,size);
         g.restore();
     }
-    return {draw,has};
+        // The speaker's live sprite provides the palette, hat and face. Unidentified
+    // narrators, objects and location headings never invent a new character.
+    const faces=new WeakMap();
+    function speaker(c,who){
+        if(!who)return null;
+        const short=String(who).split(/\s+\/\s+/)[0];
+        if(has(short))return {name:short};
+        if(c&&who===c.name)return {name:'__player__',subject:c};
+        let sheet;
+        if(!c){
+            sheet=Game.map?.people.find(e=>e.label===who)?.person?.sheet;
+        }else if(c.ch){
+            const current=c.room&&c.place(c.room);
+            if(current&&current.exhibit===short)return null;
+            if((current&&Voyage.text(current.who,c)===short)||c.dialog?.opts?.lead?.step?.spot!=='exhibit'&&
+               /^(?:Dr\. |Captain |Lt\. |Hana|Miriam|Lena|Amira|Youssef|Vasse|Karim|Nour|Meret|Radwan|Bishoy)\b/i.test(short)||
+               c.inset&&Crossings.pairOf(c)?.rooms.some(r=>r.host===short))
+                sheet=VoyageLife.make(short);
+        }else if(c.alex){
+            const id={Dina:'launch',Hoda:'survey',Yannis:'boat',Sabri:'market'}[short]||AlexCity.places.find(q=>q.who===short)?.id;
+            if(id)sheet=AlexView.cast(id);
+        }else{
+            const id=CairoAtlas.places.find(p=>p.who===short)?.id||({Bishoy:'library',Samira:'samira',Ibrahim:'ibrahim',Youssef:'joe',Radwan:'police',Wassef:'books'})[short];
+            if(id)sheet=CairoView.cast(id);
+        }
+        if(sheet?.look)return {name:'guest',subject:sheet};
+    }
+    function inset(g,c,x,bottom,wide){
+        const d=c?c.dialog:Dlg;
+        if(!d||bottom<50||wide<274)return;
+        const name=c?d.who:d.speaker;
+        const page=d.page??d.offset??0;
+        let f=faces.get(d);
+        if(!f||f.name!==name||f.page!==page||!c&&d.t<f.age){
+            const line=String(d.pages?.[page]?.join(' ')||d.text||'');
+            const mood=/!/.test(line)?'tense':/\?/.test(line)?'doubtful':/thank|friend|welcome|smil|good\b/i.test(line)?'warm':
+                /sorry|lost|dead|died|death/i.test(line)?'sad':/guard|danger|careful|quiet|police/i.test(line)?'guarded':'neutral';
+            f={person:speaker(c,name),name,page,mood,age:0,duration:Math.min(6,line.length*.052),t:c?.t||0};faces.set(d,f);
+        }
+        if(!f.person)return;
+        f.age=c?Math.max(0,c.t-f.t):d.t;
+        const size=Math.min(75,bottom-7),y=bottom-size-3,a=pa(g),quiet=!!Game.set.motion;
+        const talk=!quiet&&f.age<f.duration&&(f.age%1.84)<1.49;
+        a.r(x+3,y+3,size+4,size+4,'#07102188').r(x,y,size+4,size+4,ink).r(x+1,y+1,size+2,size+2,gold);
+        a.vgrad(x+2,y+2,size,size,'#1e324a','#457675');
+        const p=f.person;
+        draw(g,x+2,y+2,size,p.name,talk,f.mood,quiet?0:(c?.t??Game.time),false,p.subject);
+        a.hl(x+3,y+size+2,size-2,ink);
+    }
+    return {draw,has,inset};
 })();

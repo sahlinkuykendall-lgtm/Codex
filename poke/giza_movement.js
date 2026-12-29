@@ -32,6 +32,21 @@ const GizaMovement = (() => {
             if(dx&&!Game.solidAt(p.x+dx,p.y))p.x+=dx;
             if(dy&&!Game.solidAt(p.x,p.y+dy))p.y+=dy;
         }
+        // Brush past the very tip of a post on a straight run. Never steer
+        // around a wall or skip a collision check on the approach to a corner.
+        if(p.x===x&&p.y===y&&(!vx||!vy)&&!Game.keys.sneak&&push.elapsed>.01){
+            const ux=Math.sign(vx),uy=Math.sign(vy);
+            corner:for(let i=1;i<=3;i++)for(const s of [-1,1]){
+                const du=uy*s,dv=ux*s;
+                if(Game.solidAt(x+i*du+ux*2,y+i*dv+uy*2))continue;
+                let clearLane=true;
+                for(let j=1;j<=i;j++)if(Game.solidAt(x+j*du,y+j*dv)){clearLane=false;break;}
+                if(clearLane){
+                    const len=Math.min(i,d*.65);
+                    if(!Game.solidAt(x+len*du,y+len*dv)){p.x+=len*du;p.y+=len*dv;break corner;}
+                }
+            }
+        }
         push.x=p.x;push.y=p.y;
         const ax=abs(p.x-x),ay=abs(p.y-y);
         if(!ax&&!ay){clear();return 0;}

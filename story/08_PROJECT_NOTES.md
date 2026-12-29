@@ -2,7 +2,7 @@
 
 The working memory for the poke-style build: **what the owner wants, how to work, what's
 been done, and what's next.** Keep it current: update the "Where we are" and "What's next"
-sections at the end of every step. Branch edition updated 2026-12-28 for P1.21.
+sections at the end of every step. Branch edition updated 2026-12-29 for P2.00.
 
 ---
 
@@ -97,6 +97,10 @@ See `poke/README.md` for the file-by-file table. The essentials:
 ## 4. The checks (run before every commit)
 
 ```
+node tools/poke_checks/poke_desk.js          # separate slots, gamepad, photos, reading, object inspection
+node tools/poke_checks/poke_director.js      # travel, regional arrivals, discoveries and epilogue
+node tools/poke_checks/poke_living.js        # opening characters, regional work and visible consequences
+node tools/poke_checks/poke_atmosphere.js    # surface audio, room effects, mix and sightlines
 node tools/poke_checks/poke_field_games.js   # twenty expedition activities via controls, no assistance
 node tools/poke_checks/poke_alex_field.js    # dives, manual hoist, independent rings and carbon sheet
 node tools/poke_checks/poke_first_stories.js # opening objects, Cairo links, seven signed departures
@@ -301,6 +305,11 @@ Add a playthrough file for each new opening. An area can define
 - **P1.21 · 2026-12-28.** Settings → Lighting stores `depth` as 0 for Classic, 1 for Soft and 2 for Full. Older preferences default to Full. `depth_fx.js` shades static art once, caches silhouettes by source and draws light at the native pixel scale. Cairo and Alexandria have separate lighting routines using that same setting. The shader runs on Canvas 2D without WebGL. Do not send mutable sprites to the surface cache or let a visual light affect a patrol.
 - Run `node tools/poke_checks/poke_depth.js` to check switching, persistence, both northern routes and the workshop layers. This test places the player directly in rooms including locked ones to check rendering. Use the route and workshop tests to check legitimate access. To compare the 45 reference views with P1.20, set `Game.set.depth=0` before capture in the new build.
 
+- **P2.00 · 2026-12-29.** [Player guide and checks](FIELD_GUIDE_P200.md). `stage_input.js` owns the outer input frame, pauses overlays, combines held keys with the standard pad and restores keyboard state. `journeys.js` changes the save prefix, clears the active city caches and keeps the original prefix for slot one. Settings are shared. The desk stores links and snapshots by slot, origin and traveller name. Save independently of the thumbnail.
+- `director.js` stages existing scenes using their own clocks. `living_world.js` reconstructs gestures and street scenes from the current state. `atmosphere.js` follows the same camera and adds surface sounds and lighting. Keep those effects separate from story flags, route selection, collision and detection. `field_desk.js` and `relics.js` draw evidence the player has already encountered. Keep the original casebook and inspection interactions available.
+
 ## 6. What's next
+
+Try a physical controller and headphones on a second machine. Check a day and night crossing, a long conversation and a hold action. Watch a new player find Journeys and return from the desk to the same conversation or room.
 
 Watch first-time players find an awning, finish an Alexandria lead and notice a person returning in a later town. Compare time spent exploring against the urgency of the main investigation. Keep the pre-descent checkpoint and saved Alexandria ticket compatible. Review changes with the chapter checks before moving the branch.

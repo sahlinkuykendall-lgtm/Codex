@@ -804,6 +804,7 @@ const VoyageArt=(()=>{
             }
         }
         if(!dryland){
+            Atmosphere.shore(g,c,l,r,true);
             for(let i=0;i<6;i++){
                 const x=R((i*784+k*(i%2?15:-17)+9400)%4704)-220;
                 if(x<l-96||x>r+96)continue;
@@ -865,6 +866,8 @@ const VoyageArt=(()=>{
         });
         for(let j=F(l/1180);j<=F(r/1180);j++)g.drawImage(strip,j*1180,0);
         if(!cliffs(ch)){
+            for(let j=F(l/1180);j<=F(r/1180);j++)Atmosphere.mirror(g,strip,j*1180,timer(c));
+            Atmosphere.shore(g,c,l,r,false);
             for(let j=0;j<8;j++){
                 const u=R((j*582+timer(c)*13)%4656)-85;
                 if(u>l-69&&u<r+63)sail(a,u,192+R(sin(timer(c)+j)),.72,p.cloth);
@@ -892,8 +895,19 @@ const VoyageArt=(()=>{
             if(x<l-83||x>r+80||y<t-54||y>b+131)continue;
             const img=cached(d.cache,k+(i%3),140,169,A=>propSprite(A,k,p,i%3));
             g.save();if(c.y<y&&c.y>y-127&&abs(c.x-x)<56)g.globalAlpha=.46;
-            g.drawImage(img,x-69,y-122);
+            if(DepthFX.level()===2&&(k==='palm'||k==='tree'||k==='cane'||k==='papyrus')){
+                const wave=timer(c)*1.87+x*.077+y*.012;
+                // Slice only the canopy. The root never leaves its footing.
+                for(let j=0;j<122;j+=6){
+                    const u=1-j/122;
+                    const n=R(u*u*(4.9*sin(wave+u)+1.8*sin(wave*2-u*3)));
+                    const len=min(6,122-j);
+                    g.drawImage(img,0,j,140,len,x-69+n,y-122+j,140,len);
+                }
+                g.drawImage(img,0,122,140,47,x-69,y,140,47);
+            }else g.drawImage(img,x-69,y-122);
             if(k==='wheel')wheel(a,x,y-27,28,timer(c)*.34,12);
+            if(DepthFX.level()===2&&k==='camp')Atmosphere.streamer(g,x-21,y-38,1,timer(c),p.paint);
             if(k==='flood'){
                 a.poly([[x-11,y-51],[x+11,y-51],[x+43,y+26],[x-43,y+26]],'#ffd2842a');halo(a,x,y-51);
             }

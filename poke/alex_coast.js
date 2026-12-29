@@ -317,6 +317,7 @@ const AlexCoast=(()=>{
             const q=x+(i-.5)*d*distance/9;
             a.vl(q,y-41-i*.88,4,gold);
         }
+        if(DepthFX.level()===2)Atmosphere.streamer(a.g,x,y-54,d,t,p===night?'#a74341':'#d84d3c');
         const len=swing?25+round(8*cos(t*.9)):17;
         a.vl(u,y-46,len,p.dark).r(u-2,y-46+len,5,5,ink).r(u-1,y-46+len,3,2,gold);
         if(swing)a.r(u-7,y-41+len,15,10,p.dark).r(u-6,y-40+len,12,7,rust).hl(u-6,y-41+len,12,p.top);
@@ -560,6 +561,7 @@ const AlexCoast=(()=>{
         const p=light(c),t=Game.set.motion?0:c.t,l=floor(left),r=ceil(right);
         const a=pa(g),sun=round(l+(r-l)*(.59+.08*sin(l/480)));
         waterline(g,p,l,r,t,sun);
+        Atmosphere.traffic(g,c,l,r,t,sun);
         if(l<590&&r>232)g.drawImage(fort(p),238,64);
         if(l<5744&&r>5360)g.drawImage(bridge(p),5360,71);
         if(l<3206&&r>3000)g.drawImage(waterfront(p),3000,60);

@@ -148,6 +148,7 @@ const CairoView=(()=>{
         CairoInk.plate(g,c,y-3);
         study(g,d,y-3);
         if(c.bg==='journalist'&&!c.alex)CairoPress.plate(g,c,y-3);
+        if(!c.film&&!c.trip&&!c.activity)GizaPortraits.inset(g,c,x+4,y-2,bw);
         tile(a,x,y,bw,bh,ochre,'#0d172df8');
         a.hl(x+10,y,bw-20,gold).hl(x+12,y+21,bw-24,'#384762');
         gem(a,x+13,y+11,4,gold);gem(a,x+13,y+11,1,blue);
@@ -189,12 +190,13 @@ const CairoView=(()=>{
         const sheet=personSheet(person);actors.set(id,sheet);return sheet;
     }
     function actor(g,c,sheet,x,y,dir,speed=0,cycle=0,phase=0){
-        const t=c.t+phase,fr=speed?floor(cycle%12):floor(t*4)%12;
         const low=sheet===c.sheet&&c.low;
-        const img=GizaArt.preview(sheet,dir,low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle',fr,(t%4)<.155);
+        const duty=c.room&&sheet!==c.sheet&&x===240?LivingWorld.counter(c,c.room):null;
+        const img=LivingWorld.pose(c,sheet,x,y,dir,speed,cycle,low,phase,duty?.pose||'');
         CairoDepth.figure(g,img,x,y);
         pa(g).ell(x+1,y,10,3,'#251e39a0');
         g.drawImage(img,x-22,y-36);
+        if(duty?.item)LivingWorld.hand(pa(g),x,y,duty.item,duty.t,DIR.right);
     }
     function icon(a,x,y,col,t){
         y+=Game.set.motion?0:round(sin(t*3)*1.4);
@@ -226,6 +228,8 @@ const CairoView=(()=>{
         actor(g,c,c.sheet,round(c.x),round(c.y),c.dir,c.speed,c.anim,1);
         if(c.y<147)person();
         CairoDepth.end();
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,0,0);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,0,0);
         if(!c.dialog){
             icon(a,240,99,c.goal().id===c.room?gold:mint,c.t);
             if(local||c.room==='roof')icon(a,388,144,ivory,c.t);
@@ -290,6 +294,10 @@ const CairoView=(()=>{
         CairoStreets.light(g,cx,cy,t,hour,c.districts,c.places);
         CairoAir.draw(g,c,cx,cy,hour,car);
         CairoDepth.end();
+        if(!car){
+            if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'cairo',c,cx,cy);
+            if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'cairo',c,cx,cy);
+        }
     }
     function direction(c){
         const p=CairoRoute.target(c);
@@ -311,12 +319,12 @@ const CairoView=(()=>{
         label(g,date(c),w-59,25,ivory,'center',99);
         if(!c.room)CairoWatch.hud(g,c);
         if(n){
-            const s='E   '+(n.kind==='door'?'Enter   ':n.kind==='look'?'Inspect   ':'')+n.label;
+            const s='E   '+(n.kind==='door'?'Enter   ':n.kind==='look'?'Inspect   ':'')+n.label+(n.kind==='look'?'     B   Loupe':'');
             const ww=min(w-18,Txt.width(s)+28);
             tile(a,(w-ww)>>1,h-31,ww,23,ochre);label(g,s,w>>1,h-26,gold,'center',ww-12);
         }else{
             const ride=c.room?'':c.f.ch2_engine?'P  Call Joe     ':'C  Taxi     ';
-            const s=ride+'M  Map     J  Casebook     '+(w>=410?'SHIFT  Run     ':'')+'ESC  Menu';
+            const s=ride+'M  Map     J  Casebook     '+(w>=410?'B  Desk     ':'')+'ESC  Menu';
             const ww=Txt.width(s)+22;
             tile(a,(w-ww)>>1,h-25,ww,20,rim,'#0d172ddc');label(g,s,w>>1,h-22,sky,'center',w-18);
         }
@@ -445,7 +453,7 @@ const CairoView=(()=>{
         }
         g.restore();
     }
-    return {draw,dialogue,pages};
+    return {draw,dialogue,pages,cast};
 })();
 
 // Lighting for Cairo is built from the original cutouts. Project the same

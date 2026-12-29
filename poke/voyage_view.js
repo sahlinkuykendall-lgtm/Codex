@@ -36,6 +36,8 @@ const VoyageView=(()=>{
         VoyageFinds.show(g,c,x,y);
         LanternArt.street(g,c,x,y);
         VoyageLife.people(g,c,x,y);
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,x,y);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,x,y);
         for(const p of seen){
             const u=p.x-x,v=p.y-y,open=Voyage.canRide(c,p);
             if(u<0||u>=w||v<42||v>h+80)continue;
@@ -60,6 +62,8 @@ const VoyageView=(()=>{
         const person=()=>VoyageLife.actor(g,c,VoyageLife.make(who),u,v,c.y<v-8?DIR.up:c.x<u-32?DIR.left:c.x>u+32?DIR.right:DIR.down);
         if(c.y<v)VoyageLife.player(g,c,c.x,c.y);person();
         if(c.y>=v)VoyageLife.player(g,c,c.x,c.y);
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
         if(c.dialog||c.show)return;
         const target=c.target();
         for(const [field,name] of [['person',who],['exhibit',Voyage.text(p.exhibit,c)],['supply','Water']]){
@@ -108,7 +112,7 @@ const VoyageView=(()=>{
             a.r(w-bw-6,h-26,bw,19,'#0b1830f2');
             label(g,name,w-13,h-23,gold,'right',bw-11);
         }
-        const near=c.near,help=near?'E   '+near.name:room?'J   Journal    M   Map':'M   Map & ride    J   Journal';
+        const near=c.near,help=near?'E   '+near.name+(near.kind==='exhibit'?'     B   Loupe':''):room?'J   Journal    M   Map    B   Desk':'M   Map & ride    J   Journal    B   Desk';
         const ww=min(room?w-15:w*.46,Txt.width(help)+18);
         a.r(6,h-26,ww,19,'#07192dee').r(6,h-26,2,19,mint);
         label(g,help,14,h-23,near?mint:pale,'left',ww-13);
@@ -123,6 +127,7 @@ const VoyageView=(()=>{
         const n=options?.length||0,start=clamp(d.sel-1,0,max(0,n-4));
         const h=max(77,48+lines.length*14)+min(4,n)*25;
         const y=293-h;
+        GizaPortraits.inset(g,c,13,y-3,462);
         plate(a,9,y,462,h,'#79929a','#0b1e33fa');
         a.r(10,y+1,460,20,'#17384c');
         label(g,d.who,22,y+4,gold,'left',267);
@@ -140,14 +145,7 @@ const VoyageView=(()=>{
         label(g,n>4?(d.sel+1)+' / '+n:(d.page+1)+' / '+d.pages.length,458,277,blue,'right');
         if(!d.opts.mandatory)label(g,'Esc   Leave',395,277,blue,'right',86);
     }
-    function opening(g,c){
-        const a=pa(g);a.r(0,0,480,300,night);
-        VoyageArt.vista(g,c,0,0,480,145);
-        a.r(0,102,480,50,'#071126d9').hl(0,102,480,gold);
-        label(g,'CHAPTER '+Voyage.roman[c.ch]+'    /    '+c.def.title.toUpperCase(),19,108,mint);
-        Txt.draw(g,c.def.subtitle,18,120,{font:Txt.BIG,col:pale});
-        a.hl(17,151,446,edge);
-    }
+    function opening(g,c){Director.opening(g,c);}
     function atlas(g,c){
         const a=pa(g),sel=c.places[c.sel],u=17,v=39,w=446,h=155;
         VoyageArt.map(g,c,u,v,w,h);
@@ -221,19 +219,7 @@ const VoyageView=(()=>{
         label(g,reading?'↑ ↓  Browse    ← →  Page    Esc  Close':'↑ ↓  Select     E  Confirm     Esc  Close',17,278,mint,'left',378);
         if(rows.length)label(g,(c.sel+1)+' / '+rows.length,463,278,blue,'right');
     }
-    function ride(g,c){
-        const a=pa(g),r=c.ride,t=r.t/r.dur;
-        a.r(0,0,480,300,night);
-        VoyageArt.vista(g,c,0,36,480,166);
-        a.r(0,202,480,46,'#735545').hl(0,202,480,gold);
-        for(let i=0;i<12;i++)a.hl(i*51-floor(t*552)%51,237,23,'#dfaa73');
-        const x=round(-40+t*580);
-        if(c.ch===14){
-            a.r(0,202,480,45,'#12223b');VoyageLife.actor(g,c,c.sheet,x,235,DIR.right,1,r.t*13);
-        }else VoyageLife.van(a,x,223,'#268984');
-        centre(g,r.p.name,12,gold);centre(g,c.def.districts[r.p.d]+'    /    '+c.def.title,256,pale);
-        centre(g,'E   Skip',280,mint);
-    }
+    function ride(g,c){Director.ride(g,c);}
     function draw(g,c){
         const W=Game.VW,H=Game.VH,a=pa(g);
         g.save();g.imageSmoothingEnabled=false;a.r(0,0,W,H,night);

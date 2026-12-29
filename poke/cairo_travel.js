@@ -68,6 +68,7 @@ const CairoTravel=(()=>{
             Game.VW=vw;Game.VH=vh;
             paint(g,c,hour,pose);
         }finally{Game.VW=w;Game.VH=h;g.restore();}
+        Director.taxi(g,c);
         const a=pa(g),text=GizaArrival.label;
         a.r(0,0,w,25,'#091328f5').hl(0,24,w,'#886345').r(0,h-26,w,26,'#091328f5');
         text(g,trip.from+'    →    '+trip.to,12,6,'#ffd389','left',w-103);

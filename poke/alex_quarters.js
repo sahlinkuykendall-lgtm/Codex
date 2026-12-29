@@ -356,9 +356,11 @@ const AlexQuarters=(()=>{
             const outcome=c.f['ch3_'+q.key],active=read(c,q).length;
             work(a,q,q.x-27,q.y-8,time,outcome,night);
             if(hypot(c.x-x,c.y-y)<14){g.save();g.globalAlpha=.55;}
-            c.actor(g,sheets.get(q.key),x,y,go===1?DIR.down:DIR.left,walk?1:0,phase*7);
+            const tool={lamp:'tools',names:'ledger',balcony:'print',mender:'post',ice:'case',drain:'tools',whistle:'tools',radio:'tools'}[q.key];
+            const job=!walk&&go===0&&!c.dialog;
+            c.actor(g,sheets.get(q.key),x,y,go===1?DIR.down:DIR.left,walk?1:0,phase*7,job?'reach':'');
             if(hypot(c.x-x,c.y-y)<14)g.restore();
-            if(!walk&&go===0)a.r(x-11,y-16,6,4,SKINS[q.look.skin][0]).r(x-16,y-18,6,6,outcome?jade:cream).hl(x-15,y-17,4,blue);
+            if(job)LivingWorld.hand(a,x,y,outcome?'ledger':tool,time,DIR.left);
             if(!c.dialog&&!c.show&&!outcome)clip(a,x,y-43,active,time);
         }
     }

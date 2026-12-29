@@ -8,6 +8,7 @@ const GizaMenu = (() => {
         muted='#adbfd3', pen='#442939', brown='#855038', red='#ff8c65';
     const compact = () => Game.VW < 349;
     const controls = [
+        ['B', 'Field desk and evidence'], ['H', 'Keyboard and controller'], ['L', 'Read dialogue in large type'], ['R', 'Save on foot or switch journeys at title'],
         ['WASD / arrows', 'Walk'], ['Shift', 'Run or walk'], ['Hold V', 'Sneak'], ['F', 'Toss a pebble ahead'], ['Space / Enter / Z', 'Look, talk, select'],
         ['Esc / Tab', 'Pause or go back'], ['X', 'Go back'], ['M', 'Map, then Egypt'],
         ['T', 'Show direction'], ['P', 'Phone'], ['C', 'Take a photo'], ['Q', 'Metal detector'],
@@ -571,6 +572,7 @@ const GizaMenu = (() => {
         if(m.page==='main') {
             if(compact()) hints.push(['◄►',m.profile?'Menu':'Profile']);
             if(w>=240 && !compact()) hints.push(['SPACE','Open']);
+            if(w>272)hints.push(['B','Desk']);
         } else if(m.page==='settings') {
             hints.push(m.sub===m.SETTINGS.length?['SPACE','Controls']:['◄►','Change']);
         } else if(m.page!=='controls') {

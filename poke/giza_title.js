@@ -303,7 +303,7 @@ const GizaTitle = (() => {
     };
     Title.draw=function(g) {
         const w=Game.VW,h=Game.VH,t=motion(this.t),a=pa(g);
-        g.save();g.imageSmoothingEnabled=false;back(g,t,w,h,true);
+        g.save();g.imageSmoothingEnabled=false;back(g,t,w,h,true);Expeditions.horizon(g,t,w,h);
         if(!word)word=lettering();
         const items=this.items(),n=items.length, tall=plate.narrow;
         const scale=min((tall?w*.91:w*.48)/220,h*(n>=5?.32:tall?.36:.48)/127,2.2);
@@ -331,9 +331,10 @@ const GizaTitle = (() => {
             const caption=items[i]==='CONTINUE'&&n>3?'CHAPTER I':items[i];
             label(g,caption,x+7,mid-6,on?ivory:'#b3c3ce','center');
         }
-        if(footer)fit(g,'↑ ↓  Choose    ENTER  Select',x,h-19,min(w-12,2*x-9),'#afbccb','center');
-        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P1.21':'P1.21',w-9,h-19,w*.39,'#9da7bc','right');
-        else fit(g,'P1.21',w>>1,h-16,w-10,'#a6aebe','center');
+        Expeditions.title(g);
+        if(footer)fit(g,'↑ ↓  Choose    ENTER  Select    H  Help',x,h-19,min(w-12,2*x-9),'#afbccb','center');
+        if(!tall)fit(g,w>=330?'POKE-STYLE BUILD  P2.00':'P2.00',w-9,h-19,w*.39,'#9da7bc','right');
+        else fit(g,'P2.00',w>>1,h-16,w-10,'#a6aebe','center');
         g.restore();
     };
     // Four prologue paintings. Work from a common width and preserve

@@ -125,7 +125,7 @@ const Music = {
     radioIn: null,                                                     // (the old speaker: a band-pass the radio tunes go through)
     playRadio(tune, e) { this.radio = { tune, until: Game.time + 60, map: Game.map.key, x: e.x + (e.w || 0) / 2, y: e.y + (e.d || 0), told: false }; },
     radioNear() {                                                      // how loud the radio is where you stand (0: out of earshot)
-        const R = this.radio, G = Game; if (!R || G.map.key !== R.map) return 0;
+        const R = this.radio, G = Game; if (!R || !G.map || G.map.key !== R.map) return 0;
         if (G.time > R.until) { if (!R.told) { R.told = true; Toast.show('The song ends. The radio drifts back to static.'); } return 0; }
         const d = Math.hypot(G.player.x - R.x, G.player.y - R.y) / TILE; return d > 10 ? 0 : d < 4 ? 1 : Math.max(0.25, Math.round((1 - (d - 4) / 6) * 4) / 4);
     },
@@ -133,6 +133,7 @@ const Music = {
     ctx() { const ac = Sfx.ac; return ac && ac.state === 'running' ? ac : null; },
     target() {
         const G = Game;
+        if (G.state === 'voyage') return Atmosphere.roadMusic(Voyage.currentGame);
         if (G.state === 'alex') return Alex.music();
         if (G.state === 'cairo') return Cairo.music();
         if (this.field?.arrival()) return 'giza';
@@ -148,12 +149,14 @@ const Music = {
         const ac = this.ctx();
         // Positional effects keep their own volume even when music is off.
         this.field?.frame(ac);
+        Atmosphere.frame(ac);
         if (!ac) return;
         if (!this.gain) { this.gain = ac.createGain(); this.gain.gain.value = 0.0001; this.gain.connect(ac.destination); }
         if (!this.radioIn) { const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), boost = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 420; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 3; boost.gain.value = 1.8; hp.connect(lp); lp.connect(boost); boost.connect(this.gain); this.radioIn = hp; }
         let lv = [0, 0.45, 1, 1.7][Game.set.music != null ? Game.set.music : 2] * 0.9;
         const t = ac.currentTime;
         if (this.cur === 'giza') lv *= this.field.level();
+        else lv *= Atmosphere.score();
         if (Game.state === 'cairo') lv *= CairoSound.scoreLevel();
         if (this.cur && TUNES[this.cur].radio) lv *= this.radioNear() || 1;          // (the radio's louder the closer you are)
         const want = lv > 0 ? this.target() : null;
@@ -176,10 +179,10 @@ const Music = {
             for (const ch of ['lead', 'bass', 'arp', 'drum']) {
                 const P = T[ch]; if (!P) continue;
                 const tok = P[this.step % P.length];
-                if (ch === 'drum') { if (tok !== '.') this.drum(ac, tok, this.next, (T.vol[ch] || 1)); continue; }
+                if (ch === 'drum') { if (tok !== '.') this.drum(ac, tok, this.next, (T.vol[ch] || 1) * Atmosphere.mix(ch)); continue; }
                 const n = midi(tok); if (n == null) continue;
                 let len = 1; while (len < P.length && P[(this.step + len) % P.length] === '-') len++;
-                this.note(ac, ch === 'lead' ? (T.lead_i || 'lead') : ch === 'arp' ? (T.arp_i || 'arp') : ch, hz(n), this.next, len * dur, T.vol[ch] || 1);
+                this.note(ac, ch === 'lead' ? (T.lead_i || 'lead') : ch === 'arp' ? (T.arp_i || 'arp') : ch, hz(n), this.next, len * dur, (T.vol[ch] || 1) * Atmosphere.mix(ch));
             }
             if (T.radio && Math.random() < 0.03) this.drum(ac, 'x', this.next + Math.random() * dur, 0.5);   // (static crackles on the shortwave)
             if (T.drip && Math.random() < 0.06) this.note(ac, 'drip', hz(88 + Math.floor(Math.random() * 8)), this.next + Math.random() * dur, 0.08, 1);

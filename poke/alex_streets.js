@@ -498,7 +498,13 @@ const AlexStreets=(()=>{
         });
         const a=pa(g);
         if(k==='basin')fountain(a,x,y,t);
-        if(k==='tea')for(let j=0;j<7;j++){
+        if(['fish','tea','print','fruit'].includes(k)&&(time%1440<300||time%1440>=(k==='fish'?900:1260))){
+            // Folded canvas and the brass clasp close the tray, leaving
+            // walkable streets, doors and story counters completely alone.
+            a.r(x-36,y-28,72,24,ink).r(x-35,y-27,70,21,'#65405d').hl(x-34,y-27,68,brass);
+            for(let j=0;j<4;j++)a.hl(x-35,y-23+j*5,70,'#392d4b').hl(x-33,y-22+j*5,48,'#934f5a');
+            a.r(x-4,y-17,8,8,ink).r(x-3,y-16,6,6,brass).hl(x-2,y-16,4,chalk).vl(x,y-14,3,ink);
+        }else if(k==='tea')for(let j=0;j<7;j++){
             const v=(j*1.5+9*t)%13;
             a.r(x-10+sin(v*.5+t)*1.6,y-31-v,2,2,'#ffffe8ab');
         }
@@ -656,14 +662,25 @@ const AlexStreets=(()=>{
         for(const [i,base] of [275,1350,2361,3033,3424,4326,5154,5762].entries()){
             if(base<L-95||base>R+66)continue;
             const x=base+detour(c,'line'+i,base,256,23,1);
-            const ang=t*.75+i*2,nib=sin(ang)>0.88?1:0;
-            c.actor(g,c.cast(81+i),x,256,DIR.up);
-            const u=x+35,v=197+nib*6;
+            const ang=t*.75+i*2,beat=(t+7.8*i)%22,nib=sin(ang)>.88?1:0;
+            // The line goes taut, arcs clear of the harbour rail, and
+            // drops the catch into this angler's own blue pail.
+            const pull=max(0,min(1,(beat-15)*.75,(20-beat)*.82));
+            const cast=round(24*pull),u=x+35-cast,v=197+nib*6-round(19*pull);
+            const fish=beat>=15&&beat<18.3;
+            const land=fish?(beat-15)/3.3:beat>=18.3?max(0,(20-beat)/1.7):0;
+            const fx=round(x+55-71*land),fy=round(216+30*land-(fish?40:34)*sin(Math.PI*land));
+            c.actor(g,c.cast(81+i),x,256,DIR.up,0,0,pull?'reach':'');
             a.ell(x-15,255,6,3,shadow).r(x-20,247,9,8,ink)
              .r(x-19,247,7,7,sea).hl(x-20,246,9,chalk).hl(x-19,252,6,'#82bdd0')
              .line(x+6,245,u,v,ink).line(x+5,244,u,v-1,'#e3ac66')
-             .line(u,v,u+20,216,'#f6fff798').hl(u+14,217,14,'#ffe5b781')
-             .r(u+19,211+nib*3,3,5,'#ef4c36').hl(u+19,211+nib*3,3,chalk);
+             .line(u,v,fx,fy,'#f6fff798').r(fx-1,fy-5+nib*3,3,5,'#ef4c36').hl(fx-1,fy-5+nib*3,3,chalk);
+            if(fish){
+                const flap=round(2*sin(beat*13));
+                a.ell(fx,fy+3,4,2,ink).ell(fx,fy+2,4,2,'#73bfc9').r(fx-3,fy+2,1,1,ink)
+                   .poly([[fx+3,fy+2],[fx+7,fy+flap],[fx+6,fy+5+flap]],'#8ad4db').hl(fx-2,fy+1,5,chalk);
+            }else if(land<.05)a.hl(fx-6,217,14,'#ffe5b781');
+            if(beat>18.3)a.hl(x-19,247,7,'#bef4e7').px(x-17,247,ink);
         }
     }
     function porter(g,c,x,y,t,seed){
@@ -749,7 +766,11 @@ const AlexStreets=(()=>{
                 if(hour<20)queue.push([o.y+18,()=>c.actor(g,c.cast(68+o.v),b,o.y+18,DIR.right)]);
             }else if(['tea','fish','print','fruit'].includes(o.k)&&hour>=5&&hour<(o.k==='fish'?15:21)){
                 const y=o.y-8+detour(c,o,o.x+46,o.y-8,22);
-                queue.push([y,()=>c.actor(g,c.cast(48+o.v),o.x+46,y,DIR.left)]);
+                queue.push([y,()=>{
+                    const x=o.x+46,packing=(t+o.v*2.5)%12<7,duty=o.k==='tea'?'sip':'tend';
+                    c.actor(g,c.cast(48+o.v),x,y,DIR.left,0,0,packing?duty:'');
+                    if(packing&&o.k!=='tea')LivingWorld.hand(a,x,y,o.k,t,DIR.left);
+                }]);
             }
         }
     }

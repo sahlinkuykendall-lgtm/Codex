@@ -25,6 +25,7 @@ const Voyage=(()=>{
     }
     function save(c){
         c.unsaved=!write('',record(c));c.autosave=c.t;
+        if(!c.unsaved&&typeof Expeditions!=='undefined')Expeditions.saved(c.ch);
         return !c.unsaved;
     }
     function history(c){

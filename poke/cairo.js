@@ -75,7 +75,7 @@ const Cairo=(()=>{
     function save(c){
         inMemory=snapshot(c);
         Alex.invalidate();
-        try{localStorage.setItem(slot(),JSON.stringify(inMemory));c.unsaved=false;return true;}
+        try{localStorage.setItem(slot(),JSON.stringify(inMemory));c.unsaved=false;Expeditions.saved(2);return true;}
         catch(e){c.unsaved=true;return false;}
     }
     function launch(data,start=true){
@@ -343,5 +343,6 @@ const Cairo=(()=>{
         return hour<5||hour>19?'night':'cairo';
     }
     return {freeze,open,preview,available,revisit(){const d=inMemory||read(slot());if(d)launch(d);},update,draw:g=>CairoView.draw(g,ctx),music,solid,host,nearby,menu,settings,
-        get current(){return ctx;},invalidate(){cache=null;}};
+        get current(){return ctx;},invalidate(){cache=null;},
+        switchSlot(){inMemory=departure=cache=ctx=null;}};
 })();

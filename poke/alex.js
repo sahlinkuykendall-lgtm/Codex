@@ -17,7 +17,7 @@ const Alex=(()=>{
         for(const k of ['name','gender','bg','choices','egyptian','old','f','notes','bag','money','time','x','y','room','dir','pin','destination','handoff'])data[k]=c[k];
         if(!mem)mem={};
         mem[slot()]=copy(data);cache=null;
-        try{localStorage.setItem(slot(),JSON.stringify(data));c.unsaved=false;return true;}
+        try{localStorage.setItem(slot(),JSON.stringify(data));c.unsaved=false;Expeditions.saved(3);return true;}
         catch(e){c.unsaved=true;return false;}
     }
     function arrival(d){
@@ -70,7 +70,7 @@ const Alex=(()=>{
             rel(k,n){const id='rel_'+k;this.f[id]=(this.f[id]??this.old.flags[id]??this.old.chapter1?.relations?.[k]??0)+n;},
             rep(k,n){const id='rep_'+k;this.f[id]=(this.f[id]??this.old.flags[id]??this.old.chapter1?.reputation?.[k]??0)+n;},
             note(title,body){this.notes=this.notes.filter(o=>o.title!==title);this.notes.unshift({title,body});},
-            saveCity(){save(this);},
+            saveCity(){return save(this);},
             say(who,text,next){CairoMotion.reset(this);this.dialog={who,text,next,offset:0,sel:0};},
             seq(lines,done){let i=0;const advance=()=>i<lines.length?this.say(...lines[i++],advance):done?.();advance();},
             toast(s){this.message=s;this.notice=3.1;},

@@ -512,6 +512,121 @@ const VoyageEnding=(()=>{
             }
         }
     }
+    // The final leaf belongs to this journey. Print the player's actual
+    // first and last photographs, or a view of a town on their itinerary
+    // when no exposure was made. Do not borrow pictures for an old account.
+    const leaves=new WeakMap();
+    function photograph(a,c,x,y,ref,from){
+        const g=a.g;
+        const n=ref?.ch||from,def=Voyage.definition(c,n);
+        const d={ch:n,t:0,time:ref?.time??800,def,f:c.f};
+        d.places=def.places.map(([id,name,kind],i)=>{
+            const [x,y]=VoyageArt.layout(n,i);return {id,name,kind,i,x,y};
+        });
+        const p=d.places[ref?.i];
+        box(a,x+3,y+4,139,96,wood);
+        box(a,x,y,139,96,paper);
+        g.save();g.beginPath();g.rect(x+5,y+5,129,69);g.clip();g.translate(x+5,y+5);
+        if(p&&ref.inside){
+            d.room=p.id;g.scale(.27,.27);
+            if(ref.lane&&Crossings.find(d,p)>=0)LanternArt.photo(g,d,p,ref);
+            else VoyageArt.room(g,d,p);
+        }else{
+            VoyageArt.vista(g,d,0,0,129,69);
+            if(p){g.scale(.4,.4);VoyageArt.building(g,d,p,p.x-161,p.y-156);}
+        }
+        g.restore();
+        text(g,p?ref.title:def.title,x+69,y+77,wood,'center',122);
+        gem(a,x+68,y,4,wood);gem(a,x+68,y-1,3,red);
+    }
+    function keepsake(g,c){
+        if(!leaves.has(c)){
+            const [sheet,ctx]=mk(480,H),a=pa(ctx);
+            ctx.drawImage(art('book'),0,0);
+            a.r(0,0,480,H,'#2616327c');
+            const pics=c.gallery||[],route=c.route;
+            photograph(a,c,15,14,pics[pics.length-1],route[0]||4);
+            photograph(a,c,326,14,pics.length>1?pics[0]:null,route[route.length-1]||14);
+            box(a,171,9,138,104,night);
+            const pos=Voyage.roman,frame=GizaArt.preview(c.sheet,DIR.down);
+            for(let j=0;j<42;j++){
+                const x=F(hash2(j,21)*130)+175,y=12+F(hash2(j,72)*73);
+                a.px(x,y,j%4?mist:gold);
+            }
+            lampGlow(a,241,53,74,gold);
+            ctx.drawImage(frame,196,12,88,80);
+            text(ctx,c.name,240,91,ivory,'center',130);
+            // A brass binding records the actual stops. A missed chapter
+            // stays absent. The northern diversion keeps its own artwork.
+            a.r(0,121,480,30,ink).hl(0,121,480,gold);
+            const stops=[1,2,3,...route],span=420/max(1,stops.length-1);
+            for(let j=0;j<stops.length;j++){
+                const u=30+R(j*span),n=stops[j];
+                if(j) a.hl(u-R(span)+11,136,max(1,R(span)-22),bronze);
+                text(ctx,pos[n],u,129,n===14?gold:paper,'center',24);
+            }
+            leaves.set(c,sheet);
+        }
+        g.drawImage(leaves.get(c),0,0);
+    }
+    // The Book has an outcome independent of the collection. This plate
+    // makes that distinction visible without replacing the written record.
+    function cedar(g,c,t){
+        const a=pa(g),book=c.f.ch14_book;
+        const burned=book==='burn'||book==='sealed'&&c.f.bc3_library==='burn';
+        g.drawImage(art(book==='return'?'water':'book'),0,0);
+        a.r(0,0,480,H,burned?'#35102ac5':'#1810299e');
+        g.save();
+        const rise=Game.set.motion?0:R(12*Math.exp(-2.6*t));
+        g.translate(0,rise);
+        a.ell(239,126,157,12,'#110e23ad');
+        const edge=burned?ash:wood,core=burned?'#302537':bronze,high=burned?'#964037':tan;
+        box(a,124,58,232,62,edge);
+        a.poly([[124,58],[143,27],[337,27],[356,58]],ink)
+            .poly([[128,57],[145,29],[335,29],[351,57]],core);
+        box(a,126,63,228,54,core);
+        for(let i=0;i<53;i++){
+            const x=132+F(hash2(i,8)*182),y=70+F(hash2(i,19)*43);
+            a.hl(x,y,5+F(hash2(i,22)*28),i%3?shadow:'#ffebba38');
+        }
+        if(book==='read'){
+            // The lift is already complete when the player requests reduced motion.
+            const dy=Game.set.motion?34:R(34*(1-Math.exp(-3*t)));
+            box(a,127,58-dy,226,dy+3,ink);
+            box(a,123,53-dy,234,10,edge);a.hl(125,54-dy,227,gold);
+            if(dy>11){
+                a.r(146,62-dy,185,dy-6,cream).vl(237,63-dy,dy-6,tan);
+                if(dy>24)for(let j=0;j<14;j++)glyph(a,155+13*j,46,bronze,j);
+                lampGlow(a,240,54,119,gold);
+            }
+        }else box(a,123,54,234,10,edge);
+        for(const u of [148,314]){
+            box(a,u,53,16,66,high);a.vl(u+3,56,59,burned?wood:gold);
+            for(const y of [66,107])a.ell(u+8,y,3,3,ink).ell(u+8,y-1,2,2,high);
+        }
+        for(let j=0;j<7;j++)glyph(a,181+j*20,93,burned?ash:cream,j);
+        if(book!=='read'){
+            a.r(237,27,6,91,edge).vl(238,28,87,high).hl(126,72,228,high);
+            a.ell(240,71,15,15,ink).ell(240,70,13,14,burned?ash:red);
+            if(!burned){a.ell(240,69,9,10,sienna);glyph(a,240,69,cream,1);}
+        }
+        if(book==='taken'){
+            box(a,267,65,45,28,paper);a.hl(270,68,37,red);
+            for(let i=0;i<8;i++)a.vl(271+i*4,74,13,ink);
+        }
+        g.restore();
+        if(burned){
+            lampGlow(a,210,113,120,orange);
+            for(let i=0;i<38;i++){
+                const u=R(116+hash2(i,61)*244+sin(t+i)*4),v=F(123-(t*(8+i%14)+i*31)%112);
+                a.hl(u,v,i%3+1,i%4===0?cream:orange);
+            }
+        }else if(book==='return'){
+            for(let i=0;i<42;i++){
+                const x=R(116+i*6);a.ell(x,122,15,2+i%11,tan).hl(x,121-i%11,7,cream);
+            }
+        }
+    }
     // Native title and body sizes are kept intact by taking vertical space
     // from the picture on a longer page. Scripted pages normally use 3–6 rows.
     let lastPage,layout;
@@ -535,8 +650,12 @@ const VoyageEnding=(()=>{
         a.r(0,0,480,300,ink).r(0,h,480,273-h,'#101f33');
         g.save();
         if(h!==H)g.scale(1,h/H);
-        g.drawImage(art(name),0,0);
-        if(!Game.set.motion)movement(a,b.t||0,name);
+        if(!b.archive&&p.title==='The cedar box')cedar(g,c,Game.set.motion?0:b.t||0);
+        else if(!b.archive&&b.index===pages.length-1&&p.title==='The Codex of Giza')keepsake(g,c);
+        else{
+            g.drawImage(art(name),0,0);
+            if(!Game.set.motion)movement(a,b.t||0,name);
+        }
         g.restore();
         a.hl(0,h,480,bronze).hl(27,h,425,accent);
         gem(a,22,h,4,accent);gem(a,458,h,4,accent);

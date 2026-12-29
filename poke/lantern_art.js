@@ -27,6 +27,7 @@ const LanternArt=(()=>{
             }
             a.hl(u-29,v-50,58,ink).hl(u-28,v-48,56,lit).vl(u,v-35,12,ink);
             lamp(a,u,v-22,done?mint:gold);
+            if(DepthFX.level()===2)Atmosphere.streamer(g,u-24,v-49,-1,Game.set.motion?0:c.t,hi);
             DepthFX.awning(g,u,v,done,c);
             if(abs(c.y-(v+y))<55&&abs(c.x-(u+x))<83&&!c.dialog&&Game.set.names){
                 const w=Math.min(168,Txt.width(room.name)+20);
@@ -172,6 +173,10 @@ const LanternArt=(()=>{
             }]];
         if(!album)layers.push([c.y,player]);
         layers.sort((a,b)=>a[0]-b[0]);for(const l of layers)l[1]();
+        if(!album){
+            if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'voyage',c,0,0);
+            if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'voyage',c,0,0);
+        }
         if(album||c.dialog||c.show)return;
         for(const [i,xx,yy] of [[0,u,v-73],[1,w,h-61],[2,x,y-59]]){
             const ready=i!==2||done(0)&&done(1),text=r.steps[i].label;

@@ -27,11 +27,9 @@ const AlexView=(()=>{
             top:palette[n%11],legs:n%3?C.navy:C.khaki,face:n%4===1?'glasses':n%6===0?'tache':null,wide:n%7===0});
         people.set(id,sheet);return sheet;
     }
-    function actor(g,sheet,x,y,dir,speed=0,cycle=0){
+    function actor(g,sheet,x,y,dir,speed=0,cycle=0,task=''){
         const c=Alex.current,low=c.low&&c.sheet===sheet;
-        const frame=floor(speed?cycle%12:Game.set.motion?0:c.t*4%12);
-        const pose=low?(speed?'sneak':'low'):speed===2?'run':speed?'walk':'idle';
-        const img=GizaArt.preview(sheet,dir,pose,frame,!Game.set.motion&&c.t%4<.12);
+        const img=LivingWorld.pose(c,sheet,x,y,dir,speed,cycle,low,0,task,hypot(c.x-x,c.y-y)<51);
         AlexLight.cast(g,img,x,y,22,36,c.hour(),1,!!c.room);
         pa(g).ell(x+1,y,10,3,'#221f3c99');g.drawImage(img,round(x)-22,round(y)-36);
         AlexLight.rim(g,img,x-22,y-36,c.room ? .44 : .37);
@@ -69,6 +67,10 @@ const AlexView=(()=>{
             }
         }
         AlexQuarters.draw(g,c,l,t,r,b);player(g,c);AlexStreets.front(g,c,l,t,r,b);
+        g.save();g.translate(l,t);
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,l,t);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,l,t);
+        g.restore();
         if(!c.dialog&&!c.show){
             for(const p of sites)if(target.id===p.id||Game.set.names&&abs(c.x-p.x)<210&&c.y>p.y-30){
                 const on=p.id===target.id;
@@ -85,8 +87,16 @@ const AlexView=(()=>{
         g.save();
         g.translate(w>=480?(w-480)>>1:clamp((w>>1)-round(c.x),w-480,0),h>=288?(h-288)>>1:clamp(round(h*.59-c.y),h-288,0));
         AlexRooms.draw(g,c);AlexQuarters.room(g,c);
-        actor(g,cast(p.id),240,146,DIR.down);
-        player(g,c);
+        const host=()=>{
+            const busy=LivingWorld.counter(c,p.id);
+            actor(g,cast(p.id),240,146,DIR.down,0,0,busy.pose);
+            if(busy.item)LivingWorld.hand(a,240,146,busy.item,busy.t,DIR.right);
+        };
+        if(c.y<146)player(g,c);
+        host();
+        if(c.y>=146)player(g,c);
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'alex',c,0,0);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'alex',c,0,0);
         if(!c.dialog&&!c.show){
             tag(g,p.who,240,85,gold);
             const marked=AlexQuarters.tasks(c,p.id).some(t=>!t.out)||AlexQuarters.invite(c,p);
@@ -112,8 +122,8 @@ const AlexView=(()=>{
             a.ell(u,v,10,10,blue).poly([point(angle,9),point(angle+2.5,7),[u,v],point(angle-2.5,7)],c.pin?mint:gold);
         }
         label(g,c.room?'Inside':p.name,w-42,full?17:39,c.pin?mint:ivory,'right',full?84:w-58);
-        const s=c.unsaved?'Storage full    /    Session only':n?'E    '+n.label:c.notice>0?c.message:
-            c.room?'E  Interact      ↓  Exit      J  Notes':'M  Map     C  Tram     J  Notes     T  Main lead     Esc  Menu';
+        const s=c.unsaved?'Storage full    /    Session only':n?'E    '+n.label+(n.kind==='inspect'?'     B   Loupe':''):c.notice>0?c.message:
+            c.room?'E  Interact      ↓  Exit      J  Notes':'M  Map    C  Tram    J  Notes    B  Desk    T  Lead    Esc  Menu';
         tag(g,s,w/2,h-24,c.unsaved?gold:n?mint:ivory);
     }
     // Use a postcard of the real doorway. No undiscovered side meeting gets
@@ -274,12 +284,13 @@ const AlexView=(()=>{
         const w=Game.VW,h=Game.VH,s=c.trip,a=pa(g);
         const d=s.to.x<s.from.x?-1:1;
         // Follow one carriage at street speed. Cut to the destination at the bell.
-        const u=round(s.from.x+d*(118*s.t+10*s.t*s.t));
+        const q=clamp((s.t-.43)/1.80,0,1);
+        const u=round(s.from.x+d*(118*q*1.8+47*q*q));
         g.save();g.translate(-u+(w>>1),round(h*.57)-802);
         const l=u-(w>>1),t=802-round(h*.57);
         AlexStreets.draw(g,c,l,t,l+w,t+h);
         for(const p of places)if(p.y<800&&abs(u-p.x)<w*.5+200)AlexFacades.draw(g,c,p);
-        AlexStreets.tram(g,u,807,d,false);
+        Director.tram(g,c,u,d);
         g.restore();tag(g,s.from.name+'    →    '+s.to.name,w/2,12,gold);
         tag(g,'E   Skip ride',w/2,h-27);
     }
@@ -297,10 +308,10 @@ const AlexView=(()=>{
         }else if(c.trip)tram(g,c);
         else{
             if(c.film){
-                AlexCoast.arrival(g,c);plate(a,9,9,188,23);label(g,'Chapter III    /    Alexandria',18,14,gold,'left',166);
+                Director.alex(g,c);plate(a,9,9,188,23);label(g,'Chapter III    /    Alexandria',18,14,gold,'left',166);
             }else if(c.room)room(g,c);
             else street(g,c);
-            if(c.dialog){AlexQuarters.cutaway(g,c);CairoView.dialogue(g,c);}
+            if(c.dialog){Director.counter(g,c);AlexQuarters.cutaway(g,c);CairoView.dialogue(g,c);}
             else if(c.show)menu(g,c);
             else hud(g,c);
             if(c.shade>0&&!Game.set.motion){g.globalAlpha=c.shade/.2;a.r(0,0,w,h,ink);}

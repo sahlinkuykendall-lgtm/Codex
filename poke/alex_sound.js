@@ -2,13 +2,13 @@
 // doors or survives a change of chapter. The score has its own volume control.
 const AlexSound=(()=>{
     const {min,abs,sin}=Math;
-    let ac,output,noise,owner,foot,beat,next;
+    let ac,output,noise,owner,beat,next;
     function stop(){
         if(output)output.disconnect();
         ac=output=owner=noise=null;
     }
     function init(context,c){
-        stop();ac=context;owner=c;foot=c.steps;beat=next=-1;
+        stop();ac=context;owner=c;beat=next=-1;
         output=ac.createGain();output.connect(ac.destination);
         noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
         const data=noise.getChannelData(0),random=rng('The Corniche');
@@ -25,6 +25,9 @@ const AlexSound=(()=>{
         src.start(t);src.stop(t+dur+.02);
     }
     function tick(c){
+        // On the expedition the regional sound layer owns the room,
+        // footsteps and travel. Keep the score clock running past Alexandria.
+        if(Game.state==='voyage'){if(ac)stop();Music.tick();return;}
         const ctx=Music.ctx();
         if(!ctx||!Sfx.on||!Game.set.volume||document.hidden){if(ac)stop();return;}
         if(owner!==c||ctx!==ac)init(ctx,c);
@@ -32,10 +35,6 @@ const AlexSound=(()=>{
         output.gain.value=quiet?0:Game.set.volume*(c.dialog ? .52 : 1);
         if(quiet)return;
         const t=c.t;
-        if(foot!==c.steps){
-            foot=c.steps;
-            if(c.speed)swell(c.room?420:1020,c.low ? .05 : c.speed===2 ? .23 : .16,.09,.009,foot%2 ? .1 : -.1);
-        }
         if(c.trip||c.film){
             if(t>beat){swell(620,.15,.16,.01,0);beat=t+.32;}
             return;

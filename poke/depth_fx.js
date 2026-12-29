@@ -102,6 +102,11 @@ const DepthFX=(()=>{
         }
     }
     function camp(g,m,cx,cy,L,giza){
+        campLight(g,m,cx,cy,L,giza);
+        if(typeof Atmosphere!=='undefined')Atmosphere.scene(g,'start',Game,cx,cy);
+        if(typeof LivingWorld!=='undefined')LivingWorld.scene(g,'start',Game,cx,cy);
+    }
+    function campLight(g,m,cx,cy,L,giza){
         const s=strength();if(!s)return;
         const {VW:w,VH:h,hour:hr}=Game,amount=m.outdoor?L.dark:m.dark?1:.42+L.dark*.4;
         const t=Game.set.motion?0:Game.time,off=giza&&GizaNight.offline(m);

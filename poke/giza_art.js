@@ -222,12 +222,25 @@ const GizaArt = (() => {
                 if (action === 'carry' && !fr) fr = 12;
             } else if (still && action === 'talk') fr = 0;
         }
+        if(!e.me&&!Dlg.active&&action==='idle'&&Game.map.outdoor&&!lamp){
+            if(e.id==='night_tech'){
+                action='tend';fr=still?0:floor(t*5.2)%12;
+            }else if(!still&&!e.ghost&&!/^watch_/.test(e.id)&&GizaWeather.at(e.x,e.y)>.48){
+                action='shield';
+            }
+        }
         const blink = !still && !['run','walk','sneak'].includes(action) && time % 4.2 < .13;
         const breath = !still && (action === 'idle' || action === 'talk') && sin(time*1.96)>.52 ? 1 : 0;
-        const key = [sx, sy, action, fr, +blink, +lamp, breath, settle].join('/');
+        // A glance changes the painted head, never the NPC's navigation or
+        // the target of a flashlight. A worker can look up without dropping a tool.
+        const glance=!e.me&&!other&&!lamp&&!e.ghost&&!e.walkTo&&!/^watch_/.test(e.id)&&
+            (action==='idle'||action==='carry'&&!fr)&&Math.hypot(e.x-Game.player.x,e.y-Game.player.y)<51&&
+            (still||time%6<3.4)?LivingWorld.face(Game.player.x-e.x,Game.player.y-e.y):-1;
+        const wind=!still&&Game.map.outdoor?LivingWorld.wind(actor.look,time):0;
+        const key = [sx, sy, action, fr, +blink, +lamp, breath, settle,glance,wind].join('/');
         let frame = actor.frames.get(key);
         if (!frame) {
-            frame = dressPose(e, actor.look, sx, sy, action, fr, blink, lamp, breath, settle);
+            frame = dressPose(e, actor.look, sx, sy, action, fr, blink, lamp, breath, settle,glance,wind);
             if (actor.frames.size >= 220) actor.frames.delete(actor.frames.keys().next().value);
             actor.frames.set(key, frame);
         }
@@ -236,30 +249,34 @@ const GizaArt = (() => {
 
     // The creator uses the actual in-game sprite, without changing the
     // current player or their animation state. The soles sit at (22,36).
-    function preview(sheet, dir = DIR.down, action = 'idle', frame = 0, blink = false) {
+    function preview(sheet, dir = DIR.down, action = 'idle', frame = 0, blink = false, glance=-1,wind=0,diag=0) {
         let actor = motion.get(sheet);
         if (!actor) {
             actor = { look: sheet.look, timeOffset: 1.3, frames: new Map() };
             motion.set(sheet, actor);
         }
-        const sx = [0,-1,1,0][dir], sy = [1,0,0,-1][dir];
+        const sx = diag || [0,-1,1,0][dir], sy = [1,0,0,-1][dir];
         const breath = action === 'idle' && frame >= 6 ? 1 : 0;
-        const fr = action === 'idle' ? 0 : Math.floor(frame) % 12;
-        const key = [sx, sy, action, fr, +blink, 0, breath, 0].join('/');
-        if (!actor.frames.has(key)) actor.frames.set(key,
-            dressPose({person:{sheet}}, actor.look, sx, sy, action, fr, blink, false, breath));
+        const fr = action === 'idle' ? 0 : Math.floor(frame*2) % 24 / 2;
+        const key = [sx, sy, action, fr, +blink, 0, breath, 0,glance,wind].join('/');
+        if (!actor.frames.has(key)){
+            if(actor.frames.size>=220)actor.frames.delete(actor.frames.keys().next().value);
+            actor.frames.set(key,dressPose({person:{sheet}},actor.look,sx,sy,action,fr,blink,false,breath,0,glance,wind));
+        }
         return actor.frames.get(key);
     }
 
     // Each pose is drawn in its own local coordinates. The feet touch y=30.
     // The torso turns independently of the head for a three-quarter pose.
-    function dressPose(e, L, sx, sy, action, fr, blink, lamp, breath, settle=0) {
+    function dressPose(e, L, sx, sy, action, fr, blink, lamp, breath, settle=0, glance=-1,wind=0) {
         const [c, g] = mk(actorWidth, actorHeight), a = pa(g);
         g.translate(actorWidth / 2 - 16, sole - 30);
         const stealth = action === 'sneak' || action === 'low';
         const carry = action === 'carry', run = action === 'run';
         const moving = run || action === 'walk' || action === 'sneak' || carry && fr > 0;
         const side = !sy, diagonal = sx && sy;
+        const tending = action==='tend', sip=action==='sip', reach=action==='reach';
+        const progress=(1-cos(fr*Math.PI/6))*.5;
         const talk = action === 'talk' && fr > 0, dig = action === 'dig';
         const inspect = action === 'look' || action === 'kneel';
         const dir = sy ? (sy > 0 ? DIR.down : DIR.up) : (sx < 0 ? DIR.left : DIR.right);
@@ -272,7 +289,7 @@ const GizaArt = (() => {
         const weight = 1 - settle * .25;
         const phase = fr * Math.PI / 6, swing = moving ? sin(phase)*weight : 0;
         const lift = moving ? Math.abs(swing) : 0;
-        const scoop = dig && fr >= 0 ? [4,3,2,0,-2,-3,-1,2][fr] : 0;
+        const scoop = dig && fr >= 0 ? [4,3,2,0,-2,-3,-1,2][floor(fr)%8] : 0;
         const crouch = dig ? (fr < 0 ? 3 : 5) : action === 'kneel' ? Math.min(fr * 3, 5) : 0;
         const height = L.tall && !crouch ? 2 : 0;
         const bob = crouch + (stealth ? 3 : dig && scoop > 2 ? 1 : 0)
@@ -291,7 +308,8 @@ const GizaArt = (() => {
             const front = s === near, reach = s * swing;
             const flex = moving ? Math.max(0, cos(phase) * s)*weight : 0;
             const hipX = 16 + (side ? 0 : s * (diagonal ? 1 : 2));
-            const span = (run ? 6 : 4) * (diagonal ? 0.82 : 1);
+            // Keep wide workers measured and a child's foot close to the hip.
+            const span = (run ? 6 : L.kid?3:L.tall?5:L.wide?3.6:4.25) * (diagonal ? 0.82 : 1);
             let footX = 16 + round((side ? 0 : diagonal ? 1.6 : 2.5) * s + sx * reach * span);
             let footY = 29 + round(sy * reach * 1.6 - flex * (run ? 3 : 2) - (run ? lift : 0));
             let kneeX = round((hipX + footX) / 2 + sx * flex * (run ? 4 : 2));
@@ -337,9 +355,9 @@ const GizaArt = (() => {
 
         function arm(s) {
             const outside = s === near;
-            const up = talk && s === (lamp ? -1 : near) ? [0,1,2,3,3,2,1][fr] : 0;
+            const up = talk && s === (lamp ? -1 : near) ? [0,1,2,3,3,2,1][floor(fr)%7] : 0;
             const raised = inspect && s === near, tool = dig && s === near;
-            const back = run ? 6 : 4;
+            const back = run ? 6 : L.kid?5:L.wide?3:4;
             const x = chest + s * (side ? 0 : diagonal && outside ? w - 2 : w+1);
             let ex = x - round(sx*s*swing*back*.56), ey = shoulder + 3;
             let hx = x - round(sx*s*swing*back), hy = shoulder + 6 - round(lift * (run ? 3 : 1));
@@ -351,6 +369,21 @@ const GizaArt = (() => {
                 ey = shoulder + 3 - round(reach);
                 hx = chest + (sx ? sx*round(3+reach*5) : s*(w+3));
                 hy = shoulder + 4 - round(reach*3) - (outside ? 1 : 0);
+            }
+            if(tending||sip||reach){
+                const to=sx||s;
+                ex=chest+to*(side?2:5);ey=shoulder+4;
+                hx=chest+to*(side?5:4);hy=shoulder+4;
+                if(outside){
+                    hx+=to*round((reach?6:sip?-1:3)*progress);
+                    hy-=round((reach?4:sip?8:2)*progress);
+                    ey-=round(progress*(sip?2:1));
+                }
+            }
+            if(action==='shield'&&outside){
+                const to=sx||s;
+                ex=chest+to*8;ey=shoulder-1;
+                hx=chest+to*5;hy=shoulder-8;
             }
             if (lamp && s === 1) { ex=22; ey=21+bob; hx=25; hy=17+bob; }
             if (carry && !(lamp && s === 1)) {
@@ -377,6 +410,7 @@ const GizaArt = (() => {
             if (L.acc === 'bracelets') a.hl(hx-1,hy-2,2,brass);
             a.r(hx-1,hy-1,2,2,skin[0]).px(hx,hy,skin[1]);
             if (up >= 2) a.px(hx+s,hy-1,skin[0]).px(hx,hy-2,skin[0]);
+            if(sip&&outside)a.r(hx-2,hy-4,5,5,ink).r(hx-1,hy-3,3,3,'#b95326').hl(hx-2,hy-4,5,cream).px(hx-1,hy-2,brass);
             if (tool) {
                 const u = hx + sx*(6-Math.max(0,scoop)), v = 26+scoop;
                 stroke(hx,hy,u,v,3,ink); a.line(hx,hy,u,v,'#f6b460');
@@ -394,7 +428,7 @@ const GizaArt = (() => {
         // The wind catches the trailing end of the neck scarf.
         if (L.acc === 'scarf') {
             const s = -sx || -1, x = chest + s*(w+1), y = shoulder;
-            const tip = x + s*(run ? 10 : moving ? 7 : 5), dy = moving ? round(2*swing) : 2+breath;
+            const tip = x + s*(run ? 10 : moving ? 7 : 5), dy = moving ? round(2*swing) : 2+breath+wind*2;
             stroke(x,y,tip,y+dy,4,ink);
             stroke(x,y,tip,y+dy,2,'#ca3e32'); a.line(x,y-1,tip,y+dy-1,'#ff8a51');
         }
@@ -407,7 +441,7 @@ const GizaArt = (() => {
         if (top === 'tunic') a.r(tx,ty+7,tw,2,cloth[1]).hl(tx,ty+9,tw,'#ffd774');
         if (skirt || robe) {
             const colors = robe ? cloth : legs;
-            const width = w + (moving ? 2 : 1), mx = 16 + (run ? -sx : 0) - round(sx*swing);
+            const width = w + (moving ? 2 : 1), mx = 16 + (run ? -sx : 0) - round(sx*swing) + (moving?0:wind);
             const bottom = (robe || L.botKind === 'skirt' ? 28 : 26) - round(lift);
             const h = Math.max(1,bottom - ty - 6);
             // Cloth flares below the waist. Follow the moving hem with
@@ -442,20 +476,22 @@ const GizaArt = (() => {
             const x = chest + sx*4;
             a.r(x-1,ty+3,3,4,ink).vl(x,ty+1,2,ink).hl(x-1,ty+4,2,'#98eee4');
         }
-        const nod = (talk && fr === 3 || action === 'listen' ? 1 : 0) + (dig && scoop > 0 ? 1 : 0);
+        const nod = (talk && fr === 3 || action === 'listen' || tending&&progress>.45 ? 1 : 0) + (dig && scoop > 0 ? 1 : 0);
         const x = chest + sx*((run && settle < 2) || stealth || dig || diagonal ? 1 : 0), y = bob + nod;
-        g.drawImage(src,0,0,32,17+kid,x-16,y,32,17+kid);
-        if (sy < 0 && ['long','waves','braids','pony','bob','cleo','locs'].includes(L.hairStyle) &&
+        const headDir=glance<0||glance+dir===3?dir:glance;
+        const hair=headDir===dir?src:costume(e.person.sheet.frames[headDir][0],L,headDir,blink);
+        g.drawImage(hair,0,0,32,17+kid,x-16,y,32,17+kid);
+        if (headDir===DIR.up && ['long','waves','braids','pony','bob','cleo','locs'].includes(L.hairStyle) &&
             !(L.eyeCol && ['turban','hijab','keffiyeh','nemes'].includes(L.head))) {
             const pony = L.hairStyle === 'pony', width = pony ? 4 : 13;
             const n = ['bob','cleo'].includes(L.hairStyle) ? 2 : 4;
             for (let j = 0; j < n; j++) {
                 const from = pony ? 14 : 10;
-                const wind = round((j+1)*0.3*(swing - sx*0.6));
-                g.drawImage(src, from, 17+kid+j, width, 1, x+from-16+wind, y+17+kid+j, width, 1);
+                const offset = round((j+1)*0.3*(swing - sx*0.6 + wind));
+                g.drawImage(hair, from, 17+kid+j, width, 1, x+from-16+offset, y+17+kid+j, width, 1);
             }
         }
-        if (diagonal) {
+        if (diagonal&&headDir===dir) {
             if (sy > 0) {
                 // Turn the features under the brim. Keep the actor's own
                 // spectacles, beard and other facial details in this crop.
@@ -482,7 +518,11 @@ const GizaArt = (() => {
     }
     function person(g, e, cx, cy) {
         const frame = actorFrame(e), x = round(e.x - cx) - actorWidth/2, y = round(e.y - cy) - sole;
+        if(e.me&&Game.map.outdoor&&!Dlg.active&&!reduced()&&walk?.moving&&walk.run)
+            LivingWorld.dust(g,x+22,y+36,walk.cycle*12,walk.sx,walk.sy,Game.time);
         g.drawImage(frame, x, y);
+        if(e.id==='night_tech'&&!Dlg.active)
+            LivingWorld.hand(pa(g),x+22,y+36,'tools',reduced()?0:Game.time,e.person.dir);
     }
 
     // Cast the actual silhouette onto the ground, so trunks, foliage and
